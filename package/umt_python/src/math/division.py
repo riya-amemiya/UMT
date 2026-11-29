@@ -34,6 +34,21 @@ def division(x: float, y: float, is_floor: bool = True) -> float | list[float]:
     if y == 0:
         return float("nan") if is_floor else [float("nan"), float("nan")]
 
+    if (
+        is_floor
+        and (
+            math.isfinite(x) and x.is_integer()
+            if isinstance(x, float)
+            else isinstance(x, int)
+        )
+        and (
+            math.isfinite(y) and y.is_integer()
+            if isinstance(y, float)
+            else isinstance(y, int)
+        )
+    ):
+        return float(x) / float(y)
+
     sign = (1 if x >= 0 else -1) * (1 if y >= 0 else -1)
     abs_x = abs(x)
     abs_y = abs(y)
