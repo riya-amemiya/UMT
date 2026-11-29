@@ -19,6 +19,11 @@ export const division = <T extends boolean = true>(
     return isFloor ? (Number.NaN as any) : ([Number.NaN, Number.NaN] as any);
   }
 
+  if (isFloor && Number.isInteger(x) && Number.isInteger(y)) {
+    // biome-ignore lint/suspicious/noExplicitAny: ignore
+    return (x / y) as any;
+  }
+
   const sign = Math.sign(x) * Math.sign(y);
   const absX = Math.abs(x);
   const absY = Math.abs(y);

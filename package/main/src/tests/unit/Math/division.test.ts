@@ -90,4 +90,24 @@ describe("division function", () => {
       expect(division(-0.16, -0.2)).toBe(0.8);
     });
   });
+
+  it("should match native / for integers", () => {
+    expect(division(10, 2)).toBe(10 / 2);
+    expect(division(7, 2)).toBe(7 / 2);
+    expect(division(1, 3)).toBe(1 / 3);
+    expect(division(-10, 2)).toBe(-10 / 2);
+    expect(division(10, -2)).toBe(10 / -2);
+    expect(division(-10, -2)).toBe(-10 / -2);
+    expect(division(1_000_000, 1_000_000)).toBe(1_000_000 / 1_000_000);
+    expect(division(1.0, 2.0)).toBe(1 / 2);
+  });
+
+  it("should keep 0.1 / 0.2 exact", () => {
+    expect(division(0.1, 0.2)).toBe(0.5);
+  });
+
+  it("should keep mixed integer and decimal exact", () => {
+    expect(division(2, 0.5)).toBe(4);
+    expect(division(0.5, 2)).toBe(0.25);
+  });
 });
