@@ -26,6 +26,23 @@ class TestDivision(unittest.TestCase):
         self.assertEqual(result[0], 3)
         self.assertEqual(result[1], 1)
 
+    def test_matches_native_division_for_integers(self):
+        self.assertEqual(division(10, 2), 10 / 2)
+        self.assertEqual(division(7, 2), 7 / 2)
+        self.assertEqual(division(1, 3), 1 / 3)
+        self.assertEqual(division(-10, 2), -10 / 2)
+        self.assertEqual(division(10, -2), 10 / -2)
+        self.assertEqual(division(-10, -2), -10 / -2)
+        self.assertEqual(division(1_000_000, 1_000_000), 1_000_000 / 1_000_000)
+        self.assertEqual(division(1.0, 2.0), 1 / 2)
+        self.assertEqual(division(0, -1), float(0) / float(-1))
+
+    def test_keeps_decimal_quotient_exact(self):
+        self.assertEqual(division(0.1, 0.2), 0.5)
+        self.assertEqual(division(2, 0.5), 4)
+        self.assertEqual(division(0.5, 2), 0.25)
+        self.assertEqual(division(2.0, 0.5), 4.0)
+
 
 if __name__ == "__main__":
     unittest.main()
