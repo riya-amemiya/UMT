@@ -27,6 +27,20 @@ class TestAddition(unittest.TestCase):
         self.assertAlmostEqual(addition(0.1, 0.2), 0.3)
         self.assertEqual(addition(1, 2, 3), 6)
 
+    def test_matches_native_addition_for_integers(self):
+        self.assertEqual(addition(2, 3), 2 + 3)
+        self.assertEqual(addition(1, 2, 3, 4, 5), 1 + 2 + 3 + 4 + 5)
+        self.assertEqual(addition(-10, 4, 6), -10 + 4 + 6)
+        self.assertEqual(addition(1_000_000_000, 1_000_000_000), 2_000_000_000)
+        self.assertEqual(addition(1.0, 2.0, 3.0), 1.0 + 2.0 + 3.0)
+        self.assertEqual(addition(2.0, 3.0), 2.0 + 3.0)
+
+    def test_keeps_decimal_sum_exact(self):
+        self.assertEqual(addition(0.1, 0.2), 0.3)
+        self.assertEqual(addition(2, 0.3), 2.3)
+        self.assertEqual(addition(0.1, 0.2, 0.3), 0.6)
+        self.assertEqual(addition(2.0, 3.5), 5.5)
+
 
 if __name__ == "__main__":
     unittest.main()
