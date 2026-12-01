@@ -50,18 +50,27 @@ def damerau_levenshtein_distance(string1: str, string2: str) -> int:
         for col_index in range(1, short_length + 1):
             short_char = short[col_index - 1]
             cost = 0 if short_char == long_char else 1
-            best = min(
-                previous[col_index] + 1,
-                current[col_index - 1] + 1,
-                previous[col_index - 1] + cost,
-            )
+            deletion = previous[col_index] + 1
+            insertion = current[col_index - 1] + 1
+            substitution = previous[col_index - 1] + cost
+            if insertion < deletion:
+                if substitution < insertion:
+                    current[col_index] = substitution
+                else:
+                    current[col_index] = insertion
+            elif substitution < deletion:
+                current[col_index] = substitution
+            else:
+                current[col_index] = deletion
             if (
                 row_index > 1
                 and col_index > 1
                 and long_char == short[col_index - 2]
                 and long[row_index - 2] == short_char
             ):
-                best = min(best, before_previous[col_index - 2] + 1)
-            current[col_index] = best
+                current[col_index] = min(
+                    current[col_index],
+                    before_previous[col_index - 2] + 1,
+                )
 
     return rows[long_length % 3][short_length]
