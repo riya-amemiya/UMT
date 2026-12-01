@@ -12,7 +12,11 @@ class TestAdditionParity(unittest.TestCase):
         self.assertEqual(result, 6)
         self.assertIsInstance(result, float)
 
-    def test_integral_floats_use_decimal_path(self):
+    def test_integral_floats_match_native_sum(self):
+        self.assertEqual(addition(2.0, 3.0), 2.0 + 3.0)
+        self.assertEqual(addition(1.0, 2.0, 3.0), 6.0)
+
+    def test_mixed_integral_float_and_decimal_stay_exact(self):
         self.assertEqual(addition(2.0, 3.5), 5.5)
 
     def test_mixed_decimals(self):

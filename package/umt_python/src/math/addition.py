@@ -1,3 +1,5 @@
+import math
+
 from .get_decimal_length import get_decimal_length
 from .max_value import max_value
 from .multiplication import multiplication
@@ -19,7 +21,12 @@ def addition(*numbers: float) -> float:
         >>> addition(1, 2, 3)
         6
     """
-    if all(isinstance(element, int) for element in numbers):
+    for n in numbers:
+        if isinstance(n, int):
+            continue
+        if not (isinstance(n, float) and math.isfinite(n) and n.is_integer()):
+            break
+    else:
         return float(sum(numbers))
 
     z = 10 ** max_value(*[get_decimal_length(element) for element in numbers])
