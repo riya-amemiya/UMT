@@ -1,3 +1,6 @@
+import math
+
+
 def factorial(x: int) -> int:
     """
     Calculate factorial of a number.
@@ -14,10 +17,6 @@ def factorial(x: int) -> int:
         >>> factorial(0)
         1
     """
-    limit = max(1, x)
-    result = 1
-
-    for index in range(2, limit + 1):
-        result *= index
-
-    return result
+    if x <= 1:
+        return 1
+    return math.factorial(x)
