@@ -61,6 +61,14 @@ IP helpers (`umt/IP`) are IPv4 only. TypeScript does not validate dotted-decimal
 
 `countOccurrences` (`umt/String`) is non-overlapping (`"aaaa"` / `"aa"` → `2`). Empty search → `0`. Python `count_occurrences`, Rust `umt_count_occurrences`, Go `CountOccurrences`, and wasm match. Native Python `str.count("")` is length+1; the port special-cases empty to `0`.
 
+`gcd` / `lcm` (`umt/Math`) are variadic and scale decimals (`gcd(2.5, 1.5)` is `0.5`; `lcm(0.5, 1.5)` is `1.5`). Any `0` argument makes `lcm` return `0`. Python matches (returns float). Rust `umt_gcd` / `umt_lcm` and Go `GCD` / `LCM` are binary integers. Rust `umt_gcd_multiple` / `umt_lcm_multiple` panic on fewer than 2 values.
+
+`factorial` (`umt/Math`) returns `1` for `x <= 1` (including negatives). TypeScript uses IEEE `number` and loops through `Math.max(1, x)`, so `factorial(2.5)` is `2`; `n ≥ 19` exceeds `Number.MAX_SAFE_INTEGER`. Python is `int`-typed (`x <= 1` → `1`, otherwise `math.factorial`); floats are not accepted. Rust / wasm `umt_factorial` is `i32` (`13!` does not fit). Go `Factorial` takes `int`.
+
+`nCr` / `nPr` (`umt/Math`) return `NaN` for invalid arguments (`n < r`, negatives). `nCr(0, 0)` is `1`. Large `nCr` stays finite when it fits in a double (`nCr(1000, 500)` is `2.7028824094543666e299`) and becomes `Infinity` beyond `Number.MAX_VALUE`. Python matches (`nan` / `inf`). Rust / wasm return `0` for invalid arguments and for `i32` overflow. Go `NCr` / `NPr` return `-1` for invalid inputs.
+
+`levenshteinDistance` / `damerauLevenshteinDistance` (`umt/String`) are case-sensitive. Adjacent transposition is 2 edits for Levenshtein and 1 for Damerau (`"ab"` / `"ba"`). Damerau is restricted optimal string alignment (`"ca"` / `"abc"` is `3`). TypeScript counts UTF-16 code units (`"😀x"` / `"x😀"` is `2` for Damerau). Python / Rust / Go Levenshtein count Unicode scalars (`"😀x"` / `"x😀"` is `1` for Damerau in Python / Rust). Go `LevenshteinDistance` is in `src/array`; there is no Go Damerau helper. Wasm follows Rust scalars.
+
 `hexaToRgba` (`umt/Color`) does not validate in TypeScript (malformed input can yield `NaN` components). Python, Rust, and Go require `#` plus 3, 6, or 8 hex digits.
 
 `unescapeHtml` (`umt/String`) in TypeScript leaves dangerous numeric character references unchanged: NULL (`0`), C0 controls except TAB / LF / CR, DEL (`127`), C1 (`128`–`159`), surrogates (`0xD800`–`0xDFFF`), and values above `0x10FFFF`. Python / Rust / Go decode numeric entities through the language code-point APIs and do not apply those extra filters.

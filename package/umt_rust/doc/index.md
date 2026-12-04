@@ -115,6 +115,8 @@ Unicode-aware string utilities in `src/string/`. Most helpers match TypeScript `
 | `umt_delete_spaces` | Removes every Unicode whitespace character (`char::is_whitespace`). `"Hello World"` → `"HelloWorld"`. |
 | `umt_sanitize_string` | Keeps printable ASCII (space through tilde) plus TAB / LF / CR. Drops NULL, other C0, DEL, ANSI ESC, and **all non-ASCII** (CJK, emoji, `"é"`). Unlike `umt_strip_ansi`, CSI leftovers remain (`"\u{001B}[31mred\u{001B}[0m"` → `"[31mred[0m"`). Char filter, not a regex. |
 | `umt_count_occurrences` | Non-overlapping substring count. `"aaaa"` / `"aa"` is `2`, not `3`. Empty search → `0`. Generated for wasm. |
+| `umt_levenshtein_distance` | Insert / delete / substitute. Identical → `0`. Empty vs `s` → `s.chars().count()`. Adjacent transposition is **two** edits (`"ab"` / `"ba"` is `2`). Compares **Unicode scalar values** (`chars()`). TypeScript `levenshteinDistance` compares UTF-16 code units. Generated for wasm. |
+| `umt_damerau_levenshtein_distance` | Restricted optimal string alignment: an **adjacent** transposition is 1 (`"ca"` / `"ac"` is `1`). A substring is not edited twice (`"ca"` / `"abc"` is `3`). Scalars, so `"😀x"` / `"x😀"` is `1` (TypeScript UTF-16 distance is `2`). Go has no Damerau helper. Generated for wasm. |
 | `umt_unescape_html` | Named entities plus decimal / hex numeric references. Decodes via `char::from_u32` (rejects surrogates and out-of-range). Does **not** apply TypeScript's extra NULL / C0 / DEL / C1 filters. |
 | `umt_escape_html` | Encodes `& < > " '`. Does **not** encode backtick or `/`. TypeScript `escapeHtml` also maps backtick → `&#x60;` and `/` → `&#x2F;`. Char scan, not a regex. Generated for wasm. |
 | `umt_to_full_width` | ASCII digits and letters only (`0-9A-Za-z`), each code point `+ 0xFEE0`. Punctuation and space stay (`"a-b!"` → `"ａ-ｂ!"`). Generated for wasm. |
@@ -129,7 +131,8 @@ Unicode-aware string utilities in `src/string/`. Most helpers match TypeScript `
 
 ```rust
 use umt_rust::string::{
-    umt_camel_case, umt_count_occurrences, umt_decode_base64_url, umt_delete_spaces,
+    umt_camel_case, umt_count_occurrences, umt_damerau_levenshtein_distance,
+    umt_decode_base64_url, umt_delete_spaces, umt_levenshtein_distance,
     umt_encode_base64_url, umt_escape_html, umt_from_base64, umt_kebab_case,
     umt_normalize_whitespace, umt_sanitize_string, umt_slugify, umt_strip_ansi,
     umt_strip_tags, umt_to_base64, umt_to_full_width, umt_to_half_width,
@@ -142,6 +145,10 @@ assert_eq!(umt_sanitize_string("日本語"), "");
 assert_eq!(umt_count_occurrences("ababab", "ab"), 3);
 assert_eq!(umt_count_occurrences("aaaa", "aa"), 2);
 assert_eq!(umt_count_occurrences("hello", ""), 0);
+assert_eq!(umt_levenshtein_distance("kitten", "sitting"), 3);
+assert_eq!(umt_levenshtein_distance("ab", "ba"), 2);
+assert_eq!(umt_damerau_levenshtein_distance("ca", "ac"), 1);
+assert_eq!(umt_damerau_levenshtein_distance("ab", "ba"), 1);
 assert_eq!(umt_delete_spaces("  tab\t space "), "tabspace");
 assert_eq!(umt_strip_tags("<p>Hello <b>World</b></p>"), "Hello World");
 assert_eq!(umt_words("XMLHttpRequest", None), vec!["XML", "Http", "Request"]);
@@ -227,11 +234,18 @@ assert!(!umt_parse_email("user@localhost", Some(rfc5321)).valid);
 
 `umt_addition` / `umt_subtract` / `umt_multiplication` take `&[f64]`. Empty addition is `0.0`; empty multiplication is `1.0`; empty subtract is `0.0` (TypeScript `subtract()` throws). `umt_division(x, y)` is binary with no remainder flag. Remainder is `umt_division_with_remainder` → `Option<DivisionResult>` (wasm-skipped). Go `Division` is variadic. Wasm generates `addition` / `subtract` / `multiplication` / `division`.
 
+`umt_gcd` / `umt_lcm` are **binary `i32`**. TypeScript / Python `gcd` / `lcm` are variadic and scale decimals. `umt_gcd_multiple` / `umt_lcm_multiple` fold a slice and **panic** on fewer than 2 values. `umt_gcd_many` returns `0` for an empty slice. Any `0` makes `umt_lcm` return `0`. Wasm generates these integer helpers.
+
+`umt_factorial` is `i32`. `0` and negatives → `1`. `13!` (`6_227_020_800`) does not fit in `i32` (TypeScript / Python / 64-bit Go do). Wasm follows this `i32`.
+
+`umt_ncr` / `umt_npr` are `i32` and return **`0`** for invalid arguments (`n < r`, negatives) and for results that do not fit in `i32`. TypeScript / Python return `NaN` / `nan`; Go `NCr` / `NPr` return `-1`. `umt_ncr(0, 0)` is `1`. Wasm generates both.
+
 ```rust
 use umt_rust::math::calculator::umt_calculator;
 use umt_rust::math::{
-    umt_addition, umt_deg_to_rad, umt_division, umt_math_converter, umt_multiplication,
-    umt_rad_to_deg, umt_subtract, umt_to_base_n,
+    umt_addition, umt_deg_to_rad, umt_division, umt_factorial, umt_gcd, umt_lcm,
+    umt_math_converter, umt_multiplication, umt_ncr, umt_rad_to_deg, umt_subtract,
+    umt_to_base_n,
 };
 
 assert!((umt_addition(&[0.1, 0.2]) - 0.3).abs() < 1e-10);
@@ -251,6 +265,11 @@ assert_eq!(umt_to_base_n(255, 16), "ff");
 assert_eq!(umt_to_base_n(10, 1), "Invalid radix");
 assert!((umt_rad_to_deg(std::f64::consts::PI) - 180.0).abs() < 1e-10);
 assert_eq!(umt_deg_to_rad(180.0), std::f64::consts::PI);
+assert_eq!(umt_gcd(12, 18), 6);
+assert_eq!(umt_lcm(2, 3), 6);
+assert_eq!(umt_factorial(5), 120);
+assert_eq!(umt_ncr(5, 2), 10);
+assert_eq!(umt_ncr(2, 5), 0);
 ```
 
 ## UA helpers

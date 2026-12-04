@@ -288,6 +288,8 @@ Unicode-aware string utilities in `umt/String`. Python, Rust, and Go ports exist
 | `toFullWidth(string)`         | ASCII digits and letters only (`[0-9A-Za-z]`), each code point `+ 0xFEE0`. Punctuation and space stay: `"a-b!"` → `"ａ-ｂ!"`. Ports match. Inverse of `toHalfWidth` for those characters.                                                                                                                                                                            |
 | `toHalfWidth(string)`         | Full-width digits and letters only (`０-９Ａ-Ｚａ-ｚ`), each code point `- 0xFEE0`. CJK, punctuation, and ideographic space stay. Python **also** converts `U+FF01`–`U+FF5E` (full-width `!` through `~`) and `U+3000` → `" "`. Rust / Go match TypeScript.                                                                                                          |
 | `countOccurrences(string, search)` | Non-overlapping substring count. `"aaaa"` / `"aa"` is `2`, not `3`. Empty `search` → `0` (unlike Python `str.count("")`, which is length+1). Empty input → `0`. Python `count_occurrences`, Rust `umt_count_occurrences`, Go `CountOccurrences`, and wasm `countOccurrences` match. |
+| `levenshteinDistance(a, b)`        | Insert / delete / substitute, each cost 1. Identical → `0`. Empty vs `s` → `s.length`. Case-sensitive (`"Hello"` / `"hello"` is `1`). Adjacent transposition is **two** edits (`"ab"` / `"ba"` is `2`). TypeScript counts **UTF-16 code units**. Python / Rust / Go count Unicode scalars. Go is `array.LevenshteinDistance` (not `str`). Generated for wasm (Rust scalars). |
+| `damerauLevenshteinDistance(a, b)` | Optimal string alignment (restricted Damerau–Levenshtein): an **adjacent** transposition is 1 (`"ab"` / `"ba"` is `1`; `"ca"` / `"ac"` is `1`). A substring is not edited twice (`"ca"` / `"abc"` is `3`). TypeScript is UTF-16 units (`"😀x"` / `"x😀"` is `2`). Python / Rust compare code points / scalars (`"😀x"` / `"x😀"` is `1`). Go has no Damerau helper. Generated for wasm (Rust scalars). |
 | `toBase64(string)`            | UTF-8 → standard Base64 (`A-Za-z0-9+/`, `=` padding). Empty → `""`. `"Hello World"` → `"SGVsbG8gV29ybGQ="`. Not URL-safe (`-` `_`). Python / Rust / Go / wasm match the alphabet. Encoding, not encryption — distinct from `umt/Crypto` Base32.                                                                                                                        |
 | `fromBase64(string)`          | Standard Base64 → UTF-8 string. Empty → `""`. Uses `atob` then `TextDecoder`. **Missing padding is accepted** (`"SGVsbG8gV29ybGQ"` → `"Hello World"`). Invalid characters throw `InvalidCharacterError`. Invalid UTF-8 becomes U+FFFD (`"gA=="` → `"�"`). Python / Rust / Go **require** padding and error on invalid Base64. Rust also errors on invalid UTF-8; Go returns the raw bytes; Python raises `ValueError`. Wasm follows Rust. |
 | `encodeBase64Url(string)`     | UTF-8 → RFC 4648 section 5 (`-` `_`), **no `=` padding**. Empty → `""`. `"Hello World"` → `"SGVsbG8gV29ybGQ"`. `"???>"` → `"Pz8_Pg"`. Python / Rust / wasm match. Go has no URL-safe helpers.                                                                                                                                                  |
@@ -296,11 +298,13 @@ Unicode-aware string utilities in `umt/String`. Python, Rust, and Go ports exist
 ```ts
 import {
   countOccurrences,
+  damerauLevenshteinDistance,
   decodeBase64Url,
   deleteSpaces,
   encodeBase64Url,
   escapeHtml,
   fromBase64,
+  levenshteinDistance,
   sanitizeString,
   slugify,
   stripAnsi,
@@ -318,6 +322,11 @@ sanitizeString("日本語"); // ""
 countOccurrences("ababab", "ab"); // 3
 countOccurrences("aaaa", "aa"); // 2 (non-overlapping)
 countOccurrences("hello", ""); // 0
+levenshteinDistance("kitten", "sitting"); // 3
+levenshteinDistance("ab", "ba"); // 2
+damerauLevenshteinDistance("ca", "ac"); // 1
+damerauLevenshteinDistance("ab", "ba"); // 1
+damerauLevenshteinDistance("ca", "abc"); // 3 (restricted OSA)
 deleteSpaces("  tab\t space "); // "tabspace"
 stripTags("<p>Hello <b>World</b></p>"); // "Hello World"
 stripTags("<sc<script>ript>"); // ""
@@ -512,6 +521,11 @@ Expression utilities in `umt/Math`. Python, Rust, and Go ports exist (`calculato
 | `mathConverter(equation)`            | Rewrites `n*n` or `n^2` as a sum of simpler products (`"1250*1250"` → `"1500*1000+400*100+200*100+50*50"`). Unequal `*` operands and `+` are left unchanged.                                                                                                                                                                                                                                                                                     |
 | `toBaseN(value, radix?)`             | `Number#toString(radix)`. Default radix is **2** (`toBaseN(10)` → `"1010"`), not JavaScript's default 10. Hex digits are lowercase (`toBaseN(255, 16)` → `"ff"`). Radix outside `2`–`36` throws `RangeError`. Python `to_base_n` also defaults to 2 and takes `int` (`True` → `"1"`). Rust `umt_to_base_n` has no default radix; invalid radix returns the string `"Invalid radix"` (not `Err`). Go `ToBaseN` panics via `strconv.FormatInt` if the base is outside `2`–`36`. |
 | `degToRad(degrees)` / `radToDeg(radians)` | Goes through `multiplication` / `division`, not native `*` `/`. Does **not** wrap to 0–360 (`radToDeg((5 * Math.PI) / 2)` is 450). `radToDeg(Math.PI)` is `180`; `degToRad(180)` is `Math.PI`. `NaN` / `Infinity` propagate. Python matches. Rust / Go / wasm use native float multiply (`x * 180 / PI`). |
+| `gcd(x, y, ...z)`                    | Greatest common divisor. Decimals are scaled to integers then scaled back (`gcd(2.5, 1.5)` is `0.5`). `gcd(0, n)` is `abs(n)`; `gcd(0, 0)` is `0`. Negatives use absolute values (`gcd(-56, 48)` is `8`). Python matches (returns float). Rust `umt_gcd` / Go `GCD` are **binary integers** (Rust also has `umt_gcd_multiple` / `umt_gcd_many`; `_multiple` panics on fewer than 2 values). Wasm generates the Rust integer helpers. |
+| `lcm(x, y, ...z)`                    | Least common multiple. Any `0` → `0`. Decimals are scaled like `gcd` (`lcm(0.5, 1.5)` is `1.5`). Negatives use absolute values (`lcm(-2, 3, -5)` is `30`). Python matches (`lcm(2, 3, 4)` is `12.0`). Rust `umt_lcm` / Go `LCM` are **binary integers**; Rust `umt_lcm_multiple` panics on fewer than 2 values. Wasm generates both. |
+| `factorial(x)`                       | Loop from 2 through `Math.max(1, x)`: `0` / `1` / negatives → `1`; non-integers use that bound (`factorial(2.5)` is `2`, `factorial(1.5)` is `1`). IEEE `number`: `n ≥ 19` exceeds `Number.MAX_SAFE_INTEGER`. Python is `int`-typed (`x <= 1` → `1`, otherwise `math.factorial`); do not pass floats. Rust / wasm `umt_factorial` is `i32` (`13!` does not fit). Go `Factorial` takes `int` (`<= 1` including negatives → `1`). |
+| `nCr(n, r)`                          | Combinations. Invalid (`n < r`, negatives) → `NaN`. `nCr(0, 0)` is `1`. Multiplicative formula with `k = min(r, n - r)` so large results stay finite when they fit in a double (`nCr(1000, 500)` is `2.7028824094543666e299`). Exceeds `Number.MAX_VALUE` → `Infinity` (`nCr(1030, 515)`). Python `n_cr` matches (`nan` / `inf`). Rust / wasm `umt_ncr` is `i32` and returns **`0`** for invalid arguments and for results that do not fit. Go `NCr` returns **`-1`** for invalid inputs. |
+| `nPr(n, r)`                          | Permutations `n × (n - 1) × … × (n - r + 1)`. Invalid → `NaN`. `r === 0` → `1`. Python `n_pr` uses `math.perm` (float / `nan` / `inf` on overflow). Rust / wasm `umt_npr` is `i32` and returns `0` for invalid or overflow. Go `NPr` returns `-1` for invalid inputs. |
 
 ```ts
 import {
@@ -520,8 +534,13 @@ import {
   calculatorInitialization,
   degToRad,
   division,
+  factorial,
+  gcd,
+  lcm,
   mathConverter,
   multiplication,
+  nCr,
+  nPr,
   radToDeg,
   subtract,
   toBaseN,
@@ -547,9 +566,19 @@ toBaseN(15, 16); // "f"
 toBaseN(255, 16); // "ff"
 radToDeg(Math.PI); // 180
 degToRad(180); // 3.141592653589793
+gcd(12, 18); // 6
+gcd(2.5, 1.5); // 0.5
+lcm(2, 3, 4); // 12
+lcm(0.5, 1.5); // 1.5
+factorial(5); // 120
+factorial(-1); // 1
+factorial(2.5); // 2
+nCr(5, 2); // 10
+nCr(2, 5); // NaN
+nPr(5, 2); // 20
 ```
 
-Wasm generates `addition` / `subtract` / `multiplication` (arrays of `f64`; empty subtract is `0`, unlike TypeScript), binary `division` (no remainder pair — `umt_division_with_remainder` is skipped), `mathConverter`, `toBaseN` / `toBinary` / `toHex` (Rust: `i64`, `"Invalid radix"` on a bad base), and `degToRad` / `radToDeg` (native float multiply). It skips `calculator` (`HashMap` exchange rates).
+Wasm generates `addition` / `subtract` / `multiplication` (arrays of `f64`; empty subtract is `0`, unlike TypeScript), binary `division` (no remainder pair — `umt_division_with_remainder` is skipped), `mathConverter`, `toBaseN` / `toBinary` / `toHex` (Rust: `i64`, `"Invalid radix"` on a bad base), and `degToRad` / `radToDeg` (native float multiply). It skips `calculator` (`HashMap` exchange rates). Wasm `factorial` / `gcd` / `lcm` / `ncr` / `npr` follow Rust `i32` (`factorial(13)` and large `nCr` do not fit; invalid `nCr` / `nPr` is `0`, not `NaN`).
 
 ## UA helpers
 
