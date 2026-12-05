@@ -47,7 +47,7 @@ Public code lives in `src/<package>`. Tests are `src/tests/<package>/*_test.go` 
 | Package | Path | Examples |
 | --- | --- | --- |
 | `advance` | `src/advance` | `RangeAdvance` |
-| `array` | `src/array` | `Chunk`, `Unique`, `UltraNumberSort` |
+| `array` | `src/array` | `Chunk`, `Unique`, `UltraNumberSort`, `LevenshteinDistance` |
 | `async` | `src/async` | `Sleep`, `Parallel`, `Timeout` |
 | `color` | `src/color` | `HexaToRgba`, `RgbaToHsla` (see below) |
 | `consts` | `src/consts` | `OneDayMs`, HTTP status maps |
@@ -59,7 +59,7 @@ Public code lives in `src/<package>`. Tests are `src/tests/<package>/*_test.go` 
 | `ip` | `src/ip` | `IpToLong`, `IsInRange`, `IsPrivateIp` |
 | `iterator` | `src/iterator` | `LazyMap`, `LazyFilter`, `LazyTake` |
 | `maputil` | `src/maputil` | `GroupByToMap`, `ZipToMap` |
-| `math` | `src/math` | `Addition`, `Subtraction`, `Multiplication`, `Division`, `Random`, `MustRandom`, `GCD`, `Calculator`, `MathConverter`, `ToBaseN`, `DegToRad`, `RadToDeg` (see below) |
+| `math` | `src/math` | `Addition`, `Subtraction`, `Multiplication`, `Division`, `Random`, `MustRandom`, `GCD`, `LCM`, `Factorial`, `NCr`, `NPr`, `Calculator`, `MathConverter`, `ToBaseN`, `DegToRad`, `RadToDeg` (see below) |
 | `number` | `src/number` | `FormatNumber`, `ToOrdinal` |
 | `object` | `src/object` | `Get`, `DeepClone`, `FlattenObject` |
 | `predicate` | `src/predicate` | `Every`, `Some`, `IsNullish` |
@@ -73,7 +73,7 @@ Public code lives in `src/<package>`. Tests are `src/tests/<package>/*_test.go` 
 | `urlutil` | `src/urlutil` | `BuildUrl`, `ParseQueryString`, `IsAbsoluteUrl`, `JoinPath` (see below) |
 | `validate` | `src/validate` | `IsNumber`, `ArrayOf`, `ParseEmail` (see below) |
 
-Not every TypeScript helper is ported. There is no `IsBetween`, `AddBusinessDays`, `FromUnix` / `ToUnix`, `WeekOfYear`, `GetQuarter`, `IsSame`, or `ParseDate`. There is also no `CountBy`, `Partition`, `Sliding`, `MapSeries`, `SafeExecuteAsync`, `EncodeHex` / `DecodeHex`, `EncodeBase64Url` / `DecodeBase64Url`, `IsValidIp`, `ParseCidr`, or TypeScript `umt/Pipe` operators (`filter`, `transform`, `fold`, …).
+Not every TypeScript helper is ported. There is no `IsBetween`, `AddBusinessDays`, `FromUnix` / `ToUnix`, `WeekOfYear`, `GetQuarter`, `IsSame`, or `ParseDate`. There is also no `CountBy`, `Partition`, `Sliding`, `MapSeries`, `SafeExecuteAsync`, `EncodeHex` / `DecodeHex`, `EncodeBase64Url` / `DecodeBase64Url`, `IsValidIp`, `ParseCidr`, Damerau–Levenshtein, or TypeScript `umt/Pipe` operators (`filter`, `transform`, `fold`, …). `LevenshteinDistance` is in `src/array`, not `src/str`.
 
 ## Date helpers
 
@@ -203,6 +203,10 @@ _, err := cryptoutil.DecodeBase32("1A") // error: Invalid base32 character: 1
 
 `Addition` / `Subtraction` / `Multiplication` / `Division` keep decimal results exact (`Addition(0.1, 0.2)` is `0.3`). Empty `Addition` is `0`; empty `Multiplication` is `1`; empty `Subtraction` is `0` (TypeScript `subtract()` throws). `Division` is **variadic** (`Division(10, 2, 5)` is `1`) and has no remainder mode. TypeScript / Python / Rust `division` is binary; `isFloor: false` returns `[quotient, remainder]`. Empty `Division` is `0`; a single argument is returned unchanged. Divisor `0` → `NaN`.
 
+`GCD` / `LCM` are **binary `int`**. TypeScript / Python `gcd` / `lcm` are variadic and scale decimals. `LCM(0, 5)` is `0`. `Factorial` takes `int`; `n <= 1` (including negatives) → `1`. `NCr` / `NPr` return **`-1`** for invalid inputs (`n < r`, negatives), not `NaN`. `NCr(0, 0)` is `1`. Rust / wasm return `0` for invalid `nCr` / `nPr`.
+
+`array.LevenshteinDistance` compares **runes** (Unicode code points). Identical → `0`. Empty vs `s` → rune count. Adjacent transposition is **two** edits (`"ab"` / `"ba"` is `2`). TypeScript `levenshteinDistance` compares UTF-16 code units. There is no Damerau helper.
+
 ```go
 import "github.com/riya-amemiya/umt-go/src/math"
 
@@ -218,6 +222,18 @@ _ = math.ToBaseN(10, 2)                              // "1010"
 _ = math.ToBaseN(255, 16)                            // "ff"
 _ = math.RadToDeg(3.141592653589793)                 // 180
 _ = math.DegToRad(180)                               // 3.141592653589793
+_ = math.GCD(12, 18)                                 // 6
+_ = math.LCM(2, 3)                                   // 6
+_ = math.Factorial(5)                                // 120
+_ = math.NCr(5, 2)                                   // 10
+_ = math.NCr(2, 5)                                   // -1
+```
+
+```go
+import "github.com/riya-amemiya/umt-go/src/array"
+
+_ = array.LevenshteinDistance("kitten", "sitting") // 3
+_ = array.LevenshteinDistance("ab", "ba")          // 2
 ```
 
 ## UA helpers
