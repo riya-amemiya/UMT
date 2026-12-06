@@ -9,14 +9,32 @@ Greatest Common Divisor (GCD)
 @example gcd(12, 18); // 6
 */
 export const gcd = (x: number, y: number, ...z: number[]) => {
-  // Handle decimal numbers by scaling them to integers
+  if (Number.isInteger(x) && Number.isInteger(y)) {
+    const xi = Math.abs(x);
+    const yi = Math.abs(y);
+    if (xi === 0) {
+      return yi;
+    }
+    if (yi === 0) {
+      return xi;
+    }
+    if (z.length === 0) {
+      return gcdPair(xi, yi);
+    }
+    if (z.every((n) => Number.isInteger(n))) {
+      let result = gcdPair(xi, yi);
+      for (const n of z) {
+        result = gcdPair(result, Math.abs(n));
+      }
+      return result;
+    }
+  }
+
   const allNumbers = [x, y, ...z];
 
-  // If any number is decimal, find common decimal places and scale
   const hasDecimals = allNumbers.some((number_) => isDouble(number_, false));
 
   if (hasDecimals) {
-    // Find maximum decimal places
     const getDecimalPlaces = (number_: number) => {
       const string_ = number_.toString();
       return string_.includes(".") ? string_.split(".", 2)[1].length : 0;
@@ -27,7 +45,6 @@ export const gcd = (x: number, y: number, ...z: number[]) => {
     );
     const multiplier = 10 ** maxDecimalPlaces;
 
-    // Scale all numbers to integers
     const scaledNumbers = allNumbers.map((number_) =>
       Math.round(number_ * multiplier),
     );
@@ -37,16 +54,26 @@ export const gcd = (x: number, y: number, ...z: number[]) => {
       ...scaledNumbers.slice(2),
     );
 
-    // Scale back to original decimal range
     return result / multiplier;
   }
 
   return gcdInteger(x, y, ...z);
 };
 
+const gcdPair = (a: number, b: number): number => {
+  let x = a;
+  let y = b;
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x;
+};
+
 const gcdInteger = (x: number, y: number, ...z: number[]) => {
   let copyX = Math.abs(Math.round(x));
-  let copyY = Math.abs(Math.round(y));
+  const copyY = Math.abs(Math.round(y));
 
   if (copyX === 0) {
     return copyY;
@@ -55,22 +82,9 @@ const gcdInteger = (x: number, y: number, ...z: number[]) => {
     return copyX;
   }
 
-  const copyZ = z.map((element) => Math.abs(Math.round(element)));
-
-  [copyX, copyY] = [Math.max(copyX, copyY), Math.min(copyX, copyY)];
-
-  /*
-  Euclidean algorithm
-  */
-  let r = copyY % copyX;
-  while (r !== 0) {
-    copyY = copyX;
-    copyX = r;
-    r = copyY % copyX;
-  }
-
-  for (const element of copyZ) {
-    copyX = gcdInteger(copyX, element);
+  copyX = gcdPair(copyX, copyY);
+  for (const element of z) {
+    copyX = gcdPair(copyX, Math.abs(Math.round(element)));
   }
 
   return copyX;

@@ -60,4 +60,30 @@ describe("gcd function", () => {
     expect(gcd(3, 9)).toBe(3);
     expect(gcd(5, 25)).toBe(5);
   });
+
+  test("zero first or second argument ignores additional numbers", () => {
+    expect(gcd(0, 6, 4)).toBe(6);
+    expect(gcd(6, 0, 4)).toBe(6);
+  });
+
+  test("handles integer-valued floats", () => {
+    expect(gcd(12.0, 18.0)).toBe(6);
+    expect(gcd(12.0, 18.0, 24.0)).toBe(6);
+  });
+
+  test("keeps decimal gcd exact including mixed integers", () => {
+    expect(gcd(0.5, 0.25)).toBe(0.25);
+    expect(gcd(0.1, 0.3)).toBe(0.1);
+    expect(gcd(2, 0.5)).toBe(0.5);
+    expect(gcd(1.5, 2.5, 3)).toBe(0.5);
+    expect(gcd(1.2, 1.8, 2.4)).toBe(0.6);
+    expect(gcd(12, 18, 1.2)).toBe(1.2);
+  });
+
+  test("zero with non-finite returns the non-finite value", () => {
+    expect(gcd(0, Number.NaN)).toBeNaN();
+    expect(gcd(Number.NaN, 0)).toBeNaN();
+    expect(gcd(0, Number.NEGATIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY);
+    expect(gcd(Number.POSITIVE_INFINITY, 0)).toBe(Number.POSITIVE_INFINITY);
+  });
 });
