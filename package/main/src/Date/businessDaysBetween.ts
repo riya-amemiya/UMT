@@ -1,6 +1,9 @@
 import { OneDayMs } from "@/Consts/clock";
-import { isBusinessDay } from "@/Date/isBusinessDay";
+import { isWeekend } from "@/Date/isWeekend";
 import { startOf } from "@/Date/startOf";
+
+const calendarDayKey = (date: Date): number =>
+  date.getFullYear() * 10_000 + date.getMonth() * 100 + date.getDate();
 
 /**
 Counts business days from `start` to `end`, using the same definition as
@@ -30,11 +33,40 @@ export const businessDaysBetween = (
   const from = startOf(start, "day");
   const to = startOf(end, "day");
   const days = Math.round((to.getTime() - from.getTime()) / OneDayMs);
+  if (days === 0) {
+    return 0;
+  }
   const step = days < 0 ? -1 : 1;
-  const count = Array.from({ length: Math.abs(days) }, (_, index) => {
-    const day = new Date(from);
-    day.setDate(from.getDate() + step * (index + 1));
-    return day;
-  }).filter((day) => isBusinessDay(day, holidays)).length;
-  return step * count + 0;
+  const absDays = Math.abs(days);
+  let weekdays = Math.trunc(absDays / 7) * 5;
+  const remaining = absDays % 7;
+  const fromDay = from.getDay();
+  for (let offset = 1; offset <= remaining; offset++) {
+    const weekday = (fromDay + step * offset + 7) % 7;
+    if (weekday !== 0 && weekday !== 6) {
+      weekdays++;
+    }
+  }
+
+  if (holidays.length === 0) {
+    return step * weekdays + 0;
+  }
+
+  const fromKey = calendarDayKey(from);
+  const toKey = calendarDayKey(to);
+  const seen = new Set<number>();
+  for (const holiday of holidays) {
+    const key = calendarDayKey(holiday);
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    const inRange =
+      step > 0 ? key > fromKey && key <= toKey : key < fromKey && key >= toKey;
+    if (inRange && !isWeekend(holiday)) {
+      weekdays--;
+    }
+  }
+
+  return step * weekdays + 0;
 };
