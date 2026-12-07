@@ -1,7 +1,6 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 
-from .is_business_day import is_business_day
-from .start_of import start_of
+from .is_weekend import is_weekend
 
 
 def business_days_between(
@@ -38,13 +37,37 @@ def business_days_between(
         >>> business_days_between(datetime(2025, 4, 21), datetime(2025, 4, 18))
         -1
     """
-    if holidays is None:
-        holidays = []
-    from_day = start_of(start, "day")
     days = (end.date() - start.date()).days
+    if days == 0:
+        return 0
+
     step = -1 if days < 0 else 1
-    return sum(
-        step
-        for index in range(abs(days))
-        if is_business_day(from_day + timedelta(days=step * (index + 1)), holidays)
-    )
+    abs_days = abs(days)
+    weekdays = (abs_days // 7) * 5
+    remaining = abs_days % 7
+    from_weekday = start.weekday()
+    for offset in range(1, remaining + 1):
+        weekday = (from_weekday + step * offset) % 7
+        if weekday < 5:
+            weekdays += 1
+
+    if not holidays:
+        return step * weekdays
+
+    from_ordinal = start.toordinal()
+    to_ordinal = end.toordinal()
+    seen: set[int] = set()
+    for holiday in holidays:
+        key = holiday.toordinal()
+        if key in seen:
+            continue
+        seen.add(key)
+        in_range = (
+            from_ordinal < key <= to_ordinal
+            if step > 0
+            else to_ordinal <= key < from_ordinal
+        )
+        if in_range and not is_weekend(holiday):
+            weekdays -= 1
+
+    return step * weekdays
