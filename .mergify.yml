@@ -63,7 +63,11 @@ shared:
             - check-success = nix fmt (i18n)
             - check-success = nix fmt (wasm)
 merge_protections_settings:
-  auto_merge_conditions: true
+  auto_merge_conditions:
+    - -draft
+    - or:
+        - author != riya-amemiya
+        - label = approve
 queue_rules:
   - name: default
     queue_conditions: &queue_ci
@@ -76,3 +80,9 @@ merge_protections:
     if:
       - base = main
     success_conditions: *ci
+  - name: Maintainer review
+    if:
+      - author != riya-amemiya
+      - author != dependabot[bot]
+    success_conditions:
+      - approved-reviews-by = riya-amemiya
