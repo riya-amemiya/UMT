@@ -77,4 +77,60 @@ describe("businessDaysBetween", () => {
       );
     }
   });
+
+  it("counts a year of weekdays without walking each day", () => {
+    expect(
+      businessDaysBetween(new Date(2025, 3, 18), new Date(2026, 3, 18)),
+    ).toBe(260);
+    expect(
+      businessDaysBetween(new Date(2025, 3, 18), new Date(2035, 3, 18)),
+    ).toBe(2608);
+  });
+
+  it("subtracts weekday holidays once, including duplicates", () => {
+    expect(
+      businessDaysBetween(new Date(2025, 3, 21), new Date(2025, 3, 25), [
+        new Date(2025, 3, 23),
+        new Date(2025, 3, 23, 15),
+      ]),
+    ).toBe(3);
+    expect(
+      businessDaysBetween(new Date(2025, 3, 18), new Date(2026, 3, 18), [
+        new Date(2025, 4, 5),
+        new Date(2025, 11, 25),
+      ]),
+    ).toBe(258);
+  });
+
+  it("ignores weekend holidays and holidays outside the open-closed range", () => {
+    expect(
+      businessDaysBetween(new Date(2025, 3, 18), new Date(2025, 3, 21), [
+        new Date(2025, 3, 19),
+      ]),
+    ).toBe(1);
+    expect(
+      businessDaysBetween(new Date(2025, 3, 21), new Date(2025, 3, 25), [
+        new Date(2025, 3, 21),
+      ]),
+    ).toBe(4);
+    expect(
+      businessDaysBetween(new Date(2025, 3, 21), new Date(2025, 3, 25), [
+        new Date(2025, 3, 25),
+      ]),
+    ).toBe(3);
+    expect(
+      businessDaysBetween(new Date(2025, 3, 21), new Date(2025, 3, 25), [
+        new Date(2025, 3, 20),
+        new Date(2025, 3, 26),
+      ]),
+    ).toBe(4);
+  });
+
+  it("subtracts weekday holidays on a backward range", () => {
+    expect(
+      businessDaysBetween(new Date(2025, 3, 25), new Date(2025, 3, 21), [
+        new Date(2025, 3, 23),
+      ]),
+    ).toBe(-3);
+  });
 });
