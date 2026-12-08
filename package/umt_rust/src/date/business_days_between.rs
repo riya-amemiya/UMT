@@ -1,9 +1,10 @@
 //! Count business days between two dates.
 
-use chrono::{DateTime, Duration, Utc};
+use std::collections::HashSet;
 
-use super::is_business_day::umt_is_business_day;
-use super::start_of::{DateBoundaryUnit, umt_start_of};
+use chrono::{DateTime, Datelike, Utc};
+
+use super::is_weekend::umt_is_weekend;
 
 /// Counts business days from `start` to `end`.
 ///
@@ -44,11 +45,44 @@ pub fn umt_business_days_between(
     end: &DateTime<Utc>,
     holidays: &[DateTime<Utc>],
 ) -> i64 {
-    let from = umt_start_of(start, DateBoundaryUnit::Day);
     let days = (end.date_naive() - start.date_naive()).num_days();
+    if days == 0 {
+        return 0;
+    }
+
     let step = if days < 0 { -1 } else { 1 };
-    (1..=days.abs())
-        .filter(|offset| umt_is_business_day(&(from + Duration::days(step * offset)), holidays))
-        .map(|_| step)
-        .sum()
+    let abs_days = days.abs();
+    let mut weekdays = (abs_days / 7) * 5;
+    let remaining = abs_days % 7;
+    let from_weekday = i64::from(start.weekday().num_days_from_monday());
+    for offset in 1..=remaining {
+        let weekday = (from_weekday + step * offset).rem_euclid(7);
+        if weekday < 5 {
+            weekdays += 1;
+        }
+    }
+
+    if holidays.is_empty() {
+        return step * weekdays;
+    }
+
+    let from_ordinal = start.date_naive().num_days_from_ce();
+    let to_ordinal = end.date_naive().num_days_from_ce();
+    let mut seen = HashSet::new();
+    for holiday in holidays {
+        let key = holiday.date_naive().num_days_from_ce();
+        if !seen.insert(key) {
+            continue;
+        }
+        let in_range = if step > 0 {
+            key > from_ordinal && key <= to_ordinal
+        } else {
+            key >= to_ordinal && key < from_ordinal
+        };
+        if in_range && !umt_is_weekend(holiday) {
+            weekdays -= 1;
+        }
+    }
+
+    step * weekdays
 }

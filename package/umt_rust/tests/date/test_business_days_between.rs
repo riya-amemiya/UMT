@@ -98,3 +98,83 @@ fn test_is_inverse_of_add_business_days() {
         ));
     }
 }
+
+#[test]
+fn test_counts_a_year_of_weekdays_without_walking_each_day() {
+    assert_eq!(
+        umt_business_days_between(&date(2025, 4, 18, 0, 0), &date(2026, 4, 18, 0, 0), &[]),
+        260
+    );
+    assert_eq!(
+        umt_business_days_between(&date(2025, 4, 18, 0, 0), &date(2035, 4, 18, 0, 0), &[]),
+        2608
+    );
+}
+
+#[test]
+fn test_subtracts_weekday_holidays_once_including_duplicates() {
+    assert_eq!(
+        umt_business_days_between(
+            &date(2025, 4, 21, 0, 0),
+            &date(2025, 4, 25, 0, 0),
+            &[date(2025, 4, 23, 0, 0), date(2025, 4, 23, 15, 0)]
+        ),
+        3
+    );
+    assert_eq!(
+        umt_business_days_between(
+            &date(2025, 4, 18, 0, 0),
+            &date(2026, 4, 18, 0, 0),
+            &[date(2025, 5, 5, 0, 0), date(2025, 12, 25, 0, 0)]
+        ),
+        258
+    );
+}
+
+#[test]
+fn test_ignores_weekend_holidays_and_holidays_outside_open_closed_range() {
+    assert_eq!(
+        umt_business_days_between(
+            &date(2025, 4, 18, 0, 0),
+            &date(2025, 4, 21, 0, 0),
+            &[date(2025, 4, 19, 0, 0)]
+        ),
+        1
+    );
+    assert_eq!(
+        umt_business_days_between(
+            &date(2025, 4, 21, 0, 0),
+            &date(2025, 4, 25, 0, 0),
+            &[date(2025, 4, 21, 0, 0)]
+        ),
+        4
+    );
+    assert_eq!(
+        umt_business_days_between(
+            &date(2025, 4, 21, 0, 0),
+            &date(2025, 4, 25, 0, 0),
+            &[date(2025, 4, 25, 0, 0)]
+        ),
+        3
+    );
+    assert_eq!(
+        umt_business_days_between(
+            &date(2025, 4, 21, 0, 0),
+            &date(2025, 4, 25, 0, 0),
+            &[date(2025, 4, 20, 0, 0), date(2025, 4, 26, 0, 0)]
+        ),
+        4
+    );
+}
+
+#[test]
+fn test_subtracts_weekday_holidays_on_a_backward_range() {
+    assert_eq!(
+        umt_business_days_between(
+            &date(2025, 4, 25, 0, 0),
+            &date(2025, 4, 21, 0, 0),
+            &[date(2025, 4, 23, 0, 0)]
+        ),
+        -3
+    );
+}
