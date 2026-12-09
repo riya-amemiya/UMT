@@ -5,11 +5,11 @@
   },
   "description": "UMT Main Package is written in TypeScript and is a collection of useful functions for various tasks.",
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@codecov/bundle-analyzer": "2.0.1",
     "@eslint/js": "10.0.1",
     "@hono/standard-validator": "0.4.1",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.30",
     "@swc/jest": "0.2.39",
     "@types/bun": "1.4.5",
     "@types/jest": "30.0.0",
@@ -40,7 +40,7 @@
     "typedoc-plugin-markdown": "4.14.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
-    "valibot": "1.5.0",
+    "valibot": "1.6.0",
     "zod": "4.6.7"
   },
   "exports": {
