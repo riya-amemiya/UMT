@@ -3,7 +3,7 @@
 {
   inputs = {
     nixpkgs = {
-      url = "github:NixOS/nixpkgs/nixos-26.05";
+      url = "github:NixOS/nixpkgs/nixos-26.11";
     };
     flake-utils = {
       url = "github:numtide/flake-utils";
