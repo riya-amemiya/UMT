@@ -36,7 +36,8 @@ Local-time calendar helpers. Week boundaries are Sunday-start (JavaScript `Date#
 | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `isBetween(date, start, end, unit?, inclusivity?)`             | Default `inclusivity` is `"()"` (exclusive both ends, matching dayjs). Ranges are **not** swapped: if `start` is after `end`, the result is `false`. Omit `unit` for millisecond timestamps; with a unit, all three dates are truncated via `startOf` first.                        |
 | `isSame(left, right, unit?)`                                   | Same truncation rules as `isBetween`. Omit `unit` for exact `getTime()` equality.                                                                                                                                                                                                   |
-| `addBusinessDays(date, amount, holidays?)` / `subBusinessDays` | Walks calendar days until `amount` weekdays (minus optional holidays compared with `isSameDay`) have been counted. The start date is not counted: Friday + 1 is Monday, Saturday + 1 is Monday. `0` returns a clone and does not snap to a business day. Does not mutate the input. |
+| `isBusinessDay(date, holidays?)`                               | Weekday (Mon–Fri) and not in `holidays`. Holidays compared with `isSameDay` (local calendar day; time of day ignored). Saturday and Sunday are never business days.                                                                                                                 |
+| `addBusinessDays(date, amount, holidays?)` / `subBusinessDays` | Adds `amount` business days (`isBusinessDay`). The start date is not counted: Friday + 1 is Monday, Saturday + 1 is Monday. `0` returns a clone and does not snap to a business day. Preserves the time of day. Does not mutate the input. Listed holidays skip weekdays only: weekend holidays, the start date, dates outside the open-closed range, and duplicate calendar days do not extra-count. `subBusinessDays(date, n)` is `addBusinessDays(date, -n)`. |
 | `getQuarter(date)`                                             | Local month → `1`–`4` (Jan–Mar = 1), matching `startOf(..., "quarter")`.                                                                                                                                                                                                            |
 | `weekOfYear(date)`                                             | Sunday-start week index. Week 1 contains January 1 of that local year. Uses day-count rounding so DST does not shift the week number. Not ISO-8601 (Monday-start) week numbering.                                                                                                   |
 | `fromUnix(value, unit?)` / `toUnix(date, unit?)`               | Default unit is `"s"`.`toUnix(..., "s")` is `Math.floor(date.getTime() / 1000)`.                                                                                                                                                                                                    |
@@ -44,7 +45,7 @@ Local-time calendar helpers. Week boundaries are Sunday-start (JavaScript `Date#
 | `parseDate(string, formatString)`                              | Inverse of `format` with the same tokens and `[text]` escapes. `YY` is 2000–2099. Missing fields default to 1970-01-01 00:00:00. `Z` / `ZZ` are that offset; otherwise local. Returns an **Invalid Date** on mismatch, out-of-range fields, or a `d` that disagrees with the calendar date. Python / Rust return `None`. |
 | `isAfter` / `isBefore`                                         | Strict comparison. Omit `unit` for exact timestamps; with a unit, both dates are truncated with `startOf` first. Same calendar day at `"day"` is not after or before.                                                                                                              |
 | `daysInMonth(date)`                                            | Local-time days in that month (28–31). Leap-year February is 29. Invalid Date → `NaN`.                                                                                                                                                                                              |
-| `businessDaysBetween(start, end, holidays?)`                   | Start excluded, end included. Inverse of `addBusinessDays` when `end` is a business day. Negative when `end` is before `start`. Same calendar day → `0` (not `-0`).                                                                                                                |
+| `businessDaysBetween(start, end, holidays?)`                   | Start excluded, end included. Compared by local calendar day; time of day is ignored. Inverse of `addBusinessDays` when `end` is a business day. Negative when `end` is before `start`. Same calendar day → `0` (not `-0`). Weekend holidays and duplicate calendar days are ignored; a holiday on `start` is excluded, a holiday on `end` is subtracted. |
 
 `DateInclusivity` is `"()"` \| `"[]"` \| `"[)"` \| `"(]"`. `UnixTimeUnit` is `"s"` \| `"ms"`. `DateBoundaryUnit` is `second` \| `minute` \| `hour` \| `day` \| `week` \| `month` \| `quarter` \| `year`.
 
@@ -58,6 +59,7 @@ import {
   getQuarter,
   isAfter,
   isBetween,
+  isBusinessDay,
   isSame,
   parseDate,
   toUnix,
@@ -72,7 +74,10 @@ isBetween(mid, start, end); // true
 isBetween(start, start, end); // false (exclusive default)
 isBetween(start, start, end, undefined, "[]"); // true
 
-addBusinessDays(new Date(2025, 3, 18), 1); // 2025-04-21 (Monday)
+addBusinessDays(new Date(2025, 3, 18, 9, 30), 1); // 2025-04-21 09:30 (Monday)
+addBusinessDays(new Date(2025, 3, 21), 1, [new Date(2025, 3, 22)]); // 2025-04-23
+isBusinessDay(new Date(2025, 3, 21)); // true
+isBusinessDay(new Date(2025, 3, 19)); // false (Saturday)
 getQuarter(new Date(2025, 3, 15)); // 2
 weekOfYear(new Date(2025, 0, 1)); // 1
 weekOfYear(new Date(2025, 0, 5)); // 2 (Sunday)
@@ -90,9 +95,16 @@ isAfter(new Date(2025, 3, 15, 23), new Date(2025, 3, 15, 1), "day"); // false
 isSame(new Date(2025, 3, 15, 1), new Date(2025, 3, 15, 23), "day"); // true
 daysInMonth(new Date(2024, 1, 1)); // 29
 businessDaysBetween(new Date(2025, 3, 18), new Date(2025, 3, 21)); // 1 (Fri → Mon)
+businessDaysBetween(new Date(2025, 3, 21), new Date(2025, 3, 25), [
+  new Date(2025, 3, 23),
+]); // 3
+businessDaysBetween(new Date(2025, 3, 18), new Date(2025, 3, 21), [
+  new Date(2025, 3, 19),
+]); // 1 (Saturday holiday ignored)
+businessDaysBetween(new Date(2025, 3, 21, 9), new Date(2025, 3, 21, 18)); // 0
 ```
 
-Python and Rust ports of these helpers live in `package/umt_python` and `package/umt_rust`. Rust treats `DateTime<Utc>` calendar fields as wall-clock values except `fromUnix` / `toUnix`, which use real epoch timestamps. `isSame` is in TypeScript, Python, and Rust. Date `format` is not ported to Python. Rust `umt_format` takes an explicit `timezone_offset_minutes` (no default pattern; use `umt_format_iso` for the ISO-like default). Go has `FormatDate` (no `Z` / `ZZ`) but not `IsBetween`, `AddBusinessDays`, unix conversion, `IsSame`, or `ParseDate`. Wasm skips Date helpers that take `DateTime<Utc>` (`umt_format`, `umt_parse_date`, `umt_is_same`, `umt_is_after`, `umt_business_days_between`, …).
+Python and Rust ports of these helpers live in `package/umt_python` and `package/umt_rust`. Holiday comparison is by calendar day in all three, and the start-excluded / end-included range matches. Rust treats `DateTime<Utc>` calendar fields as wall-clock values except `fromUnix` / `toUnix`, which use real epoch timestamps. `isSame` is in TypeScript, Python, and Rust. Date `format` is not ported to Python. Rust `umt_format` takes an explicit `timezone_offset_minutes` (no default pattern; use `umt_format_iso` for the ISO-like default). Go has `IsBusinessDay` / `IsWeekend` / `IsSameDay` / `FormatDate` (no `Z` / `ZZ`) but not `IsBetween`, `AddBusinessDays`, `BusinessDaysBetween`, unix conversion, `IsSame`, or `ParseDate`. Wasm skips Date helpers that take `DateTime<Utc>` (`umt_format`, `umt_parse_date`, `umt_is_same`, `umt_is_after`, `umt_add_business_days`, `umt_business_days_between`, …).
 
 ## IP helpers
 

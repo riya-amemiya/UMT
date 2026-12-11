@@ -59,4 +59,4 @@ from src.validate import is_number
 4. Update `README.md` when the public surface or constraints change
 5. Run `make format lint typecheck test`
 
-Date, array, and math ports must follow `package/main` tests for Sunday-start weeks, NaN partitioning in sorts, and exclusivity defaults on `is_between`.
+Date, array, and math ports must follow `package/main` tests for Sunday-start weeks, NaN partitioning in sorts, and exclusivity defaults on `is_between`. `add_business_days` / `business_days_between` use `is_business_day` (weekday, not a listed holiday compared with `is_same_day`): start excluded, end included; weekend holidays and duplicate calendar days do not extra-count.

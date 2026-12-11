@@ -45,7 +45,7 @@ Codegen only considers `pub fn umt_*`. Functions without that prefix are **invis
 
 Of the `umt_*` functions it does see, codegen only wraps signatures that map onto the wasm-bindgen ABI (scalars, `String`, `Vec` of those, `Result` of those). Typical skip reasons, listed in `doc/generated.md`:
 
-- `&DateTime<Utc>` / `DateTime<Utc>` — most Date helpers including `umt_is_between`, `umt_add_business_days`, `umt_from_unix`, `umt_week_of_year`
+- `&DateTime<Utc>` / `DateTime<Utc>` — most Date helpers including `umt_is_between`, `umt_is_business_day`, `umt_add_business_days`, `umt_business_days_between`, `umt_from_unix`, `umt_week_of_year`
 - Custom enums such as `UnixTimeUnit`, `DateInclusivity`, `DurationUnit`
 - Generics, closures, async, and reference returns (`&'static str`)
 

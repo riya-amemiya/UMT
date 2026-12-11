@@ -83,6 +83,12 @@ There is no Go CI. `package/umt_go` is validated only by `make test` locally.
 
 Mergify (`.mergify.yml`) will not merge to `main` until the **path-filtered** checks above are green. A Python-only PR still needs the Python matrix; a docs-only PR that does not touch those paths skips the corresponding jobs and does not wait for them.
 
+Review and queue rules (see [CONTRIBUTING.md](CONTRIBUTING.md)):
+
+- Contributor pull requests need an approving review from `riya-amemiya`.
+- The maintainer's own pull requests enter the queue when they carry the `approve` label.
+- Dependabot pull requests queue on green CI **without** a review, unless the PR has unverified commits or a commit whose author/committer is not Dependabot or Mergify. Those foreign-commit Dependabot PRs need the same maintainer review as a contributor PR.
+
 Dependabot may propose `typescript` 7.x in `package/main`, `package/umt_i18n`, and `package/umt_wasm`. Keep `typescript` at **6.0.3** until `typescript-eslint` and `ts-node` support it: 7.x currently breaks `bun run lint:ci` and the Node 20 Jest run that loads `jest.config.ts`. See [package/main/COMPATIBILITY.md](package/main/COMPATIBILITY.md).
 
 ## Compatibility
@@ -90,4 +96,8 @@ Dependabot may propose `typescript` 7.x in `package/main`, `package/umt_i18n`, a
 - TypeScript `umt` v5 is ESM-only. See [package/main/COMPATIBILITY.md](package/main/COMPATIBILITY.md). CI runs Node 20 / 22 / 24 / 26.
 - Python requires 3.10+. CI currently runs 3.10–3.15.
 - Go IP / CIDR signatures are not the TypeScript ones (CIDR strings, dotted `GetNetworkAddress`). See [package/umt_go/README.md](package/umt_go/README.md).
-- Decimal-safe `addition` / `subtract` / `multiplication`. TypeScript `division` is binary (optional remainder pair); Go `Division` is variadic. `countOccurrences` is non-overlapping (empty search → `0`). `gcd` / `lcm` scale decimals in TypeScript / Python (Rust / Go are binary integers). `factorial` / `nCr` / `nPr` overflow and invalid-input sentinels differ by language (`NaN` / `0` / `-1`). String distances: TypeScript is UTF-16 units; Python / Rust / Go are Unicode scalars. See [package/main/README.md](package/main/README.md).
+- Decimal-safe `addition` / `subtract` / `multiplication`. TypeScript `division` is binary (optional remainder pair); Go `Division` is variadic. `countOccurrences` is non-overlapping (empty search → `0`). `gcd` / `lcm` scale decimals in TypeScript / Python (Rust / Go are binary integers). `factorial` / `nCr` / `nPr` overflow and invalid-input sentinels differ by language (`NaN` / `0` / `-1`). String distances: TypeScript is UTF-16 units; Python / Rust / Go are Unicode scalars. `addBusinessDays` / `businessDaysBetween` skip listed weekday holidays (start excluded, end included); Go has `IsBusinessDay` only. See [package/main/README.md](package/main/README.md).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). Report vulnerabilities through [SECURITY.md](SECURITY.md), not a public issue.

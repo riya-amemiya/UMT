@@ -43,20 +43,21 @@ Local-time calendar helpers in `src/date/`. Week boundaries are Sunday-start. Th
 | Function | Notes |
 | --- | --- |
 | `umt_is_between(date, start, end, unit, inclusivity)` | `unit` is `Option<DateBoundaryUnit>`. Inclusivity is the `DateInclusivity` enum (`Exclusive` = `"()"`, default in TS/Python). There is no default argument — pass `DateInclusivity::Exclusive` explicitly. Ranges are not swapped. |
-| `umt_add_business_days` / `umt_sub_business_days` | Start date is not counted. Friday + 1 is Monday. `amount == 0` returns a clone. Holidays compared with `umt_is_same_day`. |
+| `umt_is_business_day` | Weekday (Mon–Fri) and not in `holidays`. Holidays compared with `umt_is_same_day` (calendar day; time of day ignored). Saturday and Sunday are never business days. Wasm skips it (`DateTime<Utc>`). |
+| `umt_add_business_days` / `umt_sub_business_days` | Adds `amount` business days (`umt_is_business_day`). Start date is not counted. Friday + 1 is Monday, Saturday + 1 is Monday. `amount == 0` returns a clone and does not snap to a business day. Preserves the time of day. Listed holidays skip weekdays only: weekend holidays, the start date, dates outside the open-closed range, and duplicate calendar days do not extra-count. Wasm skips both. |
 | `umt_get_quarter` | Jan–Mar → 1, matching `umt_start_of(..., Quarter)`. |
 | `umt_week_of_year` | Sunday-start week index. Week 1 contains January 1. Not ISO-8601. |
 | `umt_from_unix` / `umt_to_unix` | `UnixTimeUnit::Second` or `Millisecond`. Seconds are floored. No default unit — pass `UnixTimeUnit::Second` to match TS/Python `"s"`. |
 | `umt_format` / `umt_format_iso` | Token formatter. No default pattern — pass `"YYYY-MM-DDTHH:mm:ssZ"` or use `umt_format_iso`. Third argument is `timezone_offset_minutes` (TypeScript `format` reads the `Date`'s own offset). `[text]` is copied as-is. Wasm skips both (`DateTime<Utc>`). |
 | `umt_parse_date` | Inverse of `umt_format`. Same tokens and `[text]` escapes. Returns `None` on mismatch or out-of-range fields (TypeScript returns an Invalid Date). Wasm skips it (`Option<DateTime<Utc>>`). |
 | `umt_is_same` / `umt_is_after` / `umt_is_before` | Strict equality / comparison. `unit` is `Option<DateBoundaryUnit>`. Omit (`None`) for exact timestamps. Wasm skips all three. |
-| `umt_days_in_month` / `umt_business_days_between` | Local-time month length; signed business-day count (start excluded, end included). Wasm skips both. |
+| `umt_days_in_month` / `umt_business_days_between` | Local-time month length; signed business-day count (start excluded, end included). `umt_business_days_between` compares calendar days and ignores time of day. Inverse of `umt_add_business_days` when `end` is a business day. Weekend holidays and duplicate calendar days are ignored; a holiday on `start` is excluded, a holiday on `end` is subtracted. Wasm skips both. |
 
 ```rust
 use chrono::{Datelike, TimeZone, Utc};
 use umt_rust::date::{
-    umt_add_business_days, umt_format, umt_from_unix, umt_is_between, DateInclusivity,
-    UnixTimeUnit,
+    umt_add_business_days, umt_business_days_between, umt_format, umt_from_unix,
+    umt_is_between, umt_is_business_day, DateInclusivity, UnixTimeUnit,
 };
 
 let start = Utc.with_ymd_and_hms(2025, 4, 10, 10, 0, 0).unwrap();
@@ -65,7 +66,10 @@ let end = Utc.with_ymd_and_hms(2025, 4, 20, 18, 0, 0).unwrap();
 assert!(umt_is_between(&mid, &start, &end, None, DateInclusivity::Exclusive));
 
 let friday = Utc.with_ymd_and_hms(2025, 4, 18, 9, 30, 0).unwrap();
+let monday = Utc.with_ymd_and_hms(2025, 4, 21, 9, 30, 0).unwrap();
 assert_eq!(umt_add_business_days(&friday, 1, &[]).day(), 21);
+assert!(umt_is_business_day(&monday, &[]));
+assert_eq!(umt_business_days_between(&friday, &monday, &[]), 1);
 
 let epoch = umt_from_unix(0.0, UnixTimeUnit::Second);
 assert_eq!(epoch.timestamp(), 0);

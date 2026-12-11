@@ -91,6 +91,8 @@ UA helpers (`umt/UA`) return coarse labels, not a full parser. Opera (`OPR/`) is
 
 `escapeRegExp` (`umt/Tool`) does not escape `-` or `/`. Wasm's generated name is `escapeRegexp` (lowercase `p`); TypeScript and Go use `escapeRegExp` / `EscapeRegExp`.
 
+`addBusinessDays` / `businessDaysBetween` (`umt/Date`) use `isBusinessDay` (weekday, not a listed holiday). Holidays are compared by local calendar day (`isSameDay`). The start day is excluded and the end day is included. Weekend holidays and duplicate calendar days do not extra-count; a holiday on `start` is ignored, a holiday on `end` is subtracted. `addBusinessDays` preserves the time of day; `businessDaysBetween` ignores it. Python / Rust match. Go has `IsBusinessDay` / `IsWeekend` / `IsSameDay` but not `AddBusinessDays` / `BusinessDaysBetween`. Wasm skips the `DateTime<Utc>` helpers.
+
 ## Versioning
 
 This package follows [Semantic Versioning (SemVer)](https://semver.org/):

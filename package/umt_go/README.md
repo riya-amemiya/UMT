@@ -73,7 +73,7 @@ Public code lives in `src/<package>`. Tests are `src/tests/<package>/*_test.go` 
 | `urlutil` | `src/urlutil` | `BuildUrl`, `ParseQueryString`, `IsAbsoluteUrl`, `JoinPath` (see below) |
 | `validate` | `src/validate` | `IsNumber`, `ArrayOf`, `ParseEmail` (see below) |
 
-Not every TypeScript helper is ported. There is no `IsBetween`, `AddBusinessDays`, `FromUnix` / `ToUnix`, `WeekOfYear`, `GetQuarter`, `IsSame`, or `ParseDate`. There is also no `CountBy`, `Partition`, `Sliding`, `MapSeries`, `SafeExecuteAsync`, `EncodeHex` / `DecodeHex`, `EncodeBase64Url` / `DecodeBase64Url`, `IsValidIp`, `ParseCidr`, Damerau–Levenshtein, or TypeScript `umt/Pipe` operators (`filter`, `transform`, `fold`, …). `LevenshteinDistance` is in `src/array`, not `src/str`.
+Not every TypeScript helper is ported. There is no `IsBetween`, `AddBusinessDays`, `BusinessDaysBetween`, `FromUnix` / `ToUnix`, `WeekOfYear`, `GetQuarter`, `IsSame`, or `ParseDate`. There is also no `CountBy`, `Partition`, `Sliding`, `MapSeries`, `SafeExecuteAsync`, `EncodeHex` / `DecodeHex`, `EncodeBase64Url` / `DecodeBase64Url`, `IsValidIp`, `ParseCidr`, Damerau–Levenshtein, or TypeScript `umt/Pipe` operators (`filter`, `transform`, `fold`, …). `LevenshteinDistance` is in `src/array`, not `src/str`.
 
 ## Date helpers
 
@@ -83,7 +83,7 @@ Calendar helpers in `src/date`. Week boundaries are Sunday-start (`time.Weekday`
 | --- | --- |
 | `StartOf` / `EndOf` | `DateBoundaryUnit`: second, minute, hour, day, week, month, quarter, year. Unknown unit returns the date unchanged. `EndOf` uses millisecond `.999`. |
 | `AddDuration` / `SubDuration` / `Diff` | Fixed units (`ms`, `s`, `m`, `h`, `d`, `w`) use millisecond arithmetic. `M` / `y` are calendar-aware and clamp end-of-month (Jan 31 + 1 month → Feb 28/29). |
-| `IsWeekend` / `IsSameDay` / `IsBusinessDay` | Compared in each value's own location. `IsBusinessDay` treats optional holidays as calendar days. |
+| `IsWeekend` / `IsSameDay` / `IsBusinessDay` | Compared in each value's own location. `IsBusinessDay` is a weekday that is not a listed holiday (`IsSameDay`; time of day ignored). Saturday and Sunday are never business days. There is no `AddBusinessDays` or `BusinessDaysBetween` (TypeScript / Python / Rust have both). |
 | `FormatDate` | Token formatter (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`, `A` / `a`, `[text]` escapes, …). **No `Z` / `ZZ`** (TypeScript `format` and Rust `umt_format` have those). |
 
 ## String helpers

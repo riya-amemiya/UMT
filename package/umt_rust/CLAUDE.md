@@ -34,7 +34,7 @@ Each module typically has:
 - Tests must be in `tests/`, not in `src/`
 - Stable Rust only (no `let_chains`)
 - IP helpers return `Result` (except `long_to_ip` → `String` and `get_ip_class` → `""` on invalid input)
-- Date `DateTime<Utc>` calendar fields are wall-clock values except `umt_from_unix` / `umt_to_unix`
+- Date `DateTime<Utc>` calendar fields are wall-clock values except `umt_from_unix` / `umt_to_unix`. `umt_is_business_day` is a weekday that is not a listed holiday (`umt_is_same_day`). `umt_add_business_days` does not count the start date and preserves the time of day. `umt_business_days_between` is start excluded / end included and ignores time of day. Weekend holidays and duplicate calendar days do not extra-count. Wasm skips these (`DateTime<Utc>`). Go has `IsBusinessDay` only.
 - UA extractors return `Browser` / `Device` / `Os` enums. Opera (`opr/`) is `Browser::Other`. Android without `mobile` is `Device::Tablet`. Wasm skips all four UA functions.
 - `umt_sanitize_string` is ASCII-only (CJK / emoji dropped) and is not `umt_strip_ansi`. `umt_join_path` is a slash join (`trim_start_matches` / `trim_end_matches`), not a regex. `umt_escape_regexp` does not escape `-` or `/`; wasm JS name is `escapeRegexp`.
 - `umt_escape_html` encodes `& < > " '` only (TypeScript also encodes backtick and `/`). `umt_to_full_width` is ASCII alnum only. `umt_to_half_width` is full-width alnum only (Python also converts `U+FF01`–`U+FF5E` and `U+3000`). `is_private_ip` hoists RFC 1918 masks in a `LazyLock` static.
