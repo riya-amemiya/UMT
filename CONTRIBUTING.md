@@ -66,11 +66,19 @@ nix fmt
 ## Pull requests
 
 Target `main` and fill in the pull request template. Mergify merges pull
-requests through its merge queue once the CI checks that apply to the changed
-paths pass. Pull requests from contributors also need an approving review from
-`riya-amemiya`; the maintainer's own pull requests enter the queue when they
-carry the `approve` label. Dependabot pull requests enter the queue once CI
-passes, without a review.
+requests through its merge queue.
+
+- Path-filtered CI for the files you touched must be green (see
+  [README.md](README.md#ci-and-troubleshooting)). A docs-only change does not
+  wait for Python or Rust jobs it did not trigger.
+- Pull requests from contributors need an approving review from
+  `riya-amemiya`.
+- The maintainer's own pull requests enter the queue when they carry the
+  `approve` label.
+- Dependabot pull requests enter the queue once CI passes, without a review,
+  as long as every commit is Dependabot's (or Mergify's) own. If the PR has
+  unverified commits or a foreign author/committer, Mergify requires the same
+  maintainer review as a contributor PR.
 
 ## Security
 
