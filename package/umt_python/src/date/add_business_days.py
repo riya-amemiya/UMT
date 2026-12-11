@@ -1,6 +1,32 @@
 from datetime import datetime, timedelta
 
 from .is_business_day import is_business_day
+from .is_weekend import is_weekend
+
+
+def _count_weekday_holidays(
+    start: datetime,
+    end: datetime,
+    holidays: list[datetime],
+    step: int,
+) -> int:
+    from_ordinal = start.toordinal()
+    to_ordinal = end.toordinal()
+    seen: set[int] = set()
+    count = 0
+    for holiday in holidays:
+        key = holiday.toordinal()
+        if key in seen:
+            continue
+        seen.add(key)
+        in_range = (
+            from_ordinal < key <= to_ordinal
+            if step > 0
+            else to_ordinal <= key < from_ordinal
+        )
+        if in_range and not is_weekend(holiday):
+            count += 1
+    return count
 
 
 def add_business_days(
@@ -43,6 +69,28 @@ def add_business_days(
         )
     step = 1 if amount > 0 else -1
     remaining = abs(amount)
+    full_weeks = int(remaining // 5)
+
+    if full_weeks != 0 or not holidays:
+        if full_weeks != 0:
+            result = result + timedelta(days=step * full_weeks * 7)
+            remaining -= full_weeks * 5
+            if remaining == 0:
+                landed = result.weekday()
+                if landed >= 5:
+                    if step > 0:
+                        adjust = -2 if landed == 6 else -1
+                    else:
+                        adjust = 2 if landed == 5 else 1
+                    result = result + timedelta(days=adjust)
+        while remaining > 0:
+            result = result + timedelta(days=step)
+            if result.weekday() < 5:
+                remaining -= 1
+        if not holidays:
+            return result
+        remaining = _count_weekday_holidays(date, result, holidays, step)
+
     while remaining > 0:
         result = result + timedelta(days=step)
         if is_business_day(result, holidays):
