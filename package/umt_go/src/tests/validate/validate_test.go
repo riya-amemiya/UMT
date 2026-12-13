@@ -249,7 +249,7 @@ func TestIsPrimeNumber(t *testing.T) {
 	})
 
 	t.Run("prime numbers", func(t *testing.T) {
-		primes := []int{2, 3, 5, 7, 11, 13, 17, 19, 23, 29}
+		primes := []int{2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 97}
 		for _, p := range primes {
 			if !validate.IsPrimeNumber(p) {
 				t.Errorf("%d should be prime", p)
@@ -258,7 +258,7 @@ func TestIsPrimeNumber(t *testing.T) {
 	})
 
 	t.Run("composite numbers", func(t *testing.T) {
-		composites := []int{4, 6, 8, 9, 10, 12, 14, 15, 16, 18}
+		composites := []int{4, 6, 8, 9, 10, 12, 14, 15, 16, 18, 25, 35, 49, 91}
 		for _, c := range composites {
 			if validate.IsPrimeNumber(c) {
 				t.Errorf("%d should not be prime", c)
