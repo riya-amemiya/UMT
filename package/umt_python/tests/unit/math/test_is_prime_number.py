@@ -15,6 +15,10 @@ class TestIsPrimeNumber(unittest.TestCase):
         self.assertFalse(is_prime_number(0))
         self.assertTrue(is_prime_number(3))
         self.assertTrue(is_prime_number(97))
+        self.assertFalse(is_prime_number(25))
+        self.assertFalse(is_prime_number(35))
+        self.assertFalse(is_prime_number(49))
+        self.assertFalse(is_prime_number(91))
 
     def test_docstring_example(self):
         self.assertTrue(is_prime_number(2))
