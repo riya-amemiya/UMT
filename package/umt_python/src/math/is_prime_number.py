@@ -25,9 +25,15 @@ def is_prime_number(n: int) -> bool:
     """
     if n <= 1 or not isinstance(n, int):
         return False
-    if n == 2:
+    if n <= 3:
         return True
-    if n % 2 == 0:
+    if n % 2 == 0 or n % 3 == 0:
         return False
 
-    return all(n % index != 0 for index in range(3, int(math.sqrt(n)) + 1, 2))
+    limit = math.isqrt(n)
+    index = 5
+    while index <= limit:
+        if n % index == 0 or n % (index + 2) == 0:
+            return False
+        index += 6
+    return True
