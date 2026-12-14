@@ -42,10 +42,26 @@ func PrimeFactorization(n int) []int {
 	if remaining < 0 {
 		remaining = -remaining
 	}
-	for factor := 2; factor*factor <= remaining; factor++ {
-		for remaining%factor == 0 {
-			result = append(result, factor)
-			remaining /= factor
+	if remaining < 2 {
+		return result
+	}
+	for remaining%2 == 0 {
+		result = append(result, 2)
+		remaining /= 2
+	}
+	for remaining%3 == 0 {
+		result = append(result, 3)
+		remaining /= 3
+	}
+	for index := 5; index*index <= remaining; index += 6 {
+		for remaining%index == 0 {
+			result = append(result, index)
+			remaining /= index
+		}
+		plusTwo := index + 2
+		for remaining%plusTwo == 0 {
+			result = append(result, plusTwo)
+			remaining /= plusTwo
 		}
 	}
 	if remaining > 1 {

@@ -1237,12 +1237,21 @@ func TestPrimeFactorization(t *testing.T) {
 		{"factorize prime 17", 17, []int{17}},
 		{"factorize prime 19", 19, []int{19}},
 		{"factorize prime 23", 23, []int{23}},
+		{"factorize prime 97", 97, []int{97}},
 		{"factorize 0", 0, []int{}},
 		{"factorize 1", 1, []int{}},
+		{"factorize -1", -1, []int{}},
 		{"factorize -12", -12, []int{2, 2, 3}},
 		{"factorize -15", -15, []int{3, 5}},
 		{"factorize large prime 997", 997, []int{997}},
 		{"factorize 1000", 1000, []int{2, 2, 2, 5, 5, 5}},
+		{"factorize 25", 25, []int{5, 5}},
+		{"factorize 35", 35, []int{5, 7}},
+		{"factorize 49", 49, []int{7, 7}},
+		{"factorize 91", 91, []int{7, 13}},
+		{"factorize 121", 121, []int{11, 11}},
+		{"factorize 210", 210, []int{2, 3, 5, 7}},
+		{"factorize 2147483647", 2147483647, []int{2147483647}},
 	}
 
 	for _, tt := range tests {
@@ -1259,6 +1268,39 @@ func TestPrimeFactorization(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func primeFactorizationByTrialDivision(n int) []int {
+	result := []int{}
+	remaining := n
+	if remaining < 0 {
+		remaining = -remaining
+	}
+	for factor := 2; factor*factor <= remaining; factor++ {
+		for remaining%factor == 0 {
+			result = append(result, factor)
+			remaining /= factor
+		}
+	}
+	if remaining > 1 {
+		result = append(result, remaining)
+	}
+	return result
+}
+
+func TestPrimeFactorizationMatchesTrialDivision(t *testing.T) {
+	for n := -200; n <= 20000; n++ {
+		got := umt_math.PrimeFactorization(n)
+		want := primeFactorizationByTrialDivision(n)
+		if len(got) != len(want) {
+			t.Fatalf("PrimeFactorization(%d) = %v, want %v", n, got, want)
+		}
+		for i := range got {
+			if got[i] != want[i] {
+				t.Fatalf("PrimeFactorization(%d) = %v, want %v", n, got, want)
+			}
+		}
 	}
 }
 
