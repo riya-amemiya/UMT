@@ -7,6 +7,9 @@ import type { FormatData } from "$/string/formatString/formatData";
 import type { FormatOptions } from "$/string/formatString/formatOptions";
 import type { FormatValue } from "$/string/formatString/formatValue";
 
+const ESCAPED_OPEN_BRACE = "\u{0}";
+const ESCAPED_CLOSE_BRACE = "\u{1}";
+
 /**
 Replaces placeholders in a template string with specified values.
 
@@ -109,8 +112,8 @@ export function formatString(
   ...restValues: FormatValue[]
 ): string {
   const escapedTemplate = template
-    .replaceAll("{{", "\u{0}")
-    .replaceAll("}}", "\u{1}");
+    .replaceAll("{{", ESCAPED_OPEN_BRACE)
+    .replaceAll("}}", ESCAPED_CLOSE_BRACE);
 
   const { data, options } = detectMode(
     dataOrFirstValue,
@@ -150,5 +153,7 @@ export function formatString(
     },
   );
 
-  return result.replaceAll("\u{0}", "{").replaceAll("\u{1}", "}");
+  return result
+    .replaceAll(ESCAPED_OPEN_BRACE, "{")
+    .replaceAll(ESCAPED_CLOSE_BRACE, "}");
 }

@@ -24,7 +24,7 @@
       "afterEach",
       "afterAll",
       "Bun",
-      "jest"
+      "vi"
     ]
   },
   "linter": {
@@ -32,7 +32,7 @@
       "**",
       "!**/.dependency-cruiser.js",
       "!**/eslint.config.mjs",
-      "!**/jest.config.ts"
+      "!**/vitest.config.ts"
     ],
     "rules": {
       "a11y": {

@@ -6,5 +6,4 @@ import type { UpToThirty } from "$/int/upToThirty";
 import type { UpToTwenty } from "$/int/upToTwenty";
 
 export type MinutesType =
-  | `0${Int}`
-  | `${UpToTwenty | UpToThirty | UpToForty | UpToFifty | UpToSixty}`;
+  `0${Int}` | `${UpToTwenty | UpToThirty | UpToForty | UpToFifty | UpToSixty}`;

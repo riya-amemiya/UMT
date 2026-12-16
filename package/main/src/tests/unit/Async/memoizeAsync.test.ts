@@ -3,7 +3,7 @@ import { memoizeAsync } from "@/Async/memoizeAsync";
 
 describe("memoizeAsync", () => {
   it("caches resolved values keyed by the first argument", async () => {
-    const function_ = jest.fn((n: number) => Promise.resolve(n * 2));
+    const function_ = vi.fn((n: number) => Promise.resolve(n * 2));
     const memoized = memoizeAsync(function_);
     await expect(memoized(5)).resolves.toBe(10);
     await expect(memoized(5)).resolves.toBe(10);
@@ -15,7 +15,7 @@ describe("memoizeAsync", () => {
 
   it("shares one in-flight promise between concurrent calls with the same key", async () => {
     const deferred = defer<string>();
-    const function_ = jest.fn((_key: string) => deferred.promise);
+    const function_ = vi.fn((_key: string) => deferred.promise);
     const memoized = memoizeAsync(function_);
     const first = memoized("a");
     const second = memoized("a");
@@ -31,8 +31,8 @@ describe("memoizeAsync", () => {
   });
 
   it("does not cache rejected calls", async () => {
-    const function_ = jest
-      .fn<Promise<number>, [number]>()
+    const function_ = vi
+      .fn<(value: number) => Promise<number>>()
       .mockRejectedValueOnce(new Error("fail"))
       .mockResolvedValueOnce(42);
     const memoized = memoizeAsync(function_);
@@ -46,8 +46,8 @@ describe("memoizeAsync", () => {
   });
 
   it("invokes the function again when retried right after a rejection", async () => {
-    const function_ = jest
-      .fn<Promise<string>, [string]>()
+    const function_ = vi
+      .fn<(value: string) => Promise<string>>()
       .mockRejectedValueOnce(new Error("fail"))
       .mockResolvedValueOnce("ok");
     const memoized = memoizeAsync(function_);
@@ -71,7 +71,7 @@ describe("memoizeAsync", () => {
   });
 
   it("caches resolved undefined values", async () => {
-    const function_ = jest.fn((_key: string) => Promise.resolve(undefined));
+    const function_ = vi.fn((_key: string) => Promise.resolve(undefined));
     const memoized = memoizeAsync(function_);
     await memoized("x");
     await expect(memoized("x")).resolves.toBeUndefined();
@@ -79,7 +79,7 @@ describe("memoizeAsync", () => {
   });
 
   it("uses a custom resolver for the cache key", async () => {
-    const function_ = jest.fn((a: number, b: number) => Promise.resolve(a + b));
+    const function_ = vi.fn((a: number, b: number) => Promise.resolve(a + b));
     const memoized = memoizeAsync(function_, {
       resolver: (a, b) => `${a},${b}`,
     });
@@ -91,7 +91,7 @@ describe("memoizeAsync", () => {
   });
 
   it("evicts the oldest entry when maxSize is reached", async () => {
-    const function_ = jest.fn((n: number) => Promise.resolve(n));
+    const function_ = vi.fn((n: number) => Promise.resolve(n));
     const memoized = memoizeAsync(function_, { maxSize: 2 });
     await memoized(1);
     await memoized(2);

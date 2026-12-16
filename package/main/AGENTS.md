@@ -10,7 +10,7 @@ UMT (Utility Module Toolkit) is a TypeScript utility library organized into func
 
 - Build: `bun run build` (TypeScript compilation with path alias resolution)
 - Lint: `bun run lint` (ESLint + Biome + TypeScript type checking)
-- Test all: `bun run test` (Jest with SWC transform)
+- Test all: `bun run test` (Vitest with coverage)
 - Test single file: `bun run test src/tests/unit/path/to/test.test.ts`
 - Format: `bun run format` (Biome formatter)
 - JS Run: `bun run <fileName.js>` (Run JavaScript files directly with Bun)
@@ -57,7 +57,7 @@ UMT (Utility Module Toolkit) is a TypeScript utility library organized into func
 - **Runtime**: Uses Bun for development, but outputs standard ES modules
 - **Build target**: ESNext with ESM modules, compiled to `./module/`
 - **No dependencies**: Main package is dependency-free (dev dependencies only)
-- **Testing framework**: Jest with SWC transformer for fast TypeScript compilation
+- **Testing framework**: Vitest (`vitest.config.ts`, globals enabled; use `vi` for mocks and fake timers)
 - **Coverage**: Enabled by default, excludes environment detection utilities (`isBrowser`, `isNode`, `isBun`, `isNodeWebkit`) and `src/tests/benchmark/**`
 - **TypeScript pin**: Keep `typescript` at 6.0.3. TypeScript 7.x breaks `typescript-eslint` and `ts-node` loading `jest.config.ts` (see `COMPATIBILITY.md`)
 - **Standard Schema**: Validate factories attach `~standard` (`vendor: "umt"`). `@Schema` in Decorator accepts any Standard Schema V1 validator; async `validate` is a failure. `@Validatable` throws after the wrapped constructor.

@@ -1,6 +1,5 @@
 export type SettledResult<T> =
-  | { status: "fulfilled"; value: T }
-  | { status: "rejected"; reason: unknown };
+  { status: "fulfilled"; value: T } | { status: "rejected"; reason: unknown };
 
 /**
 Awaits all promises and returns their settled results, with an optional

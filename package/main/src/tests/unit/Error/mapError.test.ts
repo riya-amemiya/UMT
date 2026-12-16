@@ -11,7 +11,7 @@ describe("mapError", () => {
 
   it("should return the success unchanged for a success result", () => {
     const success: Result<number, string> = { type: "success", value: 5 };
-    const mapper = jest.fn((message: string) => message.length);
+    const mapper = vi.fn((message: string) => message.length);
     const result = mapError(success, mapper);
 
     expect(result).toBe(success);

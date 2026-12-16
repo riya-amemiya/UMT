@@ -16,12 +16,8 @@ inRange(3, 2, 5);   // true  (range: [2, 5))
 inRange(3, 5, 2);   // true  (range: [2, 5))
 ```
 */
-export const inRange = (
-  value: number,
-  start: number,
-  end?: number,
-): boolean => {
-  const lower = end === undefined ? Math.min(start, 0) : Math.min(start, end);
-  const upper = end === undefined ? Math.max(start, 0) : Math.max(start, end);
+export const inRange = (value: number, start: number, end = 0): boolean => {
+  const lower = Math.min(start, end);
+  const upper = Math.max(start, end);
   return value >= lower && value < upper;
 };

@@ -9,7 +9,6 @@ shared:
     - or:
         - -files ~= ^(package/main/|\.github/workflows/main-package-node\.yml$)
         - and:
-            - check-success = Run Tests (Node.js) (20.x, ubuntu-latest)
             - check-success = Run Tests (Node.js) (22.x, ubuntu-latest)
             - check-success = Run Tests (Node.js) (24.x, ubuntu-latest)
             - check-success = Run Tests (Node.js) (26.x, ubuntu-latest)

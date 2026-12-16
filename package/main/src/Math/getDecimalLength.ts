@@ -8,7 +8,7 @@ getDecimalLength(100); // 0
 getDecimalLength(1.0); // 0
 */
 export const getDecimalLength = (value: number) => {
-  const string_ = value.toString();
+  const string_ = String(value);
   const index = string_.indexOf(".");
   return index === -1 ? 0 : string_.length - index - 1;
 };

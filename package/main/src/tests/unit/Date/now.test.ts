@@ -5,11 +5,11 @@ describe("now", () => {
 
   beforeEach(() => {
     // Mock Date.now() to return a fixed timestamp
-    jest.spyOn(Date, "now").mockImplementation(() => FIXED_TIME);
+    vi.spyOn(Date, "now").mockImplementation(() => FIXED_TIME);
   });
 
   afterEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   it("should return current time in JST by default", () => {

@@ -2,14 +2,14 @@ import { retry } from "@/Async/retry";
 
 describe("retry", () => {
   it("returns the result on first success", async () => {
-    const function_ = jest.fn(() => Promise.resolve("ok"));
+    const function_ = vi.fn(() => Promise.resolve("ok"));
     await expect(retry(function_)).resolves.toBe("ok");
     expect(function_).toHaveBeenCalledTimes(1);
   });
 
   it("retries on failure and eventually resolves", async () => {
     let attempts = 0;
-    const function_ = jest.fn(() => {
+    const function_ = vi.fn(() => {
       attempts += 1;
       if (attempts < 3) {
         return Promise.reject(new Error("nope"));
@@ -23,7 +23,7 @@ describe("retry", () => {
   });
 
   it("rejects after exhausting retries", async () => {
-    const function_ = jest.fn(() => Promise.reject(new Error("nope")));
+    const function_ = vi.fn(() => Promise.reject(new Error("nope")));
     await expect(retry(function_, { retries: 2, delay: 1 })).rejects.toThrow(
       "nope",
     );
@@ -31,7 +31,7 @@ describe("retry", () => {
   });
 
   it("respects shouldRetry returning false", async () => {
-    const function_ = jest.fn(() => Promise.reject(new Error("fatal")));
+    const function_ = vi.fn(() => Promise.reject(new Error("fatal")));
     await expect(
       retry(function_, {
         retries: 5,
@@ -44,7 +44,7 @@ describe("retry", () => {
 
   it("invokes onRetry callback before each retry", async () => {
     let attempts = 0;
-    const onRetry = jest.fn();
+    const onRetry = vi.fn();
     await retry(
       () => {
         attempts += 1;
@@ -104,8 +104,8 @@ describe("retry", () => {
   });
 
   it("caps each backoff delay at maxDelay", async () => {
-    const timeoutSpy = jest.spyOn(globalThis, "setTimeout");
-    const function_ = jest.fn(() => Promise.reject(new Error("nope")));
+    const timeoutSpy = vi.spyOn(globalThis, "setTimeout");
+    const function_ = vi.fn(() => Promise.reject(new Error("nope")));
     await expect(
       retry(function_, {
         retries: 3,
@@ -119,8 +119,8 @@ describe("retry", () => {
   });
 
   it("keeps delays below maxDelay unchanged", async () => {
-    const timeoutSpy = jest.spyOn(globalThis, "setTimeout");
-    const function_ = jest.fn(() => Promise.reject(new Error("nope")));
+    const timeoutSpy = vi.spyOn(globalThis, "setTimeout");
+    const function_ = vi.fn(() => Promise.reject(new Error("nope")));
     await expect(
       retry(function_, {
         retries: 2,
@@ -134,9 +134,9 @@ describe("retry", () => {
   });
 
   it("applies maxDelay after jitter", async () => {
-    const timeoutSpy = jest.spyOn(globalThis, "setTimeout");
-    const randomSpy = jest.spyOn(Math, "random").mockReturnValue(0.5);
-    const function_ = jest.fn(() => Promise.reject(new Error("nope")));
+    const timeoutSpy = vi.spyOn(globalThis, "setTimeout");
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    const function_ = vi.fn(() => Promise.reject(new Error("nope")));
     await expect(
       retry(function_, {
         retries: 2,

@@ -26,8 +26,7 @@ import { templateLiteral } from "@/Validate/templateLiteral";
 import { unknown } from "@/Validate/unknown";
 
 type SyncResult<O> =
-  | StandardSchemaV1SuccessResult<O>
-  | StandardSchemaV1FailureResult;
+  StandardSchemaV1SuccessResult<O> | StandardSchemaV1FailureResult;
 
 const syncValidate = <I, O>(
   schema: StandardSchemaV1<I, O>,

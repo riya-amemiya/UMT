@@ -3,7 +3,7 @@ import { sleep } from "@/Async/sleep";
 
 describe("debounceAsync", () => {
   it("invokes the underlying function once for rapid calls and resolves all callers with the latest result", async () => {
-    const function_ = jest.fn(async (value: number) => value * 2);
+    const function_ = vi.fn(async (value: number) => value * 2);
     const debounced = debounceAsync(function_, 10);
     const promises = [debounced(1), debounced(2), debounced(3)];
     const results = await Promise.all(promises);
@@ -13,7 +13,7 @@ describe("debounceAsync", () => {
   });
 
   it("invokes the underlying function again after the wait elapsed", async () => {
-    const function_ = jest.fn(async (value: number) => value);
+    const function_ = vi.fn(async (value: number) => value);
     const debounced = debounceAsync(function_, 5);
     await debounced(1);
     await sleep(10);

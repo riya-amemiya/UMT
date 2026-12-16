@@ -1,22 +1,15 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from "@jest/globals";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TTLCache } from "@/DataStructure/ttlCache";
 
 describe("TTLCache", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
-    jest.spyOn(Date, "now");
+    vi.useFakeTimers();
+    vi.spyOn(Date, "now");
   });
 
   afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   describe("constructor", () => {
@@ -57,7 +50,7 @@ describe("TTLCache", () => {
 
       expect(cache.get("a")).toBe(1);
 
-      jest.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(5000);
 
       expect(cache.get("a")).toBeUndefined();
     });
@@ -66,7 +59,7 @@ describe("TTLCache", () => {
       const cache = new TTLCache<string, number>({ defaultTTL: 5000 });
       cache.set("a", 1);
 
-      jest.advanceTimersByTime(4999);
+      vi.advanceTimersByTime(4999);
 
       expect(cache.get("a")).toBe(1);
     });
@@ -76,12 +69,12 @@ describe("TTLCache", () => {
       cache.set("short", 1, 1000);
       cache.set("long", 2, 10_000);
 
-      jest.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(1000);
 
       expect(cache.get("short")).toBeUndefined();
       expect(cache.get("long")).toBe(2);
 
-      jest.advanceTimersByTime(9000);
+      vi.advanceTimersByTime(9000);
 
       expect(cache.get("long")).toBeUndefined();
     });
@@ -92,7 +85,7 @@ describe("TTLCache", () => {
 
       expect(cache.has("a")).toBe(true);
 
-      jest.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(5000);
 
       expect(cache.has("a")).toBe(false);
     });
@@ -101,7 +94,7 @@ describe("TTLCache", () => {
       const cache = new TTLCache<string, number>({ defaultTTL: 5000 });
       cache.set("a", 1);
 
-      jest.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(5000);
 
       expect(cache.size).toBe(1);
       cache.get("a");
@@ -112,7 +105,7 @@ describe("TTLCache", () => {
       const cache = new TTLCache<string, number>({ defaultTTL: 5000 });
       cache.set("a", 1);
 
-      jest.advanceTimersByTime(5000);
+      vi.advanceTimersByTime(5000);
 
       expect(cache.size).toBe(1);
       cache.has("a");

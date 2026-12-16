@@ -21,7 +21,7 @@ describe("update", () => {
 
   it("passes undefined and creates intermediates when the path is missing", () => {
     const target: Record<string, unknown> = {};
-    const updater = jest.fn((value: unknown) => value ?? 0);
+    const updater = vi.fn((value: unknown) => value ?? 0);
     update(target, "a.b", updater);
     expect(updater).toHaveBeenCalledWith(undefined);
     expect(target).toEqual({ a: { b: 0 } });
@@ -34,7 +34,7 @@ describe("update", () => {
 
   it("does not call the updater for an empty path array", () => {
     const target = { a: 1 };
-    const updater = jest.fn();
+    const updater = vi.fn();
     expect(update(target, [], updater)).toBe(target);
     expect(updater).not.toHaveBeenCalled();
     expect(target).toEqual({ a: 1 });

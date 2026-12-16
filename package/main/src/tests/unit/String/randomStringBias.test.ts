@@ -31,7 +31,7 @@ describe("randomString bias check", () => {
     // For charset length 3: limit = 4294967296 - (4294967296 % 3) = 4294967295
     // Values >= 4294967295 (i.e., 0xFFFFFFFF) should be rejected
     let callCount = 0;
-    const spy = jest
+    const spy = vi
       .spyOn(globalThis.crypto, "getRandomValues")
       .mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
         const buf = array as unknown as Uint32Array;

@@ -15,7 +15,7 @@ export default defineConfig(
   }),
   {
     ignores: [
-      "jest.config.ts",
+      "vitest.config.ts",
       "tmp/",
       "src/tests/",
       ".dependency-cruiser.js",

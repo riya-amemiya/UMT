@@ -6,7 +6,7 @@ TSC       := $(BUNX) tsc
 TSC_ALIAS := $(BUNX) tsc-alias
 BIOME     := $(BUNX) biome
 ESLINT    := $(BUNX) eslint
-JEST      := $(BUNX) jest
+VITEST    := $(BUNX) vitest
 TYPEDOC   := $(BUNX) typedoc
 GH_PAGES  := $(BUNX) gh-pages
 TS_NODE   := $(BUNX) ts-node
@@ -47,7 +47,7 @@ readme:
 	bun run scripts/generateReadmeFunctionList.ts
 
 test:
-	$(JEST) $(JEST_ARGS)
+	$(VITEST) run $(VITEST_ARGS)
 
 test-debug:
 	cd test && $(TSC)

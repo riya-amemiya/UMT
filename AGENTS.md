@@ -21,7 +21,7 @@ Located in `package/main`.
 
 *   **Runtime**: Uses [Bun](https://bun.sh/).
 *   **Setup**: `bun install`
-*   **Testing**: `bun run test` (runs Jest)
+*   **Testing**: `bun run test` (runs Vitest)
 *   **Linting**: `bun run lint` (runs ESLint, Biome, and TSC)
 *   **Formatting**: `bun run format` (runs Biome)
 *   **Nix**: `nix fmt` only. Scripts call `make` directly.

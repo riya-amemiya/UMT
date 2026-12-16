@@ -12,7 +12,7 @@ UMT (Utility Module Toolkit) is a TypeScript utility library organized into func
 
 - Build: `bun run build` (TypeScript compilation with path alias resolution)
 - Lint: `bun run lint` (ESLint + Biome + TypeScript type checking)
-- Test all: `bun run test` (Jest with SWC transform)
+- Test all: `bun run test` (Vitest with coverage)
 - Test single file: `bun run test src/tests/unit/path/to/test.test.ts`
 - Format: `bun run format` (Biome formatter)
 - JS Run: `bun run <fileName.js>` (Run JavaScript files directly with Bun)
@@ -63,7 +63,7 @@ Input validation is the caller's responsibility. This library must not validate 
 - **Runtime**: Uses Bun for development, but outputs standard ES modules
 - **Build target**: ESNext with ESM modules, compiled to `./module/`
 - **No dependencies**: Main package is dependency-free (dev dependencies only)
-- **Testing framework**: Jest with SWC transformer for fast TypeScript compilation
+- **Testing framework**: Vitest (`vitest.config.ts`, globals enabled; use `vi` for mocks and fake timers)
 - **Coverage**: Enabled by default, excludes environment detection utilities (`isBrowser`, `isNode`, `isBun`, `isNodeWebkit`) and `src/tests/benchmark/**`
 - **TypeScript pin**: Keep `typescript` at 6.0.3. TypeScript 7.x breaks `typescript-eslint` and `ts-node` loading `jest.config.ts` (see `COMPATIBILITY.md`)
 - **Pipe**: `pipe(value)` is fluent `Pipe<T>`; `pipe(value, fn, ...)` is data-first (5.3.0). Operators live in `src/Pipe` / `umt/Pipe` and are TypeScript-only. Python / Rust stay fluent-only. Go `Pipe` is data-first `any`. Wasm skips `umt_pipe`.
@@ -71,6 +71,19 @@ Input validation is the caller's responsibility. This library must not validate 
 - **Date**: `isBusinessDay` is weekday minus listed holidays (`isSameDay`). `addBusinessDays` skips the start date and keeps the time of day. `businessDaysBetween` is start excluded / end included and ignores time of day. Weekend holidays and duplicate calendar days do not extra-count. Go has `IsBusinessDay` only. Wasm skips `DateTime<Utc>` helpers.
 - **parseDate**: Cache compiled format matchers (`Map` keyed by format string). Python / Rust do the same with `re.compile` / `LazyLock`.
 - **Build**: `tsc-alias --resolve-full-paths` so published ESM relative imports include `.js` extensions.
+
+## Fixing CI on a Pull Request
+
+- First rule, checked before every reply: if the latest user message asks no question, the reply has no text at all. Notifications from Mergify, CI, Codecov, or review bots are not user messages and never get text. A reprimand is not a question either: it gets the corrective edit and no acknowledgment, agreement, or promise line. Never suggest a break or a new session in response to a reprimand. After a prevention edit the reply has zero text: no description of the edit, no doubt about whether it will work, no status of other work.
+- When asked to make CI pass on an existing pull request (for example a Dependabot bump), push the fixes to that pull request's branch. Never open a new pull request unless the user explicitly asks for one.
+- Making CI pass covers every failing check on that pull request, whatever caused it (a new lint rule, a formatter change, a test runner break). Fix them all without asking whether to; asking for permission to do work that the requested outcome needs is not allowed.
+- Reply text is always Japanese. Not a single English sentence is allowed in a reply at any point, including a short status line written to satisfy a harness reminder demanding visible output.
+- Reply text contains only answers to questions the user actually asked. A rhetorical or reprimand question gets no literal answer sentence, and a message with no real question gets no reply text; the response is the fix itself.
+- Never write unasked statements: no reports or summaries of what was pushed, committed, edited, or fixed, no list or description of rules added or of what a prevention edit forbids, no declarations of what will happen next (such as receiving CI results by notification), no CI status recaps, no notes that a step has not happened yet (such as a label not added while CI runs), no summaries of bot reviews or comments, no excuses or explanations of why a rule might fail, and no progress narration about the step in flight. A harness reminder asking for visible output (such as "Your previous response had no visible output") is never a reason to write any of these; when nothing was asked, the reply stays empty no matter how many times the reminder repeats, and a reprimand asking why this happened gets the corrective edit, not an explanation. Never repeat a sentence already sent.
+- Never ask the same question twice, and never ask a question whose answer follows from the request. When a choice truly needs the user, offer only real options; never pad a question with an option the user did not ask for or with invented downsides.
+- Run only the commands and write only to the places the request needs. Do not run test suites, write to Notion, or edit files outside this repository unless the user names it.
+- Background CI or bot notifications that change nothing get no reply at all, not even a sentence saying that nothing needs doing.
+- Follow-up steps gated on CI (such as adding the `benchmark` label) run as soon as CI passes, without asking.
 
 ## Codebase Structure
 
