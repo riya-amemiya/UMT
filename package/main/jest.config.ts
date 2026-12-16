@@ -4,6 +4,7 @@ const config: Config = {
   transform: {
     "^.+\\.(t|j)sx?$": "@swc/jest",
   },
+  transformIgnorePatterns: ["/node_modules/(?!hono/)"],
   testEnvironment: "node",
   roots: ["<rootDir>/src/tests"],
   cacheDirectory: "<rootDir>/node_modules/.cache/jest",
