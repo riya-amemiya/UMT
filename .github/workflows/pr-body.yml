@@ -1,0 +1,33 @@
+name: Pull Request Body
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  strip-attribution:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/pr-body
+          persist-credentials: false
+
+      - name: Strip attribution lines
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$REPOSITORY/pulls/$NUMBER" --jq '.body // ""' > body.md
+          jq -L .github/pr-body -Rrs -f .github/pr-body/strip-attribution.jq < body.md > stripped.md
+          if [ "$(cat body.md)" != "$(cat stripped.md)" ]; then
+            gh api -X PATCH "repos/$REPOSITORY/pulls/$NUMBER" -F body=@stripped.md --silent
+          fi
