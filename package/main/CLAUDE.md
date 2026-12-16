@@ -80,7 +80,7 @@ Input validation is the caller's responsibility. This library must not validate 
 - Never write unasked statements: no reports of what was pushed, committed, or edited, no declarations of what will happen next (such as receiving CI results by notification), no CI status recaps, and no progress narration about the step in flight, even when a harness reminder asks for visible output. Never repeat a sentence already sent.
 - Never ask the same question twice, and never ask a question whose answer follows from the request. When a choice truly needs the user, offer only real options; never pad a question with an option the user did not ask for or with invented downsides.
 - Run only the commands and write only to the places the request needs. Do not run test suites, write to Notion, or edit files outside this repository unless the user names it.
-- Background CI or bot notifications that change nothing get no reply.
+- Background CI or bot notifications that change nothing get no reply at all, not even a sentence saying that nothing needs doing.
 - Follow-up steps gated on CI (such as adding the `benchmark` label) run as soon as CI passes, without asking.
 
 ## Codebase Structure
