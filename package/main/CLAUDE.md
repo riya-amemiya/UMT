@@ -74,7 +74,7 @@ Input validation is the caller's responsibility. This library must not validate 
 
 ## Fixing CI on a Pull Request
 
-- First rule, checked before every reply: if the latest user message asks no question, the reply has no text at all. Notifications from Mergify, CI, Codecov, or review bots are not user messages and never get text. A reprimand is not a question either: it gets the corrective edit and no acknowledgment, agreement, or promise line.
+- First rule, checked before every reply: if the latest user message asks no question, the reply has no text at all. Notifications from Mergify, CI, Codecov, or review bots are not user messages and never get text. A reprimand is not a question either: it gets the corrective edit and no acknowledgment, agreement, or promise line. After a prevention edit the reply has zero text: no description of the edit, no doubt about whether it will work, no status of other work.
 - When asked to make CI pass on an existing pull request (for example a Dependabot bump), push the fixes to that pull request's branch. Do not open a new pull request for it.
 - Making CI pass covers every failing check on that pull request, whatever caused it (a new lint rule, a formatter change, a test runner break). Fix them all without asking whether to; asking for permission to do work that the requested outcome needs is not allowed.
 - Reply text is always Japanese. Not a single English sentence is allowed in a reply at any point, including a short status line written to satisfy a harness reminder demanding visible output.
