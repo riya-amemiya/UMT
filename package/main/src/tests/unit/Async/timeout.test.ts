@@ -2,12 +2,12 @@ import { timeout } from "@/Async/timeout";
 
 describe("timeout", () => {
   beforeEach(() => {
-    jest.useFakeTimers();
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
-    jest.clearAllTimers();
-    jest.useRealTimers();
+    vi.clearAllTimers();
+    vi.useRealTimers();
   });
 
   it("resolves when promise completes before timeout", async () => {
@@ -17,7 +17,7 @@ describe("timeout", () => {
       }, 10);
     });
     const result = timeout(promise, 1000);
-    await jest.advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(10);
     await expect(result).resolves.toBe("done");
   });
 
@@ -29,7 +29,7 @@ describe("timeout", () => {
     });
     const result = timeout(promise, 50);
     const assertion = expect(result).rejects.toThrow("Timed out after 50ms");
-    await jest.advanceTimersByTimeAsync(50);
+    await vi.advanceTimersByTimeAsync(50);
     await assertion;
   });
 
@@ -41,12 +41,12 @@ describe("timeout", () => {
     });
     const result = timeout(promise, 1000);
     const assertion = expect(result).rejects.toThrow("original error");
-    await jest.advanceTimersByTimeAsync(10);
+    await vi.advanceTimersByTimeAsync(10);
     await assertion;
   });
 
   it("clears timeout after resolution", async () => {
-    const clearTimeoutSpy = jest.spyOn(global, "clearTimeout");
+    const clearTimeoutSpy = vi.spyOn(global, "clearTimeout");
     const promise = Promise.resolve(42);
     await timeout(promise, 1000);
     expect(clearTimeoutSpy).toHaveBeenCalled();
@@ -54,7 +54,7 @@ describe("timeout", () => {
   });
 
   it("clears timeout after rejection", async () => {
-    const clearTimeoutSpy = jest.spyOn(global, "clearTimeout");
+    const clearTimeoutSpy = vi.spyOn(global, "clearTimeout");
     const promise = Promise.reject(new Error("fail"));
     await expect(timeout(promise, 1000)).rejects.toThrow("fail");
     expect(clearTimeoutSpy).toHaveBeenCalled();

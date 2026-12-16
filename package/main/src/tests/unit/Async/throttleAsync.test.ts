@@ -3,7 +3,7 @@ import { throttleAsync } from "@/Async/throttleAsync";
 
 describe("throttleAsync", () => {
   it("returns the same in-flight promise to concurrent callers", async () => {
-    const function_ = jest.fn(async (value: number) => {
+    const function_ = vi.fn(async (value: number) => {
       await sleep(10);
       return value;
     });
@@ -16,7 +16,7 @@ describe("throttleAsync", () => {
   });
 
   it("rejects calls within the lockout window after completion", async () => {
-    const function_ = jest.fn(async (value: number) => value);
+    const function_ = vi.fn(async (value: number) => value);
     const throttled = throttleAsync(function_, 1000);
     await throttled(1);
     await expect(throttled(2)).rejects.toThrow(
@@ -26,7 +26,7 @@ describe("throttleAsync", () => {
   });
 
   it("allows a new invocation after the wait window", async () => {
-    const function_ = jest.fn(async (value: number) => value);
+    const function_ = vi.fn(async (value: number) => value);
     const throttled = throttleAsync(function_, 5);
     await throttled(1);
     await sleep(15);
@@ -35,7 +35,7 @@ describe("throttleAsync", () => {
   });
 
   it("cancel clears the lockout allowing a new invocation immediately", async () => {
-    const function_ = jest.fn(async (value: number) => value);
+    const function_ = vi.fn(async (value: number) => value);
     const throttled = throttleAsync(function_, 1000);
     await throttled(1);
     throttled.cancel();
@@ -51,7 +51,7 @@ describe("throttleAsync", () => {
   it("does not clear a newer in-flight when an older promise resolves after cancel", async () => {
     let resolveFirst: ((value: number) => void) | undefined;
     let resolveSecond: ((value: number) => void) | undefined;
-    const function_ = jest.fn((value: number) => {
+    const function_ = vi.fn((value: number) => {
       if (value === 1) {
         return new Promise<number>((resolve) => {
           resolveFirst = resolve;

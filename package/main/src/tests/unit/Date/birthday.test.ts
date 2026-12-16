@@ -3,12 +3,12 @@ import { birthday } from "@/Date/birthday";
 describe("birthday", () => {
   beforeEach(() => {
     // Mock current date to 2025-04-04
-    jest.useFakeTimers();
-    jest.setSystemTime(new Date("2025-04-04"));
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2025-04-04"));
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   it("should calculate age correctly for past birthday this year", () => {

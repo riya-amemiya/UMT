@@ -4,12 +4,12 @@ describe("birthdaySimple function", () => {
   // Mock current date to ensure consistent test results
   const mockDate = new Date("2024-06-13T12:00:00Z");
   beforeAll(() => {
-    jest.useFakeTimers();
-    jest.setSystemTime(mockDate);
+    vi.useFakeTimers();
+    vi.setSystemTime(mockDate);
   });
 
   afterAll(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
   });
 
   describe("string format with hyphen delimiter", () => {

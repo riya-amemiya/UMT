@@ -22,7 +22,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        node-version: [20.x, 22.x, 24.x, 26.x]
+        node-version: [22.x, 24.x, 26.x]
         os: [ubuntu-latest]
     defaults:
       run:
@@ -47,7 +47,7 @@ jobs:
         if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
         run: bun i
       - name: Run Tests with Coverage
-        run: npx jest --coverage
+        run: npx vitest run
       - name: Save Dependencies Cache
         if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
         id: cache-save-dev-depends

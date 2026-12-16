@@ -2,7 +2,7 @@ import { memoize } from "@/Function/memoize";
 
 describe("memoize", () => {
   it("should cache and return the same result for the same argument", () => {
-    const fn = jest.fn((n: number) => n * 2);
+    const fn = vi.fn((n: number) => n * 2);
     const memoized = memoize(fn);
 
     expect(memoized(5)).toBe(10);
@@ -11,7 +11,7 @@ describe("memoize", () => {
   });
 
   it("should compute for different arguments", () => {
-    const fn = jest.fn((n: number) => n * 2);
+    const fn = vi.fn((n: number) => n * 2);
     const memoized = memoize(fn);
 
     expect(memoized(5)).toBe(10);
@@ -28,7 +28,7 @@ describe("memoize", () => {
   });
 
   it("should evict the oldest entry when maxSize is exceeded", () => {
-    const fn = jest.fn((n: number) => n * 2);
+    const fn = vi.fn((n: number) => n * 2);
     const memoized = memoize(fn, { maxSize: 2 });
 
     memoized(1);
@@ -42,7 +42,7 @@ describe("memoize", () => {
   });
 
   it("should use a custom resolver for cache keys", () => {
-    const fn = jest.fn((a: number, b: number) => a + b);
+    const fn = vi.fn((a: number, b: number) => a + b);
     const memoized = memoize(fn, {
       resolver: (a: unknown, b: unknown) => `${a}-${b}`,
     });
@@ -56,7 +56,7 @@ describe("memoize", () => {
   });
 
   it("should handle string keys by default", () => {
-    const fn = jest.fn((s: string) => s.toUpperCase());
+    const fn = vi.fn((s: string) => s.toUpperCase());
     const memoized = memoize(fn);
 
     expect(memoized("hello")).toBe("HELLO");
@@ -65,7 +65,7 @@ describe("memoize", () => {
   });
 
   it("should evict oldest entry with resolver and maxSize", () => {
-    const fn = jest.fn((a: number, b: number) => a + b);
+    const fn = vi.fn((a: number, b: number) => a + b);
     const memoized = memoize(fn, {
       maxSize: 2,
       resolver: (a: unknown, b: unknown) => `${a}-${b}`,
@@ -83,40 +83,40 @@ describe("memoize", () => {
 
   describe("ttl", () => {
     beforeEach(() => {
-      jest.useFakeTimers();
+      vi.useFakeTimers();
     });
 
     afterEach(() => {
-      jest.useRealTimers();
+      vi.useRealTimers();
     });
 
     it("should return the cached result before the ttl expires", () => {
-      const fn = jest.fn((n: number) => n * 2);
+      const fn = vi.fn((n: number) => n * 2);
       const memoized = memoize(fn, { ttl: 100 });
 
       expect(memoized(5)).toBe(10);
-      jest.advanceTimersByTime(99);
+      vi.advanceTimersByTime(99);
       expect(memoized(5)).toBe(10);
       expect(fn).toHaveBeenCalledTimes(1);
     });
 
     it("should recompute an entry after the ttl expires", () => {
-      const fn = jest.fn((n: number) => n * 2);
+      const fn = vi.fn((n: number) => n * 2);
       const memoized = memoize(fn, { ttl: 100 });
 
       memoized(5);
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
       expect(memoized(5)).toBe(10);
       expect(fn).toHaveBeenCalledTimes(2);
       expect(memoized.cache.size).toBe(1);
 
-      jest.advanceTimersByTime(99);
+      vi.advanceTimersByTime(99);
       memoized(5);
       expect(fn).toHaveBeenCalledTimes(2);
     });
 
     it("should combine ttl with maxSize and a resolver", () => {
-      const fn = jest.fn((a: number, b: number) => a + b);
+      const fn = vi.fn((a: number, b: number) => a + b);
       const memoized = memoize(fn, {
         maxSize: 2,
         resolver: (a: unknown, b: unknown) => `${a}-${b}`,
@@ -125,7 +125,7 @@ describe("memoize", () => {
 
       memoized(1, 2);
       memoized(3, 4);
-      jest.advanceTimersByTime(100);
+      vi.advanceTimersByTime(100);
       memoized(1, 2);
       expect(fn).toHaveBeenCalledTimes(3);
       expect([...memoized.cache.keys()]).toEqual(["3-4", "1-2"]);
@@ -137,7 +137,7 @@ describe("memoize", () => {
     });
 
     it("should treat an entry without an expiration as expired", () => {
-      const fn = jest.fn((n: number) => n * 2);
+      const fn = vi.fn((n: number) => n * 2);
       const memoized = memoize(fn, { ttl: 100 });
 
       memoized.cache.set(5, 0);
