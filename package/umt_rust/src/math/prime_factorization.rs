@@ -33,7 +33,35 @@ pub fn umt_prime_factorization(x: i64) -> Vec<PrimeFactor> {
     let mut copy_x = x;
     let mut out: Vec<PrimeFactor> = vec![];
 
-    let mut index = 2i64;
+    if copy_x <= 1 {
+        return out;
+    }
+
+    if copy_x % 2 == 0 {
+        let mut n = 0;
+        while copy_x % 2 == 0 {
+            n += 1;
+            copy_x /= 2;
+        }
+        out.push(PrimeFactor {
+            number: 2,
+            count: n,
+        });
+    }
+
+    if copy_x % 3 == 0 {
+        let mut n = 0;
+        while copy_x % 3 == 0 {
+            n += 1;
+            copy_x /= 3;
+        }
+        out.push(PrimeFactor {
+            number: 3,
+            count: n,
+        });
+    }
+
+    let mut index = 5i64;
     while index * index <= copy_x {
         if copy_x % index == 0 {
             let mut n = 0;
@@ -46,7 +74,19 @@ pub fn umt_prime_factorization(x: i64) -> Vec<PrimeFactor> {
                 count: n,
             });
         }
-        index += 1;
+        let plus_two = index + 2;
+        if copy_x % plus_two == 0 {
+            let mut n = 0;
+            while copy_x % plus_two == 0 {
+                n += 1;
+                copy_x /= plus_two;
+            }
+            out.push(PrimeFactor {
+                number: plus_two,
+                count: n,
+            });
+        }
+        index += 6;
     }
 
     // If remaining value is greater than 1, it's a prime factor
