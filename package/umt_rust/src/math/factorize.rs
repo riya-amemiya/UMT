@@ -13,8 +13,16 @@
 pub fn umt_factorize(n: i32) -> Vec<i32> {
     let mut result = vec![];
     let mut remaining = n.unsigned_abs();
+    if remaining < 2 {
+        return result;
+    }
 
-    let mut factor = 2_u32;
+    while remaining.is_multiple_of(2) {
+        result.push(2);
+        remaining /= 2;
+    }
+
+    let mut factor = 3_u32;
     while factor
         .checked_mul(factor)
         .is_some_and(|square| square <= remaining)
@@ -23,7 +31,7 @@ pub fn umt_factorize(n: i32) -> Vec<i32> {
             result.push(factor as i32);
             remaining /= factor;
         }
-        factor += 1;
+        factor += 2;
     }
 
     if remaining > 1 {
