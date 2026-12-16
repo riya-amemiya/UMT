@@ -1,4 +1,4 @@
-use regex::Regex;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 /// Represents the detected operating system from a User-Agent string.
@@ -59,27 +59,27 @@ static LINUX_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i-u)linux").u
 #[inline]
 pub fn umt_extract_os_from_user_agent(ua: &str) -> Os {
     // iOS detection (iPhone, iPad, iPod)
-    if IOS_RE.is_match(ua) {
+    if IOS_RE.is_match(ua.as_bytes()) {
         return Os::Ios;
     }
 
     // Android detection
-    if ANDROID_RE.is_match(ua) {
+    if ANDROID_RE.is_match(ua.as_bytes()) {
         return Os::Android;
     }
 
     // macOS detection
-    if MACOS_RE.is_match(ua) {
+    if MACOS_RE.is_match(ua.as_bytes()) {
         return Os::MacOs;
     }
 
     // Windows detection
-    if WINDOWS_RE.is_match(ua) {
+    if WINDOWS_RE.is_match(ua.as_bytes()) {
         return Os::Windows;
     }
 
     // Linux detection
-    if LINUX_RE.is_match(ua) {
+    if LINUX_RE.is_match(ua.as_bytes()) {
         return Os::Linux;
     }
 

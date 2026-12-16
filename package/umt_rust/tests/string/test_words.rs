@@ -1,4 +1,4 @@
-use regex::Regex;
+use hc_re::Regex;
 use umt_rust::string::umt_words;
 
 #[test]

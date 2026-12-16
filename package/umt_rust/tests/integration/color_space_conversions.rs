@@ -448,9 +448,9 @@ mod tests {
         );
 
         // Check hex format (should be #RRGGBBAA)
-        let hex_pattern = regex::Regex::new(r"(?i)^#[0-9a-f]{8}$").unwrap();
+        let hex_pattern = hc_re::Regex::new(r"(?i)^#[0-9a-f]{8}$").unwrap();
         assert!(
-            hex_pattern.is_match(&mixed_hex),
+            hex_pattern.is_match(mixed_hex.as_bytes()),
             "Hex should match pattern: {}",
             mixed_hex
         );

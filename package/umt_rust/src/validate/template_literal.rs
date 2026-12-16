@@ -5,7 +5,7 @@
 //! (string / number / boolean / bigint). The runtime check is performed by an
 //! auto-generated regular expression assembled from the parts.
 
-use regex::Regex;
+use hc_re::Regex;
 
 use super::core::ValidateCoreReturnType;
 
@@ -113,7 +113,7 @@ pub fn umt_template_literal(
     let message = message.unwrap_or("").to_string();
 
     move |value: &str| {
-        if regex.is_match(value) {
+        if regex.is_match(value.as_bytes()) {
             ValidateCoreReturnType {
                 validate: true,
                 message: String::new(),

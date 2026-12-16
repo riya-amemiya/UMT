@@ -1,4 +1,5 @@
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static LOWER_UPPER_RE: LazyLock<Regex> =
@@ -26,17 +27,23 @@ static SEPARATORS_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[^\p{L}\p{
 /// assert_eq!(umt_words("XMLHttpRequest", None), vec!["XML", "Http", "Request"]);
 /// ```
 pub fn umt_words(s: &str, pattern: Option<&Regex>) -> Vec<String> {
-    if let Some(re) = pattern {
-        return re.find_iter(s).map(|m| m.as_str().to_string()).collect();
+    if let Some(pattern) = pattern {
+        return re::find_iter(pattern, s)
+            .map(|m| m.as_str().to_string())
+            .collect();
     }
 
     // Insert a space between a lowercase/number and an uppercase letter,
     // then between an uppercase letter and an uppercase-followed-by-lowercase.
-    let step1 = LOWER_UPPER_RE.replace_all(s, "$1 $2");
-    let with_boundaries = UPPER_UPPER_LOWER_RE.replace_all(&step1, "$1 $2");
+    let step1 = re::replace_all_with(&LOWER_UPPER_RE, s, |caps| {
+        format!("{} {}", &caps[1], &caps[2])
+    });
+    let with_boundaries = re::replace_all_with(&UPPER_UPPER_LOWER_RE, &step1, |caps| {
+        format!("{} {}", &caps[1], &caps[2])
+    });
 
-    SEPARATORS_RE
-        .split(&with_boundaries)
+    re::split(&SEPARATORS_RE, &with_boundaries)
+        .into_iter()
         .filter(|part| !part.is_empty())
         .map(|part| part.to_string())
         .collect()

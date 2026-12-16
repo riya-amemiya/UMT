@@ -1,5 +1,6 @@
 use super::umt_math_separator;
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static MUL_OR_EXP_RE: LazyLock<Regex> =
@@ -34,7 +35,7 @@ pub fn umt_math_converter(equation: &str) -> String {
     let mut converted_equation = equation.to_string();
 
     loop {
-        let capture = match MUL_OR_EXP_RE.find(&converted_equation) {
+        let capture = match re::find(&MUL_OR_EXP_RE, &converted_equation) {
             Some(m) => m.as_str().to_string(),
             None => return converted_equation,
         };

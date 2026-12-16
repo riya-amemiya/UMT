@@ -5,7 +5,7 @@
 //! - Format transformations with validation
 //! - String cleaning and validation workflows
 
-use regex::Regex;
+use hc_re::Regex;
 use umt_rust::string::{
     umt_camel_case, umt_from_base64, umt_kebab_case, umt_to_base64, umt_trim_characters,
 };

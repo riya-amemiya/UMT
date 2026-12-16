@@ -1,6 +1,7 @@
 //! Email parsing and validation utility
 
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
@@ -279,7 +280,7 @@ pub fn umt_parse_email(email: &str, options: Option<ParseEmailOptions>) -> Parse
         return invalid;
     }
 
-    match regex.captures(&units) {
+    match re::captures(regex, &units) {
         Some(caps) => ParseEmailResult {
             valid: true,
             parts: Some(EmailParts {

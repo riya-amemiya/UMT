@@ -1,4 +1,5 @@
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static WHITESPACE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
@@ -22,5 +23,5 @@ static WHITESPACE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwr
 /// ```
 #[inline]
 pub fn umt_normalize_whitespace(s: &str) -> String {
-    WHITESPACE_RE.replace_all(s, " ").trim().to_string()
+    re::replace_all(&WHITESPACE_RE, s, " ").trim().to_string()
 }

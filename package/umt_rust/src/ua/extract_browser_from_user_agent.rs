@@ -1,4 +1,4 @@
-use regex::Regex;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 /// Represents the detected browser type from a User-Agent string.
@@ -60,32 +60,32 @@ static SAFARI_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i-u)safari")
 #[inline]
 pub fn umt_extract_browser_from_user_agent(ua: &str) -> Browser {
     // Edge detection (includes both "Edg" and "Edge")
-    if EDGE_RE.is_match(ua) {
+    if EDGE_RE.is_match(ua.as_bytes()) {
         return Browser::Edge;
     }
 
     // Internet Explorer detection
-    if IE_RE.is_match(ua) {
+    if IE_RE.is_match(ua.as_bytes()) {
         return Browser::Ie;
     }
 
     // Firefox detection (includes FxiOS for iOS)
-    if FIREFOX_RE.is_match(ua) {
+    if FIREFOX_RE.is_match(ua.as_bytes()) {
         return Browser::Firefox;
     }
 
     // Opera detection (uses Chromium, check before Chrome)
-    if OPERA_RE.is_match(ua) {
+    if OPERA_RE.is_match(ua.as_bytes()) {
         return Browser::Other;
     }
 
     // Chrome detection (includes CriOS for iOS)
-    if CHROME_RE.is_match(ua) {
+    if CHROME_RE.is_match(ua.as_bytes()) {
         return Browser::Chrome;
     }
 
     // Safari detection (should be last as Chrome/Firefox on iOS also include Safari)
-    if SAFARI_RE.is_match(ua) {
+    if SAFARI_RE.is_match(ua.as_bytes()) {
         return Browser::Safari;
     }
 

@@ -16,6 +16,7 @@ pub mod number;
 pub mod object;
 pub mod predicate;
 pub mod random;
+mod re;
 pub mod simple;
 pub mod string;
 pub mod time;

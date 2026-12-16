@@ -2,8 +2,9 @@
 //!
 //! This module provides a function to format dates according to specified patterns.
 
+use crate::re;
 use chrono::{DateTime, Datelike, Timelike, Utc};
-use regex::Regex;
+use hc_re::Regex;
 use std::fmt::Write;
 use std::sync::LazyLock;
 
@@ -76,7 +77,7 @@ pub fn umt_format(
     let mut result = String::with_capacity(format_string.len() + 16);
     let mut last_end = 0;
 
-    for captures in FORMAT_TOKEN_RE.captures_iter(format_string) {
+    for captures in re::captures_iter(&FORMAT_TOKEN_RE, format_string) {
         let token = captures.get(0).unwrap();
         result.push_str(&format_string[last_end..token.start()]);
         last_end = token.end();

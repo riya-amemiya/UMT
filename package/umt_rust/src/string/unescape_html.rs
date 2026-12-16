@@ -1,4 +1,5 @@
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static ENTITY_REGEX: LazyLock<Regex> = LazyLock::new(|| {
@@ -40,34 +41,33 @@ fn decode_code_point(code_point: u32) -> Option<char> {
 /// ```
 #[inline]
 pub fn umt_unescape_html(s: &str) -> String {
-    ENTITY_REGEX
-        .replace_all(s, |caps: &regex::Captures| {
-            let full_match = caps.get(0).unwrap().as_str();
+    re::replace_all_with(&ENTITY_REGEX, s, |caps| {
+        let full_match = caps.get(0).unwrap().as_str();
 
-            let numeric = match (caps.get(1), caps.get(2)) {
-                (Some(dec), _) => Some(dec.as_str().parse::<u32>()),
-                (None, Some(hex)) => Some(u32::from_str_radix(hex.as_str(), 16)),
-                (None, None) => None,
-            };
+        let numeric = match (caps.get(1), caps.get(2)) {
+            (Some(dec), _) => Some(dec.as_str().parse::<u32>()),
+            (None, Some(hex)) => Some(u32::from_str_radix(hex.as_str(), 16)),
+            (None, None) => None,
+        };
 
-            if let Some(parsed) = numeric {
-                return parsed
-                    .ok()
-                    .and_then(decode_code_point)
-                    .map_or_else(|| full_match.to_string(), |c| c.to_string());
-            }
+        if let Some(parsed) = numeric {
+            return parsed
+                .ok()
+                .and_then(decode_code_point)
+                .map_or_else(|| full_match.to_string(), |c| c.to_string());
+        }
 
-            match full_match {
-                "&amp;" => "&".to_string(),
-                "&lt;" => "<".to_string(),
-                "&gt;" => ">".to_string(),
-                "&quot;" => "\"".to_string(),
-                "&#39;" | "&#x27;" => "'".to_string(),
-                "&#x2F;" => "/".to_string(),
-                "&#x60;" => "`".to_string(),
-                "&#x3D;" => "=".to_string(),
-                _ => full_match.to_string(),
-            }
-        })
-        .to_string()
+        match full_match {
+            "&amp;" => "&".to_string(),
+            "&lt;" => "<".to_string(),
+            "&gt;" => ">".to_string(),
+            "&quot;" => "\"".to_string(),
+            "&#39;" | "&#x27;" => "'".to_string(),
+            "&#x2F;" => "/".to_string(),
+            "&#x60;" => "`".to_string(),
+            "&#x3D;" => "=".to_string(),
+            _ => full_match.to_string(),
+        }
+    })
+    .to_string()
 }

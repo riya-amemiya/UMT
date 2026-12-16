@@ -1,4 +1,5 @@
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use serde_json::Value;
 use std::sync::LazyLock;
 
@@ -50,7 +51,7 @@ pub fn get_value<'a>(object: &'a Value, path: &str) -> Option<&'a Value> {
     let mut current = object;
 
     for part in path.split('.') {
-        let (key, index) = match ARRAY_INDEX_RE.captures(part) {
+        let (key, index) = match re::captures(&ARRAY_INDEX_RE, part) {
             Some(caps) => (
                 caps.get(1)?.as_str(),
                 Some(caps.get(2)?.as_str().parse::<i64>().ok()?),

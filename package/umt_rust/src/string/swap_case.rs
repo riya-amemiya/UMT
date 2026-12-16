@@ -1,4 +1,5 @@
-use regex::{Captures, Regex};
+use crate::re;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static LETTER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{L}").unwrap());
@@ -22,15 +23,14 @@ static LETTER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{L}").unwrap
 /// assert_eq!(umt_swap_case("abc123-日本"), "ABC123-日本");
 /// ```
 pub fn umt_swap_case(s: &str) -> String {
-    LETTER_RE
-        .replace_all(s, |caps: &Captures| {
-            let letter = &caps[0];
-            let lower = letter.to_lowercase();
-            if lower == letter {
-                letter.to_uppercase()
-            } else {
-                lower
-            }
-        })
-        .into_owned()
+    re::replace_all_with(&LETTER_RE, s, |caps| {
+        let letter = &caps[0];
+        let lower = letter.to_lowercase();
+        if lower == letter {
+            letter.to_uppercase()
+        } else {
+            lower
+        }
+    })
+    .into_owned()
 }

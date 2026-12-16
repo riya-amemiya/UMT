@@ -1,4 +1,5 @@
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
@@ -27,7 +28,7 @@ pub fn apply_formatter(
     formatter_string: &str,
     formatters: &HashMap<String, Formatter>,
 ) -> String {
-    let Some(caps) = FORMATTER_RE.captures(formatter_string) else {
+    let Some(caps) = re::captures(&FORMATTER_RE, formatter_string) else {
         return value.to_string();
     };
 

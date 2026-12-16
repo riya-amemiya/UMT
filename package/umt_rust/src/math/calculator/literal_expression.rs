@@ -1,9 +1,10 @@
 use std::sync::LazyLock;
 
-use regex::Regex;
+use hc_re::Regex;
 
 use super::core::umt_calculator_core;
 use crate::math::{umt_division, umt_gcd};
+use crate::re;
 
 static LETTER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[A-Za-z]+").unwrap());
 static VARIABLE_SPLIT_RE: LazyLock<Regex> =
@@ -44,9 +45,8 @@ pub fn umt_literal_expression(x: &str) -> String {
 
     // Split by equals sign and identify numerical and variable parts
     for part in &sides {
-        if LETTER_RE.is_match(part) {
-            variable_part = VARIABLE_SPLIT_RE
-                .find_iter(part)
+        if LETTER_RE.is_match(part.as_bytes()) {
+            variable_part = re::find_iter(&VARIABLE_SPLIT_RE, part)
                 .map(|m| m.as_str().to_string())
                 .filter(|s| !s.is_empty())
                 .collect();
@@ -84,8 +84,7 @@ pub fn umt_literal_expression(x: &str) -> String {
 
     // Split the variable part again to separate coefficient and variable
     if !variable_part.is_empty() {
-        let new_parts: Vec<String> = COEFFICIENT_SPLIT_RE
-            .find_iter(&variable_part[0])
+        let new_parts: Vec<String> = re::find_iter(&COEFFICIENT_SPLIT_RE, &variable_part[0])
             .map(|m| m.as_str().to_string())
             .filter(|s| !s.is_empty())
             .collect();
@@ -108,7 +107,7 @@ pub fn umt_literal_expression(x: &str) -> String {
 
         numerical_part = format!("{}/{}", simplified_num, simplified_denom);
 
-        if FRACTION_OVER_ONE_RE.is_match(&numerical_part) {
+        if FRACTION_OVER_ONE_RE.is_match(numerical_part.as_bytes()) {
             return numerical_part.replace("/1", "");
         }
     } else if coefficient != 1 {

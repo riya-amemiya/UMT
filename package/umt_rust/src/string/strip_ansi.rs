@@ -1,4 +1,5 @@
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static ANSI_RE: LazyLock<Regex> = LazyLock::new(|| {
@@ -28,5 +29,5 @@ static ANSI_RE: LazyLock<Regex> = LazyLock::new(|| {
 /// ```
 #[inline]
 pub fn umt_strip_ansi(s: &str) -> String {
-    ANSI_RE.replace_all(s, "").to_string()
+    re::replace_all(&ANSI_RE, s, "").to_string()
 }
