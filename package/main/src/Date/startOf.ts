@@ -1,12 +1,5 @@
 export type DateBoundaryUnit =
-  | "second"
-  | "minute"
-  | "hour"
-  | "day"
-  | "week"
-  | "month"
-  | "quarter"
-  | "year";
+  "second" | "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year";
 
 /**
 Returns a new Date set to the start of the given unit.

@@ -36,7 +36,7 @@ export const gcd = (x: number, y: number, ...z: number[]) => {
 
   if (hasDecimals) {
     const getDecimalPlaces = (number_: number) => {
-      const string_ = number_.toString();
+      const string_ = String(number_);
       return string_.includes(".") ? string_.split(".", 2)[1].length : 0;
     };
 

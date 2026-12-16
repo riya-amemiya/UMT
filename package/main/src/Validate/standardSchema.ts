@@ -49,8 +49,7 @@ export interface StandardSchemaV1Properties<Input = unknown, Output = Input> {
 The result type produced by `Props.validate`.
 */
 export type StandardSchemaV1Result<Output> =
-  | StandardSchemaV1SuccessResult<Output>
-  | StandardSchemaV1FailureResult;
+  StandardSchemaV1SuccessResult<Output> | StandardSchemaV1FailureResult;
 
 /**
 The result interface when validation succeeds.

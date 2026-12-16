@@ -1,6 +1,2 @@
 export type SimplifiedUserAgentInfoDevice =
-  | "mobile"
-  | "tablet"
-  | "desktop"
-  | "bot"
-  | "other";
+  "mobile" | "tablet" | "desktop" | "bot" | "other";

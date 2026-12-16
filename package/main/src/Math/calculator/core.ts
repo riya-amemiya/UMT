@@ -34,7 +34,7 @@ export const calculatorCore = <T extends Record<string, string | number>>(
     // Handle parentheses
     if (containsParentheses(sanitizedExpression)) {
       const temporary = resolveParentheses(sanitizedExpression);
-      if (temporary === Number.NaN.toString()) {
+      if (temporary === String(Number.NaN)) {
         return sanitizedExpression;
       }
       sanitizedExpression = temporary;
@@ -43,7 +43,7 @@ export const calculatorCore = <T extends Record<string, string | number>>(
     // Handle multiplication and exponentiation
     else if (containsMulExp(sanitizedExpression)) {
       const temporary = resolveMulExp(sanitizedExpression);
-      if (temporary === Number.NaN.toString()) {
+      if (temporary === String(Number.NaN)) {
         return sanitizedExpression;
       }
       sanitizedExpression = temporary;
@@ -52,7 +52,7 @@ export const calculatorCore = <T extends Record<string, string | number>>(
     // Handle division
     else if (containsDiv(sanitizedExpression)) {
       const temporary = resolveDiv(sanitizedExpression);
-      if (temporary === Number.NaN.toString()) {
+      if (temporary === String(Number.NaN)) {
         return sanitizedExpression;
       }
       sanitizedExpression = temporary;
@@ -64,7 +64,7 @@ export const calculatorCore = <T extends Record<string, string | number>>(
       !isNumber(sanitizedExpression)
     ) {
       const temporary = resolveAddSub(sanitizedExpression);
-      if (temporary === Number.NaN.toString()) {
+      if (temporary === String(Number.NaN)) {
         return sanitizedExpression;
       }
       sanitizedExpression = temporary;
@@ -76,7 +76,7 @@ export const calculatorCore = <T extends Record<string, string | number>>(
       if (!Number.isNaN(number_)) {
         // Handle floating point precision issues
         const rounded = Math.round(number_ * 1e10) / 1e10;
-        return rounded.toString();
+        return String(rounded);
       }
       return sanitizedExpression;
     }
@@ -139,7 +139,7 @@ const resolveParentheses = (expression: string): string => {
         match[0],
         calculatorCore(match[0].replaceAll(/\(|\)/g, "")),
       )
-    : Number.NaN.toString();
+    : String(Number.NaN);
 };
 
 const containsMulExp = (expression: string): boolean => {
@@ -162,7 +162,7 @@ const resolveMulExp = (expression: string): string => {
         : multiplication(Number(match[2]), Number(match[4]));
     return `${match[1]}${result}`;
   }
-  return Number.NaN.toString();
+  return String(Number.NaN);
 };
 
 const resolveDiv = (expression: string): string => {
@@ -172,7 +172,7 @@ const resolveDiv = (expression: string): string => {
     const result = division(Number(match[1]), Number(match[2]));
     return expression.replace(match[0], String(result));
   }
-  return Number.NaN.toString();
+  return String(Number.NaN);
 };
 
 const containsAddSub = (expression: string): boolean => {
@@ -189,5 +189,5 @@ const resolveAddSub = (expression: string): string => {
         : subtract(Number(match[1]), Number(match[3]));
     return expression.replace(match[0], String(result));
   }
-  return Number.NaN.toString();
+  return String(Number.NaN);
 };

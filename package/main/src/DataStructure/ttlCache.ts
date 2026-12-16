@@ -118,9 +118,8 @@ export class TTLCache<K, V> {
   cache.set("b", 2, 10000); // custom 10s TTL
   ```
   */
-  set(key: K, value: V, ttl?: number): void {
-    const effectiveTTL = ttl ?? this.defaultTTL;
-    const expiresAt = Date.now() + effectiveTTL;
+  set(key: K, value: V, ttl: number = this.defaultTTL): void {
+    const expiresAt = Date.now() + ttl;
 
     if (this.map.has(key)) {
       this.map.set(key, { value, expiresAt });

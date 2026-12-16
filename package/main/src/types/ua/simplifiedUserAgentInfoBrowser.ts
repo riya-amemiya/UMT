@@ -1,7 +1,2 @@
 export type SimplifiedUserAgentInfoBrowser =
-  | "chrome"
-  | "firefox"
-  | "safari"
-  | "edge"
-  | "ie"
-  | "other";
+  "chrome" | "firefox" | "safari" | "edge" | "ie" | "other";

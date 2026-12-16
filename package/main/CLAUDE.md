@@ -72,6 +72,14 @@ Input validation is the caller's responsibility. This library must not validate 
 - **parseDate**: Cache compiled format matchers (`Map` keyed by format string). Python / Rust do the same with `re.compile` / `LazyLock`.
 - **Build**: `tsc-alias --resolve-full-paths` so published ESM relative imports include `.js` extensions.
 
+## Fixing CI on a Pull Request
+
+- When asked to make CI pass on an existing pull request (for example a Dependabot bump), push the fixes to that pull request's branch. Do not open a new pull request for it.
+- Making CI pass covers every failing check on that pull request, whatever caused it (a new lint rule, a formatter change, a test runner break). Fix them all without asking whether to; asking for permission to do work that the requested outcome needs is not allowed.
+- A rhetorical or reprimand question gets no literal answer sentence, and a message with no real question gets no reply text; the response is the fix itself.
+- Never ask the same question twice. Background CI or bot notifications that change nothing get no reply; do not post status updates or progress narration about CI or the step in flight.
+- Follow-up steps gated on CI (such as adding the `benchmark` label) run as soon as CI passes, without asking.
+
 ## Codebase Structure
 
 ### Source Directory (/src/)

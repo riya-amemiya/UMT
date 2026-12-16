@@ -1,9 +1,5 @@
 export type ParseEmailLevel =
-  | "basic"
-  | "rfc822"
-  | "rfc2822"
-  | "rfc5321"
-  | "rfc5322";
+  "basic" | "rfc822" | "rfc2822" | "rfc5321" | "rfc5322";
 
 const EMAIL_PATTERNS = {
   basic:
