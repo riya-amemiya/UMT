@@ -1,4 +1,4 @@
-use regex::Regex;
+use hc_re::Regex;
 use umt_rust::string::{umt_random_string, umt_random_string_default};
 
 #[test]
@@ -6,7 +6,7 @@ fn test_generate_random_string_with_default_characters_and_length() {
     let str_result = umt_random_string_default(8);
     assert_eq!(str_result.len(), 8);
     let pattern = Regex::new(r"^[0-9A-Za-z]{8}$").unwrap();
-    assert!(pattern.is_match(&str_result));
+    assert!(pattern.is_match(str_result.as_bytes()));
 }
 
 #[test]
@@ -15,7 +15,7 @@ fn test_generate_random_string_using_custom_character_set() {
     let str_result = umt_random_string(10, Some(chars));
     assert_eq!(str_result.len(), 10);
     let pattern = Regex::new(r"^[abc123]{10}$").unwrap();
-    assert!(pattern.is_match(&str_result));
+    assert!(pattern.is_match(str_result.as_bytes()));
 }
 
 #[test]

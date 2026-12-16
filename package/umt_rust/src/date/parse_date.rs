@@ -1,7 +1,8 @@
 //! Date parsing utility.
 
+use crate::re;
 use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone, Utc};
-use regex::Regex;
+use hc_re::Regex;
 use std::collections::HashMap;
 use std::sync::{Arc, LazyLock, RwLock};
 
@@ -39,9 +40,9 @@ fn compile_format(format_string: &str) -> Option<Arc<CompiledFormat>> {
 
     let mut tokens = Vec::new();
     let mut source = String::from("^");
-    for captures in FORMAT_TOKEN_RE.captures_iter(format_string) {
+    for captures in re::captures_iter(&FORMAT_TOKEN_RE, format_string) {
         match captures.get(1).or_else(|| captures.get(2)) {
-            Some(text) => source.push_str(&regex::escape(text.as_str())),
+            Some(text) => source.push_str(&hc_re::escape(text.as_str())),
             None => {
                 let token = captures.get(0).unwrap().as_str();
                 tokens.push(token.to_owned());
@@ -162,7 +163,7 @@ impl ParsedFields {
 /// ```
 pub fn umt_parse_date(string: &str, format_string: &str) -> Option<DateTime<Utc>> {
     let compiled = compile_format(format_string)?;
-    let matched = compiled.pattern.captures(string)?;
+    let matched = re::captures(&compiled.pattern, string)?;
 
     let mut fields = ParsedFields {
         year: 1970,

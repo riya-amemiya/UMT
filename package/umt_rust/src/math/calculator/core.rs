@@ -3,7 +3,8 @@ use std::collections::HashMap;
 use crate::math::{js_round, umt_addition, umt_division, umt_multiplication, umt_subtract};
 
 use super::convert_currency::umt_convert_currency;
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static PARENTHESES_WITH_OPERATION_RE: LazyLock<Regex> =
@@ -120,9 +121,9 @@ fn apply_currency_exchange(expr: &str, rates: &HashMap<String, f64>) -> String {
 
     for currency_symbol in rates.keys() {
         if return_expr.contains(currency_symbol) {
-            let pattern = format!(r"{}([0-9]+(?:\.[0-9]+)?)", regex::escape(currency_symbol));
+            let pattern = format!(r"{}([0-9]+(?:\.[0-9]+)?)", hc_re::escape(currency_symbol));
             if let Ok(regex) = Regex::new(&pattern)
-                && let Some(captures) = regex.captures(&return_expr)
+                && let Some(captures) = re::captures(&regex, &return_expr)
             {
                 let full_match = captures.get(0).unwrap().as_str();
                 let converted = umt_convert_currency(full_match, Some(rates));
@@ -140,7 +141,7 @@ fn contains_parentheses(expr: &str) -> bool {
 
 fn resolve_parentheses(expr: &str) -> String {
     // First, try to match parentheses with an operation inside
-    if let Some(captures) = PARENTHESES_WITH_OPERATION_RE.captures(expr) {
+    if let Some(captures) = re::captures(&PARENTHESES_WITH_OPERATION_RE, expr) {
         let full_match = captures.get(0).unwrap().as_str();
         let inner = full_match.replace(['(', ')'], "");
         let result = umt_calculator_core(&inner, None);
@@ -148,7 +149,7 @@ fn resolve_parentheses(expr: &str) -> String {
     }
 
     // Then, try to match simple parentheses containing just a number like (5) or ((5))
-    if let Some(captures) = PARENTHESES_SIMPLE_RE.captures(expr) {
+    if let Some(captures) = re::captures(&PARENTHESES_SIMPLE_RE, expr) {
         let full_match = captures.get(0).unwrap().as_str();
         let inner = captures.get(1).unwrap().as_str();
         return expr.replacen(full_match, inner, 1);
@@ -166,7 +167,7 @@ fn contains_div(expr: &str) -> bool {
 }
 
 fn resolve_mul_exp(expr: &str) -> String {
-    if let Some(captures) = MUL_EXP_RE.captures(expr) {
+    if let Some(captures) = re::captures(&MUL_EXP_RE, expr) {
         let prefix = captures.get(1).map_or("", |m| m.as_str());
         let left: f64 = captures
             .get(2)
@@ -195,7 +196,7 @@ fn resolve_mul_exp(expr: &str) -> String {
 }
 
 fn resolve_div(expr: &str) -> String {
-    if let Some(captures) = DIV_RE.captures(expr) {
+    if let Some(captures) = re::captures(&DIV_RE, expr) {
         let full_match = captures.get(0).unwrap().as_str();
         let left: f64 = captures
             .get(1)
@@ -222,7 +223,7 @@ fn contains_add_sub(expr: &str) -> bool {
 }
 
 fn resolve_add_sub(expr: &str) -> String {
-    if let Some(captures) = ADD_SUB_RE.captures(expr) {
+    if let Some(captures) = re::captures(&ADD_SUB_RE, expr) {
         let full_match = captures.get(0).unwrap().as_str();
         let left: f64 = captures
             .get(1)

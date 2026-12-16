@@ -1,4 +1,5 @@
-use regex::{Captures, Regex};
+use crate::re;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static NON_ALNUM_FOLLOWED_RE: LazyLock<Regex> =
@@ -26,8 +27,9 @@ static TRAILING_NON_ALNUM_RE: LazyLock<Regex> =
 /// ```
 #[inline]
 pub fn umt_camel_case(s: &str) -> String {
-    let replaced = NON_ALNUM_FOLLOWED_RE.replace_all(s, |caps: &Captures| caps[1].to_uppercase());
-    let trimmed = TRAILING_NON_ALNUM_RE.replace(&replaced, "");
+    let replaced = re::replace_all_with(&NON_ALNUM_FOLLOWED_RE, s, |caps| caps[1].to_uppercase());
+    let trimmed = &replaced
+        [..re::find(&TRAILING_NON_ALNUM_RE, &replaced).map_or(replaced.len(), |m| m.start())];
 
     let mut chars = trimmed.chars();
     match chars.next() {
@@ -37,6 +39,6 @@ pub fn umt_camel_case(s: &str) -> String {
             result.push_str(chars.as_str());
             result
         }
-        _ => trimmed.into_owned(),
+        _ => trimmed.to_string(),
     }
 }

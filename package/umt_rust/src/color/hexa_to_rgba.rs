@@ -1,5 +1,5 @@
 use super::cmyk_to_rgba::Rgba;
-use regex::Regex;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 /// Error type for hex color parsing
@@ -43,7 +43,7 @@ static HEX_RE: LazyLock<Regex> =
 #[inline]
 pub fn umt_hexa_to_rgba(hex: &str) -> Result<Rgba, HexColorError> {
     // Validate hex code format using regex
-    if !HEX_RE.is_match(hex) {
+    if !HEX_RE.is_match(hex.as_bytes()) {
         return Err(HexColorError {
             message: "Invalid hex code".to_string(),
         });

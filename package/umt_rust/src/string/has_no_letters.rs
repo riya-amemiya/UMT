@@ -1,4 +1,4 @@
-use regex::Regex;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static LETTER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{L}").unwrap());
@@ -22,5 +22,5 @@ static LETTER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{L}").unwrap
 /// ```
 #[inline]
 pub fn umt_has_no_letters(text: &str) -> bool {
-    !LETTER_RE.is_match(text)
+    !LETTER_RE.is_match(text.as_bytes())
 }

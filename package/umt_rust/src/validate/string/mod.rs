@@ -1,7 +1,7 @@
 //! String validation module
 //! Provides validation functionality for string values with various constraints
 
-use regex::Regex;
+use hc_re::Regex;
 
 use super::core::{ValidateCoreReturnType, ValidateReturnType};
 use super::{ParseEmailLevel, ParseEmailOptions, umt_is_number_str, umt_parse_email};
@@ -154,7 +154,7 @@ pub fn umt_number_string(message: Option<String>) -> ValidateReturnType<String> 
 #[inline]
 pub fn umt_regex_match(pattern: Regex, message: Option<String>) -> ValidateReturnType<String> {
     ValidateReturnType::new("string", message, move |value: &String| {
-        pattern.is_match(value)
+        pattern.is_match(value.as_bytes())
     })
 }
 
@@ -186,7 +186,9 @@ pub fn umt_uuid(versions: Option<Vec<u8>>, message: Option<String>) -> ValidateR
         .ok()
     };
     ValidateReturnType::new("string", message, move |value: &String| {
-        pattern.as_ref().is_some_and(|regex| regex.is_match(value))
+        pattern
+            .as_ref()
+            .is_some_and(|regex| regex.is_match(value.as_bytes()))
     })
 }
 

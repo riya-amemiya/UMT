@@ -8,7 +8,8 @@ pub use default_formatters::create_default_formatters;
 pub use detect_mode::{DetectModeResult, detect_mode};
 pub use get_value::get_value;
 
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -197,7 +198,7 @@ pub fn umt_format_string(template: &str, data: &Value, options: Option<FormatOpt
 
     let placeholder_regex = Regex::new(r"\{([^}]+)\}").unwrap();
 
-    let result = placeholder_regex.replace_all(&escaped_template, |caps: &regex::Captures| {
+    let result = re::replace_all_with(&placeholder_regex, &escaped_template, |caps| {
         // Parse content: path:formatter|default
         let mut parts = caps[1].split('|').map(str::trim);
         let path_and_formatter = parts.next().unwrap_or("");

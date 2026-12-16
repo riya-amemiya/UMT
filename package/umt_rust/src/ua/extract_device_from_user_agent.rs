@@ -1,4 +1,4 @@
-use regex::Regex;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 /// Represents the detected device type from a User-Agent string.
@@ -62,30 +62,30 @@ static DESKTOP_RE: LazyLock<Regex> =
 #[inline]
 pub fn umt_extract_device_from_user_agent(ua: &str) -> Device {
     // Bot/crawler detection
-    if BOT_RE.is_match(ua) {
+    if BOT_RE.is_match(ua.as_bytes()) {
         return Device::Bot;
     }
 
     // Mobile device detection (non-Android)
-    if MOBILE_RE.is_match(ua) {
+    if MOBILE_RE.is_match(ua.as_bytes()) {
         return Device::Mobile;
     }
 
     // Android device detection with mobile/tablet distinction
-    if ANDROID_RE.is_match(ua) {
-        if MOBILE_CHECK_RE.is_match(ua) {
+    if ANDROID_RE.is_match(ua.as_bytes()) {
+        if MOBILE_CHECK_RE.is_match(ua.as_bytes()) {
             return Device::Mobile;
         }
         return Device::Tablet;
     }
 
     // iPad detection (tablet)
-    if IPAD_RE.is_match(ua) {
+    if IPAD_RE.is_match(ua.as_bytes()) {
         return Device::Tablet;
     }
 
     // Desktop detection
-    if DESKTOP_RE.is_match(ua) {
+    if DESKTOP_RE.is_match(ua.as_bytes()) {
         return Device::Desktop;
     }
 

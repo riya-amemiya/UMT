@@ -30,9 +30,9 @@ cargo doc --open
 | `iterator`, `map`, `math`, `number`, `object` | |
 | `predicate`, `random`, `simple`, `string`, `time`, `tool`, `ua`, `unit`, `url`, `validate` | `umt_pipe` is fluent-only (see below). |
 
-Runtime dependencies include `chrono`, `regex`, `serde`, `rand`, and others listed in `Cargo.toml` (the crate is not dependency-free).
+Runtime dependencies include `chrono`, `hc-re`, `serde`, `rand`, and others listed in `Cargo.toml` (the crate is not dependency-free).
 
-Fixed regexes are compiled once in `std::sync::LazyLock` statics (`umt_strip_ansi`, `umt_strip_tags`, `umt_words`, `umt_normalize_whitespace`, `umt_unescape_html`, `umt_is_absolute_url`, `umt_hexa_to_rgba`, `umt_format` escaped-text `[...]`, `umt_parse_date` format tokens, `umt_math_converter`, `umt_literal_expression`, `apply_formatter`, `get_value`, `parse_email`, UA extractors). Patterns built from caller input stay inline (`format_string` placeholder `{...}`, calculator, `umt_regex_match`). Date `umt_format` is not string `format_string`. Prefer `LazyLock` over compiling the same pattern on every call.
+Regexes are `hc_re::Regex` values from happy-cracking's regex engine. `umt_words` and `umt_regex_match` take an `hc_re::Regex`, and its methods take byte slices, so a caller passes `s.as_bytes()`. Fixed regexes are compiled once in `std::sync::LazyLock` statics (`umt_strip_ansi`, `umt_strip_tags`, `umt_words`, `umt_normalize_whitespace`, `umt_unescape_html`, `umt_is_absolute_url`, `umt_hexa_to_rgba`, `umt_format` escaped-text `[...]`, `umt_parse_date` format tokens, `umt_math_converter`, `umt_literal_expression`, `apply_formatter`, `get_value`, `parse_email`, UA extractors). Patterns built from caller input stay inline (`format_string` placeholder `{...}`, calculator, `umt_regex_match`). Date `umt_format` is not string `format_string`. Prefer `LazyLock` over compiling the same pattern on every call.
 
 ## Date helpers
 

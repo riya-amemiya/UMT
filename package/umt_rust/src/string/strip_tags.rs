@@ -1,4 +1,5 @@
-use regex::Regex;
+use crate::re;
+use hc_re::Regex;
 use std::borrow::Cow;
 use std::sync::LazyLock;
 
@@ -24,7 +25,7 @@ static TAG_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"<[^<>]*>").unwrap
 /// ```
 pub fn umt_strip_tags(s: &str) -> String {
     let mut result = s.to_string();
-    while let Cow::Owned(next) = TAG_RE.replace_all(&result, "") {
+    while let Cow::Owned(next) = re::replace_all(&TAG_RE, &result, "") {
         result = next;
     }
     result

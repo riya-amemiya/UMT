@@ -1,4 +1,4 @@
-use regex::Regex;
+use hc_re::Regex;
 use std::sync::LazyLock;
 
 static ABSOLUTE_URL_RE: LazyLock<Regex> =
@@ -30,5 +30,5 @@ static ABSOLUTE_URL_RE: LazyLock<Regex> =
 /// assert!(umt_is_absolute_url("mailto:user@host"));
 /// ```
 pub fn umt_is_absolute_url(url: &str) -> bool {
-    ABSOLUTE_URL_RE.is_match(url)
+    ABSOLUTE_URL_RE.is_match(url.as_bytes())
 }
