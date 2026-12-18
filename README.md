@@ -71,12 +71,13 @@ Workflows are path-filtered. Typical failures:
 
 | Check | Workflow | What to do |
 | --- | --- | --- |
-| Main lint / build / 100% coverage | `main-package-bun.yml` | `cd package/main && bun run lint:ci && bun run test`. Coverage must be 100% statements, branches, functions, and lines or the job fails. On pull requests it also comments with the metric table, files under 100%, and the full Jest coverage table. `isBrowser` / `isNode` / `isBun` / `isNodeWebkit` and `src/tests/benchmark/**` are excluded from coverage. |
-| Node runtime matrix | `main-package-node.yml` | Node 20 / 22 / 24 / 26 via `npx jest --coverage`. Node ESM consumers need the `.js` extensions on relative imports in `module/` (`tsc-alias --resolve-full-paths`, since `umt` 5.2.1). |
+| Main lint / build / 100% coverage | `main-package-bun.yml` | `cd package/main && bun run lint:ci && bun run test`. Tests are Vitest (`vitest.config.ts`). Coverage must be 100% statements, branches, functions, and lines or the job fails. On pull requests it also comments with the metric table, files under 100%, and the coverage table. `isBrowser` / `isNode` / `isBun` / `isNodeWebkit` and `src/tests/**` are excluded from coverage. A single file is `make test VITEST_ARGS=src/tests/unit/.../file.test.ts` (`bun run test <path>` is ignored by Make). |
+| Node runtime matrix | `main-package-node.yml` | Node 22 / 24 / 26 via `npx vitest run`. Node 20 is not in this matrix. Node ESM consumers need the `.js` extensions on relative imports in `module/` (`tsc-alias --resolve-full-paths`, since `umt` 5.2.1). |
 | Python format / lint / typecheck / test | `python-package-ci.yml` | `cd package/umt_python && make all`. Matrix 3.10–3.15. |
 | Rust format / clippy / build | `rust-package-ci.yml` | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo build`. **Does not run `cargo test`**. Run `cd package/umt_rust && cargo test` locally. |
 | Wasm codegen drift | `wasm-plugin-ci.yml` `codegen-sync` | `cd package/umt_wasm && bun run gen` and commit `src/generated.rs` + `doc/generated.md`. |
 | Nix formatting | `nix-fmt.yml` | `nix fmt` at repo root and in `package/main`, `package/umt_i18n`, `package/umt_wasm`. |
+| PR body attribution | `pr-body.yml` | Strips Claude Code attribution lines from pull request bodies targeting `main` (`opened` / `edited` / `reopened` / `synchronize`). |
 | PR benchmarks | `benchmark-pr.yml` | Add the `benchmark` label. Compares base vs head on Bun latest and Node 22 / 24 / 26, then updates a single PR comment. Manual `chunk` / `sort` runs use `main-package-benchmark.yml` (`workflow_dispatch`). |
 
 There is no Go CI. `package/umt_go` is validated only by `make test` locally.
@@ -89,14 +90,15 @@ Review and queue rules (see [CONTRIBUTING.md](CONTRIBUTING.md)):
 - The maintainer's own pull requests enter the queue when they carry the `approve` label.
 - Dependabot pull requests queue on green CI **without** a review, unless the PR has unverified commits or a commit whose author/committer is not Dependabot or Mergify. Those foreign-commit Dependabot PRs need the same maintainer review as a contributor PR.
 
-Dependabot may propose `typescript` 7.x in `package/main`, `package/umt_i18n`, and `package/umt_wasm`. Keep `typescript` at **6.0.3** until `typescript-eslint` and `ts-node` support it: 7.x currently breaks `bun run lint:ci` and the Node 20 Jest run that loads `jest.config.ts`. See [package/main/COMPATIBILITY.md](package/main/COMPATIBILITY.md).
+Dependabot may propose `typescript` 7.x in `package/main`, `package/umt_i18n`, and `package/umt_wasm`. Keep `typescript` at **6.0.3** until `typescript-eslint` supports it: 7.x currently breaks `bun run lint:ci`. `package/umt_i18n` and `package/umt_wasm` still load `jest.config.ts` through Jest (`ts-node` 10.9.2 cannot parse it under TypeScript 7). `package/main` tests are Vitest and no longer go through Jest. See [package/main/COMPATIBILITY.md](package/main/COMPATIBILITY.md).
 
 ## Compatibility
 
-- TypeScript `umt` v5 is ESM-only. See [package/main/COMPATIBILITY.md](package/main/COMPATIBILITY.md). CI runs Node 20 / 22 / 24 / 26.
+- TypeScript `umt` v5 is ESM-only. See [package/main/COMPATIBILITY.md](package/main/COMPATIBILITY.md). CI runs Node 22 / 24 / 26 (Bun latest for coverage).
 - Python requires 3.10+. CI currently runs 3.10–3.15.
 - Go IP / CIDR signatures are not the TypeScript ones (CIDR strings, dotted `GetNetworkAddress`). See [package/umt_go/README.md](package/umt_go/README.md).
 - Decimal-safe `addition` / `subtract` / `multiplication`. TypeScript `division` is binary (optional remainder pair); Go `Division` is variadic. `countOccurrences` is non-overlapping (empty search → `0`). `gcd` / `lcm` scale decimals in TypeScript / Python (Rust / Go are binary integers). `factorial` / `nCr` / `nPr` overflow and invalid-input sentinels differ by language (`NaN` / `0` / `-1`). String distances: TypeScript is UTF-16 units; Python / Rust / Go are Unicode scalars. `addBusinessDays` / `businessDaysBetween` skip listed weekday holidays (start excluded, end included); Go has `IsBusinessDay` only. See [package/main/README.md](package/main/README.md).
+- `isPrime` is false for non-integers and `n < 2`. `factorize` is a flat prime-factor list (`factorize(12)` is `[2, 2, 3]`; `0` / `1` / `-1` → `[]`; other negatives use the absolute value). `primeFactorization` returns `{ number, count }` and is empty for `n ≤ 1` including negatives. Go `Factorize` returns **all divisors** (`[1, 2, 3, 4, 6, 12]`); Go `PrimeFactorization` is the flat list and does take the absolute value. Wasm generates `factorize` / `isPrime` from Rust and skips `primeFactorization`.
 
 ## Contributing
 

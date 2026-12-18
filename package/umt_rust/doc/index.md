@@ -244,12 +244,18 @@ assert!(!umt_parse_email("user@localhost", Some(rfc5321)).valid);
 
 `umt_ncr` / `umt_npr` are `i32` and return **`0`** for invalid arguments (`n < r`, negatives) and for results that do not fit in `i32`. TypeScript / Python return `NaN` / `nan`; Go `NCr` / `NPr` return `-1`. `umt_ncr(0, 0)` is `1`. Wasm generates both.
 
+`umt_is_prime(n: f64)` is false for non-integers, NaN, infinities, and `n < 2`. `umt_is_prime_number` is `i64`. Wasm generates both.
+
+`umt_factorize(n: i32)` is a flat prime-factor list (`umt_factorize(12)` is `[2, 2, 3]`). `0` / `1` / `-1` → empty. Other negatives use the absolute value. Wasm generates it. Go `PrimeFactorization` is this list. Go `Factorize` returns **all divisors**.
+
+`umt_prime_factorization(x: i64)` returns `PrimeFactor { number, count }` (`12` → `{2, 2}` then `{3, 1}`). Empty for `n ≤ 1` including negatives (`umt_prime_factorization(-12)` is empty). Wasm skips it (`Vec<PrimeFactor>`). Go has no count-object form.
+
 ```rust
 use umt_rust::math::calculator::umt_calculator;
 use umt_rust::math::{
-    umt_addition, umt_deg_to_rad, umt_division, umt_factorial, umt_gcd, umt_lcm,
-    umt_math_converter, umt_multiplication, umt_ncr, umt_rad_to_deg, umt_subtract,
-    umt_to_base_n,
+    umt_addition, umt_deg_to_rad, umt_division, umt_factorial, umt_factorize, umt_gcd,
+    umt_is_prime, umt_lcm, umt_math_converter, umt_multiplication, umt_ncr,
+    umt_prime_factorization, umt_rad_to_deg, umt_subtract, umt_to_base_n,
 };
 
 assert!((umt_addition(&[0.1, 0.2]) - 0.3).abs() < 1e-10);
@@ -274,6 +280,10 @@ assert_eq!(umt_lcm(2, 3), 6);
 assert_eq!(umt_factorial(5), 120);
 assert_eq!(umt_ncr(5, 2), 10);
 assert_eq!(umt_ncr(2, 5), 0);
+assert!(umt_is_prime(97.0));
+assert_eq!(umt_factorize(12), vec![2, 2, 3]);
+assert_eq!(umt_factorize(-12), vec![2, 2, 3]);
+assert!(umt_prime_factorization(-12).is_empty());
 ```
 
 ## UA helpers

@@ -538,6 +538,9 @@ Expression utilities in `umt/Math`. Python, Rust, and Go ports exist (`calculato
 | `factorial(x)`                       | Loop from 2 through `Math.max(1, x)`: `0` / `1` / negatives → `1`; non-integers use that bound (`factorial(2.5)` is `2`, `factorial(1.5)` is `1`). IEEE `number`: `n ≥ 19` exceeds `Number.MAX_SAFE_INTEGER`. Python is `int`-typed (`x <= 1` → `1`, otherwise `math.factorial`); do not pass floats. Rust / wasm `umt_factorial` is `i32` (`13!` does not fit). Go `Factorial` takes `int` (`<= 1` including negatives → `1`). |
 | `nCr(n, r)`                          | Combinations. Invalid (`n < r`, negatives) → `NaN`. `nCr(0, 0)` is `1`. Multiplicative formula with `k = min(r, n - r)` so large results stay finite when they fit in a double (`nCr(1000, 500)` is `2.7028824094543666e299`). Exceeds `Number.MAX_VALUE` → `Infinity` (`nCr(1030, 515)`). Python `n_cr` matches (`nan` / `inf`). Rust / wasm `umt_ncr` is `i32` and returns **`0`** for invalid arguments and for results that do not fit. Go `NCr` returns **`-1`** for invalid inputs. |
 | `nPr(n, r)`                          | Permutations `n × (n - 1) × … × (n - r + 1)`. Invalid → `NaN`. `r === 0` → `1`. Python `n_pr` uses `math.perm` (float / `nan` / `inf` on overflow). Rust / wasm `umt_npr` is `i32` and returns `0` for invalid or overflow. Go `NPr` returns `-1` for invalid inputs. |
+| `isPrime(n)`                         | `true` only for prime integers. Non-integers, `NaN`, infinities, and `n < 2` are `false` (`isPrime(7.0)` is true; `isPrime(7.5)` is false). Python `is_prime` also rejects `bool`. Go `IsPrimeNumber` is `int`-only. `isPrimeNumber` in `umt/Validate` is the integer-focused twin. |
+| `factorize(n)`                       | Flat prime-factor list with multiplicity (`factorize(12)` is `[2, 2, 3]`). `0` / `1` / `-1` → `[]`. Other negatives use the absolute value (`factorize(-12)` is `[2, 2, 3]`). Python / Rust match. Wasm generates it from Rust `i32`. Go `PrimeFactorization` is this list. Go `Factorize` returns **all divisors** (`[1, 2, 3, 4, 6, 12]`). |
+| `primeFactorization(n)`              | `{ number, count }` objects (`primeFactorization(12)` is `[{ number: 2, count: 2 }, { number: 3, count: 1 }]`). Empty for `n ≤ 1` including negatives (`primeFactorization(-12)` is `[]`). Python / Rust match. Wasm skips it (`Vec<PrimeFactor>`). Go has no count-object form. |
 
 ```ts
 import {
@@ -547,12 +550,15 @@ import {
   degToRad,
   division,
   factorial,
+  factorize,
   gcd,
+  isPrime,
   lcm,
   mathConverter,
   multiplication,
   nCr,
   nPr,
+  primeFactorization,
   radToDeg,
   subtract,
   toBaseN,
@@ -588,9 +594,17 @@ factorial(2.5); // 2
 nCr(5, 2); // 10
 nCr(2, 5); // NaN
 nPr(5, 2); // 20
+isPrime(97); // true
+isPrime(91); // false
+isPrime(7.5); // false
+factorize(12); // [2, 2, 3]
+factorize(-12); // [2, 2, 3]
+factorize(0); // []
+primeFactorization(12); // [{ number: 2, count: 2 }, { number: 3, count: 1 }]
+primeFactorization(-12); // []
 ```
 
-Wasm generates `addition` / `subtract` / `multiplication` (arrays of `f64`; empty subtract is `0`, unlike TypeScript), binary `division` (no remainder pair — `umt_division_with_remainder` is skipped), `mathConverter`, `toBaseN` / `toBinary` / `toHex` (Rust: `i64`, `"Invalid radix"` on a bad base), and `degToRad` / `radToDeg` (native float multiply). It skips `calculator` (`HashMap` exchange rates). Wasm `factorial` / `gcd` / `lcm` / `ncr` / `npr` follow Rust `i32` (`factorial(13)` and large `nCr` do not fit; invalid `nCr` / `nPr` is `0`, not `NaN`).
+Wasm generates `addition` / `subtract` / `multiplication` (arrays of `f64`; empty subtract is `0`, unlike TypeScript), binary `division` (no remainder pair — `umt_division_with_remainder` is skipped), `mathConverter`, `toBaseN` / `toBinary` / `toHex` (Rust: `i64`, `"Invalid radix"` on a bad base), and `degToRad` / `radToDeg` (native float multiply). It skips `calculator` (`HashMap` exchange rates). Wasm `factorial` / `gcd` / `lcm` / `ncr` / `npr` follow Rust `i32` (`factorial(13)` and large `nCr` do not fit; invalid `nCr` / `nPr` is `0`, not `NaN`). Wasm generates `isPrime` (`f64`) and `factorize` (`i32`) and skips `primeFactorization` (`Vec<PrimeFactor>`).
 
 ## UA helpers
 

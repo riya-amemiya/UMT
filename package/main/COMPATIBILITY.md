@@ -4,7 +4,7 @@
 
 This package supports the following runtime environments:
 
-- Node.js 20.x, 22.x, 24.x, 26.x
+- Node.js 22.x, 24.x, 26.x
 - Bun 1.2.x
 
 CI uses `oven-sh/setup-bun` with `bun-version: latest` (not a pinned 1.2.x).
@@ -13,10 +13,11 @@ CI uses `oven-sh/setup-bun` with `bun-version: latest` (not a pinned 1.2.x).
 
 `typescript` is pinned to **6.0.3** in `package/main`, `package/umt_i18n`, and `package/umt_wasm`. This is a **dev** pin, not a consumer runtime requirement.
 
-Do not merge Dependabot bumps to TypeScript 7.x until both of these work:
+Do not merge Dependabot bumps to TypeScript 7.x until these work:
 
-- `typescript-eslint` 8.x currently refuses to load under TypeScript 7.0, so `bun run lint:ci` fails.
-- `ts-node` 10.9.2 cannot parse `jest.config.ts` under TypeScript 7.0, so `npx jest` on Node 20 fails.
+- `typescript-eslint` 8.x currently refuses to load under TypeScript 7.0, so `bun run lint:ci` fails in `package/main`, `package/umt_i18n`, and `package/umt_wasm`.
+- `package/umt_i18n` and `package/umt_wasm` still load `jest.config.ts` through Jest. `ts-node` 10.9.2 cannot parse that file under TypeScript 7.0.
+- `package/main` tests are Vitest (`vitest.config.ts`, `npx vitest run` on Node 22 / 24 / 26). They no longer go through Jest. Coverage is collected from the Bun job; `src/tests/**` is excluded.
 
 Hold `typescript` at 6.0.3 (revert the version in those three `package.json` files if Dependabot moves it). `biome` formatting-only follow-ups from the same bump are fine.
 
@@ -66,6 +67,12 @@ IP helpers (`umt/IP`) are IPv4 only. TypeScript does not validate dotted-decimal
 `factorial` (`umt/Math`) returns `1` for `x <= 1` (including negatives). TypeScript uses IEEE `number` and loops through `Math.max(1, x)`, so `factorial(2.5)` is `2`; `n ≥ 19` exceeds `Number.MAX_SAFE_INTEGER`. Python is `int`-typed (`x <= 1` → `1`, otherwise `math.factorial`); floats are not accepted. Rust / wasm `umt_factorial` is `i32` (`13!` does not fit). Go `Factorial` takes `int`.
 
 `nCr` / `nPr` (`umt/Math`) return `NaN` for invalid arguments (`n < r`, negatives). `nCr(0, 0)` is `1`. Large `nCr` stays finite when it fits in a double (`nCr(1000, 500)` is `2.7028824094543666e299`) and becomes `Infinity` beyond `Number.MAX_VALUE`. Python matches (`nan` / `inf`). Rust / wasm return `0` for invalid arguments and for `i32` overflow. Go `NCr` / `NPr` return `-1` for invalid inputs.
+
+`isPrime` (`umt/Math`) is false for non-integers, `NaN`, infinities, and `n < 2` (`isPrime(7.0)` is true; `isPrime(7.5)` is false). `isPrimeNumber` (`umt/Validate`) is the integer-focused twin. Python `is_prime` also rejects `bool`. Go `IsPrimeNumber` is `int`-only.
+
+`factorize` (`umt/Math`) is a flat prime-factor list with multiplicity (`factorize(12)` is `[2, 2, 3]`). `0` / `1` / `-1` → `[]`. Other negatives use the absolute value (`factorize(-12)` is `[2, 2, 3]`). Python / Rust match. Wasm generates `factorize` from Rust `i32`. Go `PrimeFactorization` is this flat list and also uses the absolute value. Go `Factorize` is **not** that function: it returns all positive divisors (`Factorize(12)` is `[1, 2, 3, 4, 6, 12]`).
+
+`primeFactorization` (`umt/Math`) returns `{ number, count }` (`primeFactorization(12)` is `[{ number: 2, count: 2 }, { number: 3, count: 1 }]`). Empty for `n ≤ 1` including negatives (`primeFactorization(-12)` is `[]`). Python / Rust match. Wasm skips it (`Vec<PrimeFactor>`). Go has no count-object form.
 
 `levenshteinDistance` / `damerauLevenshteinDistance` (`umt/String`) are case-sensitive. Adjacent transposition is 2 edits for Levenshtein and 1 for Damerau (`"ab"` / `"ba"`). Damerau is restricted optimal string alignment (`"ca"` / `"abc"` is `3`). TypeScript counts UTF-16 code units (`"😀x"` / `"x😀"` is `2` for Damerau). Python / Rust / Go Levenshtein count Unicode scalars (`"😀x"` / `"x😀"` is `1` for Damerau in Python / Rust). Go `LevenshteinDistance` is in `src/array`; there is no Go Damerau helper. Wasm follows Rust scalars.
 

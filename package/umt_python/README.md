@@ -56,7 +56,7 @@ Public names are re-exported from `src/__init__.py`. Grouped the same way as Typ
 | `ip` | `ip_to_long`, `cidr_to_long`, `is_in_range`, `is_private_ip`, `is_valid_ip`, `parse_cidr` (see below) |
 | `iterator` | `lazy_map`, `lazy_filter`, `lazy_take`, `lazy_chunk`, `lazy_zip` |
 | `map` | `group_by_to_map`, `zip_to_map` |
-| `math` | `addition`, `subtraction`, `multiplication`, `division`, `gcd`, `lcm`, `factorial`, `n_cr`, `n_pr`, `sum_precise`, `calculator`, `math_converter`, `to_base_n`, `deg_to_rad`, `rad_to_deg`, `variance`, `standard_deviation`, `quantile`, `lerp`, `inverse_lerp`, `map_range`, `is_prime` (see below) |
+| `math` | `addition`, `subtraction`, `multiplication`, `division`, `gcd`, `lcm`, `factorial`, `n_cr`, `n_pr`, `sum_precise`, `calculator`, `math_converter`, `to_base_n`, `deg_to_rad`, `rad_to_deg`, `variance`, `standard_deviation`, `quantile`, `lerp`, `inverse_lerp`, `map_range`, `is_prime`, `factorize`, `prime_factorization` (see below) |
 | `number` | `format_bytes`, `format_number`, `to_ordinal`, `to_percentage` |
 | `object` | `object_get`, `object_update`, `object_unset`, `object_omit_deep`, `deep_clone`, `flatten_object` |
 | `predicate` | `every`, `some`, `is_nullish` |
@@ -206,7 +206,9 @@ parse_email("user@localhost", ParseEmailOptions(level="rfc5321")).valid  # False
 | `standard_deviation` | `(values, sample: bool = False) -> float` | Population (`statistics.pstdev`) by default; `sample=True` is `sqrt(variance(values, True))`. | `standard_deviation([1, 2, 3], True)  # 1.0` |
 | `quantile` | `(values, q: float) -> float` | `percentile(values, q * 100)` with `q` in `0`–`1`. Raises `ValueError` outside that range, like `percentile`. | `quantile([1, 2, 3, 4], 0.5)  # 2.5` |
 | `lerp` / `inverse_lerp` / `map_range` | `(start, end, t)` / `(start, end, value)` / `(value, in_min, in_max, out_min, out_max)` | Linear interpolation without clamping. `inverse_lerp` returns `0` when `start == end`, so `map_range` returns `out_min` for an empty input range. | `map_range(5, 0, 10, 0, 100)  # 50.0` |
-| `is_prime` | `(n: int \| float) -> bool` | 6k ± 1 trial division. `False` for `bool`, non-integers, `nan`, infinities and numbers below 2. `is_prime_number` is kept. | `is_prime(97)  # True` |
+| `is_prime` | `(n: int \| float) -> bool` | `False` for `bool`, non-integers, `nan`, infinities and numbers below 2. `is_prime(7.0)` is `True`. `is_prime_number` is kept. | `is_prime(97)  # True` / `is_prime(91)  # False` |
+| `factorize` | `(n: int) -> list[int]` | Flat prime-factor list with multiplicity. `0` / `1` / `-1` → `[]`. Other negatives use `abs` (`factorize(-12)` is `[2, 2, 3]`). Go `PrimeFactorization` is this list. Go `Factorize` returns **all divisors**. | `factorize(12)  # [2, 2, 3]` / `factorize(0)  # []` |
+| `prime_factorization` | `(x: int) -> list[PrimeFactor]` | `{number, count}` objects. Empty for `n ≤ 1` including negatives (`prime_factorization(-12)` is `[]`). Wasm skips the Rust form. | `prime_factorization(12)  # [{'number': 2, 'count': 2}, {'number': 3, 'count': 1}]` |
 | `to_base_n` | `(value: int, radix: int = 2) -> str` | Default radix is **2** (`to_base_n(10)` → `"1010"`). Hex digits are lowercase. Radix 2 / 8 / 10 / 16 use format strings (`f"{value:d}"` for 10). `bool` is accepted as `int` (`True` → `"1"`). Rust returns `"Invalid radix"` and Go panics on a base outside `2`–`36`; this function does not check that range. | `to_base_n(15, 16)  # "f"` / `to_base_n(255, 16)  # "ff"` / `to_base_n(-10, 10)  # "-10"` |
 | `deg_to_rad` / `rad_to_deg` | `(x: float) -> float` | Uses `multiplication` / `division`, not native `*` `/`. Does **not** wrap to 0–360. `rad_to_deg(math.pi)` is `180.0`. Rust / Go / wasm use native float multiply. | `rad_to_deg(math.pi)  # 180.0` / `round(deg_to_rad(180), 10)  # 3.1415926536` |
 
@@ -300,6 +302,7 @@ Fixed regexes in this package are compiled once at module level (`re.compile`): 
 - `gcd` / `lcm` scale decimals (`gcd(2.5, 1.5)` is `0.5`; `lcm(0.5, 1.5)` is `1.5`). Any `0` argument makes `lcm` return `0`. Rust / Go are binary integers.
 - `factorial` is `int`-typed. `x <= 1` → `1`; otherwise `math.factorial` (exact Python int). TypeScript accepts IEEE numbers (`factorial(2.5)` is `2`). Rust / wasm `i32` overflows at `13!`.
 - `n_cr` / `n_pr` return `nan` for invalid arguments. Large `n_cr` stays finite in a float when it fits, else `inf`. TypeScript matches (`NaN` / `Infinity`). Rust / wasm return `0`; Go returns `-1`.
+- `is_prime` is `False` for `bool`, non-integers, and `n < 2`. `factorize` is a flat prime-factor list (`0` / `1` / `-1` → `[]`; other negatives use `abs`). `prime_factorization` is empty for `n ≤ 1` including negatives. Go `Factorize` returns all divisors; Go `PrimeFactorization` is the flat list and uses the absolute value.
 - `count_occurrences` is non-overlapping (`"aaaa"` / `"aa"` → `2`). Empty search → `0`, not native `str.count("")`.
 - `levenshtein_distance` / `damerau_levenshtein_distance` compare Unicode code points. Adjacent transposition is 2 for Levenshtein and 1 for Damerau. Damerau is restricted OSA (`"ca"` / `"abc"` is `3`). TypeScript counts UTF-16 code units (`"😀x"` / `"x😀"` is `2` for Damerau; this port is `1`). Go `LevenshteinDistance` is in `src/array`; there is no Go Damerau helper.
 - `to_base_n` defaults to radix 2. `True` / `False` are `1` / `0` because `bool` is an `int`.

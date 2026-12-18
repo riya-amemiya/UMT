@@ -5,7 +5,7 @@
 - Build: `bun run build`
 - Lint: `bun run lint` (ESLint + Biome + TypeScript)
 - Test all: `bun run test`
-- Test single file: `bun run test src/tests/unit/path/to/test.test.ts`
+- Test single file: `make test VITEST_ARGS=src/tests/unit/path/to/test.test.ts`
 - Format: `bun run format` (uses Biome)
 
 ## Code Style Guidelines

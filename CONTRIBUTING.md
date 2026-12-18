@@ -26,6 +26,10 @@ bun run build
 
 `bun run format` rewrites files with Biome. CI runs `bun run lint:ci`, and
 coverage must stay at 100% for statements, branches, functions, and lines.
+Tests are Vitest (`vitest.config.ts`). A single file is
+`make test VITEST_ARGS=src/tests/unit/.../file.test.ts`; extra arguments after
+`bun run test` are ignored by Make. `package/umt_i18n` and `package/umt_wasm`
+still use Jest.
 
 Python with [uv](https://github.com/astral-sh/uv), run in `package/umt_python`:
 
