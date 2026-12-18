@@ -59,7 +59,7 @@ Public code lives in `src/<package>`. Tests are `src/tests/<package>/*_test.go` 
 | `ip` | `src/ip` | `IpToLong`, `IsInRange`, `IsPrivateIp` |
 | `iterator` | `src/iterator` | `LazyMap`, `LazyFilter`, `LazyTake` |
 | `maputil` | `src/maputil` | `GroupByToMap`, `ZipToMap` |
-| `math` | `src/math` | `Addition`, `Subtraction`, `Multiplication`, `Division`, `Random`, `MustRandom`, `GCD`, `LCM`, `Factorial`, `NCr`, `NPr`, `Calculator`, `MathConverter`, `ToBaseN`, `DegToRad`, `RadToDeg` (see below) |
+| `math` | `src/math` | `Addition`, `Subtraction`, `Multiplication`, `Division`, `Random`, `MustRandom`, `GCD`, `LCM`, `Factorial`, `NCr`, `NPr`, `IsPrimeNumber`, `PrimeFactorization`, `Factorize`, `Calculator`, `MathConverter`, `ToBaseN`, `DegToRad`, `RadToDeg` (see below) |
 | `number` | `src/number` | `FormatNumber`, `ToOrdinal` |
 | `object` | `src/object` | `Get`, `DeepClone`, `FlattenObject` |
 | `predicate` | `src/predicate` | `Every`, `Some`, `IsNullish` |
@@ -205,6 +205,12 @@ _, err := cryptoutil.DecodeBase32("1A") // error: Invalid base32 character: 1
 
 `GCD` / `LCM` are **binary `int`**. TypeScript / Python `gcd` / `lcm` are variadic and scale decimals. `LCM(0, 5)` is `0`. `Factorial` takes `int`; `n <= 1` (including negatives) → `1`. `NCr` / `NPr` return **`-1`** for invalid inputs (`n < r`, negatives), not `NaN`. `NCr(0, 0)` is `1`. Rust / wasm return `0` for invalid `nCr` / `nPr`.
 
+`IsPrimeNumber` is `int`-only (`0` / `1` / negatives → `false`). TypeScript / Python `isPrime` also reject non-integers.
+
+`PrimeFactorization` is the **flat prime-factor list** that matches TypeScript `factorize` (`PrimeFactorization(12)` is `[2, 2, 3]`). `0` / `1` / `-1` → empty. Other negatives use the absolute value (`PrimeFactorization(-12)` is `[2, 2, 3]`). TypeScript / Python / Rust `primeFactorization(-12)` is `[]` because that helper is empty for `n ≤ 1`.
+
+`Factorize` is **not** TypeScript `factorize`. It returns every positive divisor, sorted (`Factorize(12)` is `[1, 2, 3, 4, 6, 12]`; `Factorize(1)` is `[1]`; `Factorize(0)` is empty).
+
 `array.LevenshteinDistance` compares **runes** (Unicode code points). Identical → `0`. Empty vs `s` → rune count. Adjacent transposition is **two** edits (`"ab"` / `"ba"` is `2`). TypeScript `levenshteinDistance` compares UTF-16 code units. There is no Damerau helper.
 
 ```go
@@ -227,6 +233,10 @@ _ = math.LCM(2, 3)                                   // 6
 _ = math.Factorial(5)                                // 120
 _ = math.NCr(5, 2)                                   // 10
 _ = math.NCr(2, 5)                                   // -1
+_ = math.IsPrimeNumber(97)                           // true
+_ = math.PrimeFactorization(12)                      // [2, 2, 3]
+_ = math.PrimeFactorization(-12)                     // [2, 2, 3]
+_ = math.Factorize(12)                               // [1, 2, 3, 4, 6, 12]
 ```
 
 ```go

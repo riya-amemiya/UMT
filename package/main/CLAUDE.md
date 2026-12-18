@@ -13,7 +13,7 @@ UMT (Utility Module Toolkit) is a TypeScript utility library organized into func
 - Build: `bun run build` (TypeScript compilation with path alias resolution)
 - Lint: `bun run lint` (ESLint + Biome + TypeScript type checking)
 - Test all: `bun run test` (Vitest with coverage)
-- Test single file: `bun run test src/tests/unit/path/to/test.test.ts`
+- Test single file: `make test VITEST_ARGS=src/tests/unit/path/to/test.test.ts` (`bun run test <path>` is ignored by Make)
 - Format: `bun run format` (Biome formatter)
 - JS Run: `bun run <fileName.js>` (Run JavaScript files directly with Bun)
 
@@ -65,9 +65,9 @@ Input validation is the caller's responsibility. This library must not validate 
 - **No dependencies**: Main package is dependency-free (dev dependencies only)
 - **Testing framework**: Vitest (`vitest.config.ts`, globals enabled; use `vi` for mocks and fake timers)
 - **Coverage**: Enabled by default, excludes environment detection utilities (`isBrowser`, `isNode`, `isBun`, `isNodeWebkit`) and `src/tests/benchmark/**`
-- **TypeScript pin**: Keep `typescript` at 6.0.3. TypeScript 7.x breaks `typescript-eslint` and `ts-node` loading `jest.config.ts` (see `COMPATIBILITY.md`)
+- **TypeScript pin**: Keep `typescript` at 6.0.3. TypeScript 7.x breaks `typescript-eslint` (`lint:ci`). i18n / wasm still load `jest.config.ts` through Jest. This package's tests are Vitest (see `COMPATIBILITY.md`).
 - **Pipe**: `pipe(value)` is fluent `Pipe<T>`; `pipe(value, fn, ...)` is data-first (5.3.0). Operators live in `src/Pipe` / `umt/Pipe` and are TypeScript-only. Python / Rust stay fluent-only. Go `Pipe` is data-first `any`. Wasm skips `umt_pipe`.
-- **Math / String**: `addition()` is `0`; `multiplication()` is `1`; empty `subtract()` throws (ports return `0`). `division` is binary; `isFloor: false` returns `[quotient, remainder]` of the decimal-stripped integers. Go `Division` is variadic. `countOccurrences` is non-overlapping; empty search → `0`. `gcd` / `lcm` scale decimals. `factorial(2.5)` is `2`; Python is `int`-only. `nCr` / `nPr` invalid → `NaN` (Rust / wasm `0`, Go `-1`). Levenshtein / Damerau: TypeScript UTF-16 units; ports use Unicode scalars. Damerau is restricted OSA.
+- **Math / String**: `addition()` is `0`; `multiplication()` is `1`; empty `subtract()` throws (ports return `0`). `division` is binary; `isFloor: false` returns `[quotient, remainder]` of the decimal-stripped integers. Go `Division` is variadic. `countOccurrences` is non-overlapping; empty search → `0`. `gcd` / `lcm` scale decimals. `factorial(2.5)` is `2`; Python is `int`-only. `nCr` / `nPr` invalid → `NaN` (Rust / wasm `0`, Go `-1`). `isPrime` is false for non-integers and `n < 2`. `factorize` is a flat prime-factor list; `primeFactorization` is `{ number, count }` and empty for `n ≤ 1` including negatives. Go `Factorize` is all divisors. Levenshtein / Damerau: TypeScript UTF-16 units; ports use Unicode scalars. Damerau is restricted OSA.
 - **Date**: `isBusinessDay` is weekday minus listed holidays (`isSameDay`). `addBusinessDays` skips the start date and keeps the time of day. `businessDaysBetween` is start excluded / end included and ignores time of day. Weekend holidays and duplicate calendar days do not extra-count. Go has `IsBusinessDay` only. Wasm skips `DateTime<Utc>` helpers.
 - **parseDate**: Cache compiled format matchers (`Map` keyed by format string). Python / Rust do the same with `re.compile` / `LazyLock`.
 - **Build**: `tsc-alias --resolve-full-paths` so published ESM relative imports include `.js` extensions.
