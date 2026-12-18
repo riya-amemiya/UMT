@@ -1196,13 +1196,19 @@ func TestIsPrimeNumber(t *testing.T) {
 		{"13 is prime", 13, true},
 		{"17 is prime", 17, true},
 		{"31 is prime", 31, true},
+		{"97 is prime", 97, true},
 		{"997 is prime", 997, true},
+		{"2147483647 is prime", 2147483647, true},
 		{"4 is not prime", 4, false},
 		{"6 is not prime", 6, false},
 		{"8 is not prime", 8, false},
 		{"9 is not prime", 9, false},
 		{"10 is not prime", 10, false},
 		{"15 is not prime", 15, false},
+		{"25 is not prime", 25, false},
+		{"35 is not prime", 35, false},
+		{"49 is not prime", 49, false},
+		{"91 is not prime", 91, false},
 		{"100 is not prime", 100, false},
 		{"0 is not prime", 0, false},
 		{"1 is not prime", 1, false},
@@ -1217,6 +1223,28 @@ func TestIsPrimeNumber(t *testing.T) {
 				t.Errorf("IsPrimeNumber(%d) = %v, want %v", tt.n, result, tt.expected)
 			}
 		})
+	}
+}
+
+func isPrimeByTrialDivision(n int) bool {
+	if n < 2 {
+		return false
+	}
+	for divisor := 2; divisor*divisor <= n; divisor++ {
+		if n%divisor == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func TestIsPrimeNumberMatchesTrialDivision(t *testing.T) {
+	for n := -200; n <= 20000; n++ {
+		got := umt_math.IsPrimeNumber(n)
+		want := isPrimeByTrialDivision(n)
+		if got != want {
+			t.Fatalf("IsPrimeNumber(%d) = %v, want %v", n, got, want)
+		}
 	}
 }
 
