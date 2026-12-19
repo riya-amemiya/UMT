@@ -794,6 +794,11 @@ func TestStringSimilarity(t *testing.T) {
 		if math.Abs(sim2-0.571) > 0.001 {
 			t.Errorf("StringSimilarity(kitten, sitting) = %f, want ~0.571", sim2)
 		}
+
+		sim3 := str.StringSimilarity("sitting", "kitten")
+		if sim2 != sim3 {
+			t.Errorf("StringSimilarity is not symmetric: kitten/sitting=%f sitting/kitten=%f", sim2, sim3)
+		}
 	})
 
 	// Completely different strings
@@ -830,6 +835,12 @@ func TestStringSimilarity(t *testing.T) {
 		sim1 := str.StringSimilarity("caf\u00e9", "cafe")
 		if sim1 != 0.75 {
 			t.Errorf("StringSimilarity(cafe, cafe) = %f, want 0.75", sim1)
+		}
+
+		simA := str.StringSimilarity("\u3053\u3093\u306b\u3061\u306f", "\u3053\u3093\u3070\u3093\u306f")
+		simB := str.StringSimilarity("\u3053\u3093\u3070\u3093\u306f", "\u3053\u3093\u306b\u3061\u306f")
+		if simA != simB {
+			t.Errorf("StringSimilarity unicode is not symmetric: %f != %f", simA, simB)
 		}
 	})
 

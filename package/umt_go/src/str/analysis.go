@@ -4,6 +4,7 @@ import (
 	"math/rand"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 // levenshteinDistance calculates the Levenshtein distance between two strings.
@@ -11,12 +12,12 @@ import (
 // or substitutions) required to change one string into the other.
 // Uses O(min(N, M)) space complexity.
 func levenshteinDistance(s1, s2 string) int {
-	r1 := []rune(s1)
-	r2 := []rune(s2)
-
-	if string(r1) == string(r2) {
+	if s1 == s2 {
 		return 0
 	}
+
+	r1 := []rune(s1)
+	r2 := []rune(s2)
 
 	len1 := len(r1)
 	len2 := len(r2)
@@ -28,9 +29,9 @@ func levenshteinDistance(s1, s2 string) int {
 		return len1
 	}
 
-	// Ensure r1 is the shorter string to minimize space complexity
 	if len1 > len2 {
-		return levenshteinDistance(s2, s1)
+		r1, r2 = r2, r1
+		len1, len2 = len2, len1
 	}
 
 	// Create a single row array
@@ -85,9 +86,9 @@ func StringSimilarity(a, b string) float64 {
 	}
 
 	distance := levenshteinDistance(a, b)
-	maxLength := len([]rune(a))
-	if len([]rune(b)) > maxLength {
-		maxLength = len([]rune(b))
+	maxLength := utf8.RuneCountInString(a)
+	if n := utf8.RuneCountInString(b); n > maxLength {
+		maxLength = n
 	}
 
 	return 1 - float64(distance)/float64(maxLength)
@@ -114,13 +115,14 @@ func FuzzySearchWithThreshold(query string, candidates []string, threshold float
 
 	var results []FuzzySearchResult
 	queryLower := strings.ToLower(query)
+	queryRuneLen := utf8.RuneCountInString(queryLower)
 
 	for _, item := range candidates {
 		itemLower := strings.ToLower(item)
 		distance := levenshteinDistance(queryLower, itemLower)
-		maxLength := len([]rune(queryLower))
-		if len([]rune(itemLower)) > maxLength {
-			maxLength = len([]rune(itemLower))
+		maxLength := queryRuneLen
+		if n := utf8.RuneCountInString(itemLower); n > maxLength {
+			maxLength = n
 		}
 
 		score := 1 - float64(distance)/float64(maxLength)
