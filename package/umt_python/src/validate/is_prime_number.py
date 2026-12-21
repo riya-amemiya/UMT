@@ -43,4 +43,10 @@ def is_prime_number(n: int | float) -> bool:
     if n % 2 == 0 or n % 3 == 0:
         return False
 
-    return all(n % i != 0 and n % (i + 2) != 0 for i in range(5, math.isqrt(n) + 1, 6))
+    limit = math.isqrt(n)
+    index = 5
+    while index <= limit:
+        if n % index == 0 or n % (index + 2) == 0:
+            return False
+        index += 6
+    return True
