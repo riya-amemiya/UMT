@@ -321,6 +321,32 @@ func TestBase32RoundTrip(t *testing.T) {
 	}
 }
 
+func TestEncodeBase32LengthIsPadded(t *testing.T) {
+	for n := 0; n <= 64; n++ {
+		input := make([]byte, n)
+		for i := range input {
+			input[i] = byte(i * 17)
+		}
+		encoded := cryptoutil.EncodeBase32(input)
+		if n == 0 {
+			if encoded != "" {
+				t.Fatalf("EncodeBase32(empty) = %q, want empty", encoded)
+			}
+			continue
+		}
+		if len(encoded)%8 != 0 {
+			t.Fatalf("EncodeBase32(len=%d) length %d is not a multiple of 8: %q", n, len(encoded), encoded)
+		}
+		decoded, err := cryptoutil.DecodeBase32(encoded)
+		if err != nil {
+			t.Fatalf("DecodeBase32 failed for len=%d: %v", n, err)
+		}
+		if !bytes.Equal(decoded, input) {
+			t.Fatalf("round trip failed for len=%d", n)
+		}
+	}
+}
+
 // =============================================================================
 // EncodeBase58
 // =============================================================================

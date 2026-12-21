@@ -19,7 +19,13 @@ var base32DecodeTable = func() (table [256]byte) {
 
 // EncodeBase32 encodes a byte slice to a Base32 string (RFC 4648).
 func EncodeBase32(data []byte) string {
+	if len(data) == 0 {
+		return ""
+	}
+	charCount := (len(data)*8 + 4) / 5
+	paddingLength := (8 - charCount%8) % 8
 	var result strings.Builder
+	result.Grow(charCount + paddingLength)
 	buffer := 0
 	bufferLength := 0
 
@@ -37,8 +43,6 @@ func EncodeBase32(data []byte) string {
 		result.WriteByte(base32Alphabet[(buffer<<(5-bufferLength))&0x1f])
 	}
 
-	// Add padding
-	paddingLength := (8 - (result.Len() % 8)) % 8
 	for i := 0; i < paddingLength; i++ {
 		result.WriteByte('=')
 	}
