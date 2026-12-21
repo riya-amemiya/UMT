@@ -23,6 +23,7 @@
     "eslint-plugin-baseline-js": "0.7.7",
     "eslint-plugin-import": "2.32.0",
     "eslint-plugin-unicorn": "81.0.1",
+    "fast-check": "5.0.1",
     "fast-sort": "3.4.1",
     "gh-pages": "6.3.0",
     "hono": "5.0.2",
