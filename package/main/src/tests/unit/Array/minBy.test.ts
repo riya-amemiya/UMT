@@ -31,4 +31,9 @@ describe("minBy", () => {
     expect(minBy([2, Number.NaN, 1], (n) => n)).toBe(1);
     expect(minBy([Number.NaN, 1], (n) => n)).toBeNaN();
   });
+
+  test("does not call the selector for an empty array", () => {
+    const array: { n: number }[] = [];
+    expect(minBy(array, (item) => item.n)).toBeUndefined();
+  });
 });

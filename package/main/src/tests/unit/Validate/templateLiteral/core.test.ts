@@ -143,4 +143,11 @@ describe("templateLiteral validation", () => {
     const validator = templateLiteral([() => undefined]);
     expect(validator("x" as never).validate).toBe(true);
   });
+
+  it("rejects text before the first part", () => {
+    const validator = templateLiteral(["id-", number()]);
+    expect(validator("id-1").validate).toBe(true);
+    // @ts-expect-error text before the first literal
+    expect(validator("xid-1").validate).toBe(false);
+  });
 });

@@ -63,4 +63,34 @@ describe("solveEquation function", () => {
     expect(coefficients[0]).toBe(rows[0]);
     expect(constants).toEqual([33, 11]);
   });
+
+  it("should swap rows when a pivot is zero", () => {
+    // System:
+    // y = 3
+    // x = 5
+    expect(
+      solveEquation(
+        [
+          [0, 1],
+          [1, 0],
+        ],
+        [3, 5],
+      ),
+    ).toEqual([5, 3]);
+  });
+
+  it("should not take a row with a smaller element as the pivot", () => {
+    // System:
+    // x + y = 3
+    // y = 1
+    expect(
+      solveEquation(
+        [
+          [1, 1],
+          [0, 1],
+        ],
+        [3, 1],
+      ),
+    ).toEqual([2, 1]);
+  });
 });

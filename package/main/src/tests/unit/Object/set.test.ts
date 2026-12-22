@@ -47,4 +47,10 @@ describe("set", () => {
     set(target, "a.c", 2);
     expect(target).toEqual({ a: { b: 1, c: 2 } });
   });
+
+  it("replaces a null intermediate value", () => {
+    const target: Record<string, unknown> = { a: null };
+    set(target, "a.b", 1);
+    expect(target).toEqual({ a: { b: 1 } });
+  });
 });

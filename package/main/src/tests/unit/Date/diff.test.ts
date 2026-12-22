@@ -83,4 +83,18 @@ describe("diff", () => {
     expect(diff(left, right, "s")).toBe(1);
     expect(diff(right, left, "s")).toBe(-1);
   });
+
+  it("counts a full month when the time of day is the same", () => {
+    const earlier = new Date(2025, 0, 15, 10, 20, 30, 400);
+    const later = new Date(2025, 1, 15, 10, 20, 30, 400);
+    expect(diff(later, earlier, "M")).toBe(1);
+    expect(diff(earlier, later, "M")).toBe(-1);
+  });
+
+  it("ignores the time of day when the day of the month differs", () => {
+    const earlier = new Date(2025, 0, 15, 11);
+    const later = new Date(2025, 2, 16, 10);
+    expect(diff(later, earlier, "M")).toBe(2);
+    expect(diff(earlier, later, "M")).toBe(-2);
+  });
 });

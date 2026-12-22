@@ -76,4 +76,10 @@ describe("union validation", () => {
     expect(validate(42).validate).toBe(true);
     expect(validate(true).validate).toBe(true);
   });
+
+  it("should reject every value without a message when there are no validators", () => {
+    const result = union()("value" as never);
+    expect(result.validate).toBe(false);
+    expect(result.message).toBe("");
+  });
 });

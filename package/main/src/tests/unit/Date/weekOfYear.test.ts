@@ -28,4 +28,9 @@ describe("weekOfYear", () => {
       1;
     expect(weekOfYear(date)).toBe(expected);
   });
+
+  it("ignores the time of day", () => {
+    // 2025-01-04 is Saturday, the last day of week 1
+    expect(weekOfYear(new Date(2025, 0, 4, 23, 59))).toBe(1);
+  });
 });

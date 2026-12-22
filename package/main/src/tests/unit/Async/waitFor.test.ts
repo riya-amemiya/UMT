@@ -90,4 +90,19 @@ describe("waitFor", () => {
       waitFor(() => null, { signal: controller.signal }),
     ).rejects.toThrow("Aborted");
   });
+
+  it("stops polling as soon as the timeout has elapsed", async () => {
+    vi.useFakeTimers();
+    try {
+      const condition = vi.fn(() => false);
+      const result = expect(
+        waitFor(condition, { interval: 10, timeout: 20 }),
+      ).rejects.toThrow("waitFor timed out after 20ms");
+      await vi.advanceTimersByTimeAsync(100);
+      await result;
+      expect(condition).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

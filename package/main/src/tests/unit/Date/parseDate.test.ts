@@ -138,6 +138,10 @@ describe("parseDate", () => {
     expect(isInvalid(parseDate("10:00 +0960", "HH:mm ZZ"))).toBe(true);
   });
 
+  it("accepts the smallest hour of a 12-hour clock", () => {
+    expect(parseDate("01 AM", "hh A").getHours()).toBe(1);
+  });
+
   it("accepts the largest value of every field", () => {
     expect(
       parseDate(
