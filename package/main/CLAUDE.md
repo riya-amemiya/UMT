@@ -14,6 +14,7 @@ UMT (Utility Module Toolkit) is a TypeScript utility library organized into func
 - Lint: `bun run lint` (ESLint + Biome + TypeScript type checking)
 - Test all: `bun run test` (Vitest with coverage)
 - Test single file: `make test VITEST_ARGS=src/tests/unit/path/to/test.test.ts` (`bun run test <path>` is ignored by Make)
+- Mutation test: `bun run test:mutation` (StrykerJS, `stryker.config.json`, report in `reports/mutation/`; not run in CI). A subset is `make test-mutation STRYKER_ARGS="--mutate 'src/Math/*.ts'"`
 - Format: `bun run format` (Biome formatter)
 - JS Run: `bun run <fileName.js>` (Run JavaScript files directly with Bun)
 

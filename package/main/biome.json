@@ -40,7 +40,8 @@
       "**",
       "!**/.dependency-cruiser.js",
       "!**/eslint.config.mjs",
-      "!**/vitest.config.ts"
+      "!**/vitest.config.ts",
+      "!**/vitest.stryker.config.ts"
     ],
     "rules": {
       "a11y": {
