@@ -44,6 +44,7 @@ export const hslaToRgba = (
       clamp(subtract(distance, 90), -30, 30),
     );
     const scaled =
+      // Stryker disable next-line EqualityOperator: at 50 both formulas give the same value
       lightness <= 50
         ? multiplication(17, lightness, addition(3000, offset))
         : subtract(

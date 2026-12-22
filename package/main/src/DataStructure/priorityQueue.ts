@@ -165,7 +165,7 @@ export class PriorityQueue<T> {
       removed.dequeue();
       added.dequeue();
     }
-    return added.peek() as number;
+    return added.peek()!;
   }
 
   /**

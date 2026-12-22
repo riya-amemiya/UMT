@@ -3,6 +3,10 @@ import { multiplication } from "@/Math/multiplication";
 import { roundOf } from "@/Math/roundOf";
 import { subtract } from "@/Math/subtract";
 
+// Multiplying before the only division rounds exact halves correctly.
+const toPercentage = (numerator: number, denominator: number): number =>
+  roundOf(division(multiplication(numerator, 10_000), denominator)) / 100;
+
 /**
 Convert RGBA color to CMYK color model
 @param rgba Object containing r, g, b values (0-255) and optional a (0-1)
@@ -20,10 +24,6 @@ export const rgbaToCmyk = ({
   b: number;
   a?: number;
 }): { c: number; m: number; y: number; k: number; a: number } => {
-  // Multiplying before the only division rounds exact halves correctly.
-  const toPercentage = (numerator: number, denominator: number): number =>
-    roundOf(division(multiplication(numerator, 10_000), denominator)) / 100;
-
   const brightest = Math.max(r, g, b);
   // Black has no brightest channel to compare with and uses no ink.
   const toInk = (channel: number): number =>

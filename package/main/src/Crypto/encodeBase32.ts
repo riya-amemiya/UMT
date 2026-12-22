@@ -3,7 +3,7 @@ import { BASE32_ALPHABET } from "./constants";
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
 const BASE32_ALPHABET_CODES = TEXT_ENCODER.encode(BASE32_ALPHABET);
-const BASE32_PADDING_CHAR_CODE = "=".charCodeAt(0);
+const BASE32_PADDING_CHAR_CODE = "=".codePointAt(0)!;
 
 /**
 Encodes a string or Uint8Array to Base32 format
