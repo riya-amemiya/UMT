@@ -19,6 +19,8 @@ describe("getRangeLength", () => {
     expect(getRangeLength(0.01, 16.01, 1)).toBe(16);
     expect(getRangeLength(0, 1.1 * 3, 1.1)).toBe(3);
     expect(getRangeLength(1, 0, -0.1)).toBe(10);
+    expect(getRangeLength(0, 21, 0.7)).toBe(30);
+    expect(getRangeLength(1.05, 8.05, 1)).toBe(7);
   });
 
   it("should count steps of any fraction like exact arithmetic", () => {
@@ -31,5 +33,9 @@ describe("getRangeLength", () => {
         }
       }
     }
+  });
+
+  it("should count a step just before a decimal end", () => {
+    expect(getRangeLength(7, 10.3, 0.1)).toBe(33);
   });
 });

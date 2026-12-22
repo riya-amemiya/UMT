@@ -19,6 +19,7 @@ export const getArraysCommon = <O, T extends unknown[] = unknown[]>(
 
   // Convert other arrays to Sets for O(1) lookup if they are large enough
   const otherCollections = arrays.map((array_) =>
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: a Set only makes the lookup faster
     array_.length > THRESHOLD ? new Set(array_) : array_,
   );
 

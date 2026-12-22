@@ -1,4 +1,14 @@
 import { quickSort } from "@/Array/quickSort";
+
+const countComparisons = (keys: number[]) => {
+  let count = 0;
+  quickSort(keys, (a, b) => {
+    count++;
+    return a - b;
+  });
+  return count;
+};
+
 describe("quickSort", () => {
   it("should return an empty array when sorting an empty array", () => {
     expect(quickSort([])).toEqual([]);
@@ -123,6 +133,83 @@ describe("quickSort", () => {
     it("should handle arrays with all same value except one", () => {
       expect(quickSort([1, 1, 1, 0, 1])).toEqual([0, 1, 1, 1, 1]);
       expect(quickSort([1, 1, 1, 2, 1])).toEqual([1, 1, 1, 1, 2]);
+    });
+  });
+
+  describe("amount of work", () => {
+    // Shuffled values on which quickSort always finds a bad pivot, built with
+    // the method of McIlroy's "A Killer Adversary for Quicksort"
+    const createKiller = (length: number, sign: number) => {
+      const values = new Array<number>(length).fill(length);
+      let solid = 0;
+      let candidate = 0;
+      quickSort([...values.keys()], (a, b) => {
+        if (values[a] === length && values[b] === length) {
+          values[a === candidate ? a : b] = solid++;
+        }
+        candidate = values[a] === length ? a : b;
+        return sign * (values[a] - values[b]);
+      });
+      return values.map((value) => sign * value);
+    };
+
+    it.each([
+      { name: "ascending", key: (i: number) => i, limit: 8300 },
+      { name: "descending", key: (i: number) => -i, limit: 8300 },
+      { name: "equal", key: () => 1, limit: 8350 },
+      { name: "two", key: (i: number) => i % 2, limit: 8550 },
+      {
+        name: "rising and falling",
+        key: (i: number) => Math.min(i, 999 - i),
+        limit: 22_900,
+      },
+      {
+        name: "falling and rising",
+        key: (i: number) => Math.max(i, 999 - i),
+        limit: 22_900,
+      },
+      {
+        name: "stepwise rising",
+        key: (i: number) => Math.floor(i / 100),
+        limit: 9200,
+      },
+      { name: "hundred", key: (i: number) => (i * 7919) % 100, limit: 10_650 },
+    ])(
+      "should need at most $limit comparisons for 1000 $name values",
+      ({ key, limit }) => {
+        const keys = Array.from({ length: 1000 }, (_, index) => key(index));
+        expect(countComparisons(keys)).toBeLessThanOrEqual(limit);
+      },
+    );
+
+    it("should partition down to one element when the threshold is 0", () => {
+      expect(quickSort([1], undefined, 0, 0, 0)).toEqual([1]);
+      expect(quickSort([3, 1, 2], undefined, 0, 2, 0)).toEqual([1, 2, 3]);
+    });
+
+    it("should only insert the elements of a short array", () => {
+      expect(countComparisons([1, 1])).toBe(1);
+    });
+
+    it.each([1, -1])("should not recurse deeply for bad pivots", (sign) => {
+      const keys = createKiller(300, sign);
+      const { stackTraceLimit } = Error;
+      Error.stackTraceLimit = 1000;
+      let comparisons = 0;
+      const depths: number[] = [];
+      try {
+        quickSort(keys, (a, b) => {
+          if (comparisons % 50 === 0) {
+            depths.push(new Error("depth").stack?.split("\n").length ?? 0);
+          }
+          comparisons++;
+          return a - b;
+        });
+      } finally {
+        Error.stackTraceLimit = stackTraceLimit;
+      }
+      expect(comparisons).toBeGreaterThan(10_000);
+      expect(Math.max(...depths) - Math.min(...depths)).toBeLessThan(20);
     });
   });
 });

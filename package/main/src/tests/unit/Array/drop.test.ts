@@ -87,4 +87,9 @@ describe("drop function", () => {
     // @ts-expect-error
     expect(drop([1, 2, 3], 1, "invalid")).toEqual([2, 3]);
   });
+
+  it("should return a new array when n is 0", () => {
+    const array = [1, 2, 3];
+    expect(drop(array, 0)).not.toBe(array);
+  });
 });

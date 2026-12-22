@@ -56,4 +56,16 @@ describe("mergeSort", () => {
     const numericCompare = (a: string, b: string) => Number(a) - Number(b);
     expect(mergeSort(array, numericCompare)).toEqual(["1", "2", "10"]);
   });
+
+  it("should keep the order of equal elements", () => {
+    const items = [
+      { key: 1, id: 0 },
+      { key: 0, id: 1 },
+      { key: 1, id: 2 },
+      { key: 0, id: 3 },
+    ];
+    expect(
+      mergeSort(items, (a, b) => a.key - b.key).map((item) => item.id),
+    ).toEqual([1, 3, 0, 2]);
+  });
 });

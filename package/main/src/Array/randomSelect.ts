@@ -17,21 +17,17 @@ export const randomSelect = <T>(
     return [];
   }
 
+  // Stryker disable next-line EqualityOperator: exactly 80 percent can be selected either way
   if (!allowDuplicates && count > array.length * 0.8) {
     const shuffled = shuffle(array);
-    if (count < shuffled.length) {
-      shuffled.length = count;
-    }
+    shuffled.length = Math.min(count, shuffled.length);
     return shuffled;
   }
 
   const result: T[] = [];
   const usedIndices = new Set<number>();
 
-  while (
-    result.length < count &&
-    (allowDuplicates || result.length < array.length)
-  ) {
+  while (result.length < count) {
     const randomIndex = Math.floor(Math.random() * array.length);
     if (!allowDuplicates && usedIndices.has(randomIndex)) {
       continue;

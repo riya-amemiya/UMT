@@ -8,9 +8,6 @@ export const shuffle = <T>(array: T[]): T[] => {
   const shuffledArray = array.slice();
   for (let index = shuffledArray.length - 1; index > 0; index--) {
     const index_ = Math.floor(Math.random() * (index + 1));
-    if (index === index_) {
-      continue;
-    }
     const value = shuffledArray[index];
     shuffledArray[index] = shuffledArray[index_];
     shuffledArray[index_] = value;

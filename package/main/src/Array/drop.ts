@@ -2,7 +2,7 @@
 Returns a new array with n elements removed from the specified direction
 @param {T[]} array The target array
 @param {number} n The number of elements to remove
-@param {"left" | "right" | "between"} direction The direction to remove elements from
+@param {"left" | "right" | "between"} direction The direction to remove elements from (default: "left")
 @returns A new array with n elements removed
 
 @example drop([1, 2, 3, 4, 5], 2); // [3, 4, 5]
@@ -13,7 +13,7 @@ Returns a new array with n elements removed from the specified direction
 export const drop = <T>(
   array: T[],
   n = 1,
-  direction: "left" | "right" | "between" = "left",
+  direction?: "left" | "right" | "between",
 ): T[] => {
   if (n < 0) {
     return array;
@@ -21,14 +21,12 @@ export const drop = <T>(
 
   // A larger count would turn the slice ends below into negative indexes,
   // which count from the end of the array.
+  // Stryker disable next-line EqualityOperator: the slices below are empty for n = array.length, too
   if (n >= array.length) {
     return [];
   }
 
   switch (direction) {
-    case "left": {
-      return array.slice(n);
-    }
     case "right": {
       return array.slice(0, array.length - n);
     }

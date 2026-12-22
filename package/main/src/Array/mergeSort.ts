@@ -13,6 +13,7 @@ export const mergeSort = <T>(
   array: T[],
   compareFunction: CompareFunction<T> = compareFunctionDefault,
 ): T[] => {
+  // Stryker disable next-line ConditionalExpression,EqualityOperator,BlockStatement: a copy of a short array is not promised
   if (array.length <= 1) {
     return array;
   }
@@ -45,7 +46,7 @@ function mergeSortRecursive<T>(
     return;
   }
 
-  const mid = (start + end) >>> 1;
+  const mid = start + ((end - start) >> 1);
 
   mergeSortRecursive(array, aux, start, mid, compareFunction);
   mergeSortRecursive(array, aux, mid, end, compareFunction);
@@ -70,6 +71,7 @@ function merge<T>(
   end: number,
   compareFunction: (a: T, b: T) => number,
 ): void {
+  // Stryker disable next-line EqualityOperator: one more copied element is never read
   for (let index = start; index < end; index++) {
     aux[index] = array[index];
   }
@@ -77,13 +79,12 @@ function merge<T>(
   let leftIndex = start;
   let rightIndex = mid;
 
-  for (let k = start; k < end; k++) {
-    if (leftIndex >= mid) {
-      array[k] = aux[rightIndex++];
-    } else if (rightIndex >= end) {
-      array[k] = aux[leftIndex++];
-      // eslint-disable-next-line unicorn/no-duplicate-if-branches -- "right exhausted" vs "left wins comparison" are semantically distinct
-    } else if (compareFunction(aux[leftIndex], aux[rightIndex]) <= 0) {
+  // Once the left part is used up, the rest of the right part is in place
+  for (let k = start; leftIndex < mid; k++) {
+    if (
+      rightIndex >= end ||
+      compareFunction(aux[leftIndex], aux[rightIndex]) <= 0
+    ) {
       array[k] = aux[leftIndex++];
     } else {
       array[k] = aux[rightIndex++];

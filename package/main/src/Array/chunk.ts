@@ -10,6 +10,7 @@ export const chunk = <T extends unknown[], N extends number>(
   n: N,
 ): ChunkArrayType<T, N> => {
   const length = array.length;
+  // Stryker disable next-line ArrayDeclaration: the length only reserves memory, and an error for n = 0 is not promised
   const result = new Array(Math.ceil(length / n));
 
   for (let index = 0, k = 0; index < length; index += n, k++) {
