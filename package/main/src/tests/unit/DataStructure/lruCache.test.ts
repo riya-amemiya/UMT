@@ -216,4 +216,14 @@ describe("LRUCache", () => {
       expect(cache.size).toBe(0);
     });
   });
+
+  it("should mark a key with an undefined value as recently used", () => {
+    const cache = new LRUCache<string, number | undefined>(2);
+    cache.set("a", undefined);
+    cache.set("b", 1);
+    expect(cache.get("a")).toBeUndefined();
+    cache.set("c", 2);
+    expect(cache.has("a")).toBe(true);
+    expect(cache.has("b")).toBe(false);
+  });
 });

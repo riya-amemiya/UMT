@@ -15,15 +15,12 @@ export const getIpClass = (ip: string): string => {
   }
 
   const firstOctet = Number.parseInt(parts[0], 10);
-  if (Number.isNaN(firstOctet) || firstOctet < 0 || firstOctet > 255) {
+  if (Number.isNaN(firstOctet) || firstOctet <= 0 || firstOctet > 255) {
     return "";
   }
 
   // Check each class range
   switch (true) {
-    case firstOctet === 0: {
-      return "";
-    } // Reserved
     case firstOctet < 128: {
       return "A";
     } // 1-127

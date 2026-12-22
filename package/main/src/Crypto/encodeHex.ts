@@ -1,16 +1,6 @@
-import { unwrap } from "@/Tool/unwrap";
-
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
-const HEX_ALPHABET = "0123456789abcdef";
-const HEX_DIGITS = new Uint8Array(16);
-
-for (let index = 0; index < HEX_ALPHABET.length; index++) {
-  HEX_DIGITS[index] = unwrap(
-    HEX_ALPHABET.codePointAt(index),
-    "panic: invalid hex alphabet",
-  );
-}
+const HEX_DIGITS = TEXT_ENCODER.encode("0123456789abcdef");
 
 /**
 Encodes a string or Uint8Array to lowercase hexadecimal
@@ -21,6 +11,7 @@ Encodes a string or Uint8Array to lowercase hexadecimal
 export const encodeHex = (input: string | Uint8Array): string => {
   const bytes = typeof input === "string" ? TEXT_ENCODER.encode(input) : input;
 
+  // Stryker disable next-line ConditionalExpression,BlockStatement: only a fast path
   if (bytes.length === 0) {
     return "";
   }

@@ -21,47 +21,38 @@ export const rgbaToHsla = ({
   b: number;
   a?: number;
 }): { h: number; s: number; l: number; a: number } => {
-  const rPrime = division(r, 255);
-  const gPrime = division(g, 255);
-  const bPrime = division(b, 255);
-
-  const max = Math.max(rPrime, gPrime, bPrime);
-  const min = Math.min(rPrime, gPrime, bPrime);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const sum = addition(max, min);
   const diff = subtract(max, min);
 
-  let h = 0;
-  const l = division(addition(max, min), 2);
-  const s =
-    diff === 0
-      ? 0
-      : division(diff, subtract(1, Math.abs(subtract(addition(max, min), 1))));
+  // Multiplying before the only division rounds exact halves correctly.
+  const toHundredths = (numerator: number, denominator: number): number =>
+    roundOf(division(multiplication(numerator, 100), denominator)) / 100;
 
+  let h = 0;
+  let s = 0;
   if (diff !== 0) {
-    // biome-ignore lint/style/useDefaultSwitchClause: ignore
-    switch (max) {
-      case rPrime: {
-        h = addition(
-          division(subtract(gPrime, bPrime), diff),
-          gPrime < bPrime ? 6 : 0,
-        );
-        break;
-      }
-      case gPrime: {
-        h = addition(division(subtract(bPrime, rPrime), diff), 2);
-        break;
-      }
-      case bPrime: {
-        h = addition(division(subtract(rPrime, gPrime), diff), 4);
-        break;
-      }
+    // Position on the hue circle in sixths, multiplied by diff
+    let sector: number;
+    if (max === r) {
+      sector = addition(subtract(g, b), g < b ? multiplication(6, diff) : 0);
+    } else if (max === g) {
+      sector = addition(subtract(b, r), multiplication(2, diff));
+    } else {
+      sector = addition(subtract(r, g), multiplication(4, diff));
     }
-    h = multiplication(h, 60);
+    h = toHundredths(multiplication(sector, 60), diff);
+    s = toHundredths(
+      multiplication(diff, 100),
+      subtract(255, Math.abs(subtract(sum, 255))),
+    );
   }
 
   return {
-    h: roundOf(h, 2),
-    s: roundOf(s * 100, 2),
-    l: roundOf(l * 100, 2),
+    h,
+    s,
+    l: toHundredths(multiplication(sum, 100), 510),
     a,
   };
 };

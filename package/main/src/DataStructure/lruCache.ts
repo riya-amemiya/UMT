@@ -57,10 +57,7 @@ export class LRUCache<K, V> {
   Evicts the least recently used entry (first inserted).
   */
   private evict(): void {
-    const iterator = this.map.keys().next();
-    if (!iterator.done) {
-      this.map.delete(iterator.value);
-    }
+    this.map.delete(this.map.keys().next().value as K);
   }
 
   /**
@@ -93,6 +90,7 @@ export class LRUCache<K, V> {
   */
   get(key: K): V | undefined {
     const value = this.map.get(key);
+    // Stryker disable next-line ConditionalExpression: the first check only saves a lookup
     if (value === undefined && !this.map.has(key)) {
       return undefined;
     }
