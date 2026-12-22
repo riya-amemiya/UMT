@@ -77,7 +77,9 @@ describe("drop properties", () => {
         integer({ max: -1 }),
         direction,
         (values, count, side) => {
-          expect(drop(values, count, side)).toEqual(values);
+          const kept = drop(values, count, side);
+          expect(kept).toEqual(values);
+          expect(kept).not.toBe(values);
         },
       ),
     );

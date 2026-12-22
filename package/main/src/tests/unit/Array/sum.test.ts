@@ -56,4 +56,35 @@ describe("sum function", () => {
     expect(sum([1e308, 0.25])).toBe(1e308);
     expect(sum([1e300, 1e-300])).toBe(1e300);
   });
+
+  it("should return the only element unchanged", () => {
+    for (const value of [
+      4.400_859_323_637_008,
+      0.123_456_789_012_345_68,
+      1e-300,
+      1.002_137_319_917_042e-244,
+      Number.MIN_VALUE,
+    ]) {
+      expect(sum([value])).toBe(value);
+      expect(sum([-value])).toBe(-value);
+    }
+  });
+
+  it("should round the exact sum once", () => {
+    expect(sum([1e15, 0.5])).toBe(1_000_000_000_000_000.5);
+    expect(sum([2 ** 52, 0.3, 0.3])).toBe(2 ** 52 + 1);
+    expect(sum([2 ** 53, 1, 1])).toBe(2 ** 53 + 2);
+    expect(sum([2 ** 53, 1, -(2 ** 53)])).toBe(1);
+    expect(sum([1e308, 1e308, -1e308])).toBe(1e308);
+    expect(sum([1e-20, 3e-22, 0.5, -0.5])).toBe(1.03e-20);
+  });
+
+  it("should follow the native rules for non-finite numbers", () => {
+    const infinity = Number.POSITIVE_INFINITY;
+    expect(sum([0.5, infinity])).toBe(infinity);
+    expect(sum([infinity, 0.5, 1e21])).toBe(infinity);
+    expect(sum([-infinity, 1])).toBe(-infinity);
+    expect(sum([infinity, -infinity])).toBeNaN();
+    expect(sum([Number.NaN, 0.5])).toBeNaN();
+  });
 });

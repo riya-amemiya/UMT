@@ -51,10 +51,12 @@ describe("getArraysCommon properties", () => {
     );
   });
 
-  it("returns the elements of a single array unchanged", async () => {
+  it("returns a copy of a single array", async () => {
     await assert(
       property(values, (items) => {
-        expect(getArraysCommon(items)).toEqual(items);
+        const common = getArraysCommon<unknown[]>(items);
+        expect(common).toEqual(items);
+        expect(common).not.toBe(items);
       }),
     );
   });

@@ -38,6 +38,8 @@ describe("drop function", () => {
     // umt
     expect(drop([1, 2, 3], 4)).toEqual([]);
     expect(drop([1, 2, 3], 3)).toEqual([]);
+    expect(drop([1, 2, 3], 4, "right")).toEqual([]);
+    expect(drop([1, 2, 3], 4, "between")).toEqual([]);
 
     // lodash
     expect(_.drop([1, 2, 3], 4)).toEqual([]);
@@ -57,7 +59,7 @@ describe("drop function", () => {
     expect(_.dropRight([1, 2, 3], 0)).toEqual([1, 2, 3]);
   });
 
-  it("should return the original array when n is negative", () => {
+  it("should return all elements when n is negative", () => {
     // umt
     expect(drop([1, 2, 3], -1)).toEqual([1, 2, 3]);
     expect(drop([1, 2, 3], -2, "left")).toEqual([1, 2, 3]);
@@ -86,5 +88,14 @@ describe("drop function", () => {
   it("should treat as 'left' when an invalid direction is passed", () => {
     // @ts-expect-error
     expect(drop([1, 2, 3], 1, "invalid")).toEqual([2, 3]);
+  });
+
+  it("should return a new array when nothing is removed", () => {
+    const array = [1, 2, 3];
+    for (const n of [0, -1]) {
+      expect(drop(array, n)).not.toBe(array);
+      expect(drop(array, n, "right")).not.toBe(array);
+      expect(drop(array, n, "between")).not.toBe(array);
+    }
   });
 });
