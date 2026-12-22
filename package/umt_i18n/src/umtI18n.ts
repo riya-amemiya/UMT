@@ -182,9 +182,9 @@ export class UMT_i18n<
 
   public translate(
     key: PickDeepKey<DeepRequired<ShallowObjectValue<T>>>,
-    options?: TranslateOptions,
+    options: TranslateOptions = {},
   ): string {
-    const { params, count, defaultValue } = options || {};
+    const { params, count, defaultValue } = options;
 
     let translation = this.getTranslation(key, count);
 

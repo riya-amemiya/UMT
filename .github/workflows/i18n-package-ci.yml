@@ -1,0 +1,131 @@
+name: i18n Package CI
+on:
+  pull_request:
+    branches:
+      - main
+      - feature/*
+    paths:
+      - 'package/umt_i18n/**'
+      - '.github/workflows/i18n-package-ci.yml'
+  push:
+    branches:
+      - main
+      - feature/*
+    paths:
+      - 'package/umt_i18n/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  setup:
+    name: Setup Dependencies
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+    defaults:
+      run:
+        working-directory: ./package/umt_i18n
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - name: Restore Dependencies Cache
+        id: cache-restore-dev-depends
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: '**/node_modules'
+          key: dev-depends-${{ matrix.os }}-bun-${{ hashFiles('package/umt_i18n/bun.lock') }}
+      - name: Install Dependencies
+        if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
+        run: bun i
+      - name: Save Dependencies Cache
+        if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
+        id: cache-save-dev-depends
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: '**/node_modules'
+          key: dev-depends-${{ matrix.os }}-bun-${{ hashFiles('package/umt_i18n/bun.lock') }}
+  lint:
+    name: Run Lint
+    needs: setup
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+    defaults:
+      run:
+        working-directory: ./package/umt_i18n
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - name: Restore Dependencies Cache
+        id: cache-restore-dev-depends
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: '**/node_modules'
+          key: dev-depends-${{ matrix.os }}-bun-${{ hashFiles('package/umt_i18n/bun.lock') }}
+      - name: Install Dependencies
+        if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
+        run: bun i
+      - name: Run Lint
+        run: bun run lint:ci
+  build:
+    name: Build Package
+    needs: setup
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+    defaults:
+      run:
+        working-directory: ./package/umt_i18n
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - name: Restore Dependencies Cache
+        id: cache-restore-dev-depends
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: '**/node_modules'
+          key: dev-depends-${{ matrix.os }}-bun-${{ hashFiles('package/umt_i18n/bun.lock') }}
+      - name: Install Dependencies
+        if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
+        run: bun i
+      - name: Build Package
+        run: bun run build
+  test:
+    name: Run Tests
+    needs: setup
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest]
+    defaults:
+      run:
+        working-directory: ./package/umt_i18n
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - name: Restore Dependencies Cache
+        id: cache-restore-dev-depends
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: '**/node_modules'
+          key: dev-depends-${{ matrix.os }}-bun-${{ hashFiles('package/umt_i18n/bun.lock') }}
+      - name: Install Dependencies
+        if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
+        run: bun i
+      - name: Run Tests
+        run: bun run test
