@@ -20,4 +20,10 @@ describe("deburr", () => {
   it("should handle empty string", () => {
     expect(deburr("")).toBe("");
   });
+
+  it("should keep signs that are not combining marks", () => {
+    expect(deburr("^`¨·")).toBe("^`¨·");
+    expect(deburr("コーヒー")).toBe("コーヒー");
+    expect(deburr("हि")).toBe("हि");
+  });
 });

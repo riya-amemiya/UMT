@@ -16,10 +16,11 @@ export const flattenObject = <T extends Record<string, unknown>>(
 ): Record<string, unknown> => {
   const result: Record<string, unknown> = {};
 
-  const walk = (current: Record<string, unknown>, prefix: string): void => {
+  const walk = (current: Record<string, unknown>, prefix?: string): void => {
     for (const key of Object.keys(current)) {
       const value = current[key];
-      const nextKey = prefix ? `${prefix}${separator}${key}` : key;
+      const nextKey =
+        prefix === undefined ? key : `${prefix}${separator}${key}`;
       if (isPlainObject(value) && Object.keys(value).length > 0) {
         walk(value, nextKey);
       } else {
@@ -28,6 +29,6 @@ export const flattenObject = <T extends Record<string, unknown>>(
     }
   };
 
-  walk(object, "");
+  walk(object);
   return result;
 };

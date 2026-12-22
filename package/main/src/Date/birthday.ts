@@ -1,7 +1,6 @@
 import type { HoursTypeInt } from "$/clock/hoursTypeInt";
 import type { DayTypeInt } from "$/date/dayTypeInt";
 import type { MonTypeInt } from "$/date/monTypeInt";
-import { newDateInt } from "@/Date/new";
 import { now } from "@/Date/now";
 /**
 Calculate age based on birthdate
@@ -18,21 +17,21 @@ export const birthday = <T extends MonTypeInt>(
   day: DayTypeInt<T>,
   timeDifference: HoursTypeInt = 9,
 ) => {
-  const birthdayDate = new Date(newDateInt(year, mon, day));
+  const birthdayDate = new Date(Date.UTC(year, mon - 1, day));
   const nowTime = now(timeDifference);
-  const currentYear = nowTime.getFullYear();
-  const birthYear = birthdayDate.getFullYear();
+  const currentYear = nowTime.getUTCFullYear();
+  const birthYear = birthdayDate.getUTCFullYear();
 
   // Calculate base age
   let age = currentYear - birthYear;
 
   // Check if birthday hasn't occurred this year yet
-  const thisYearBirthday = new Date(
+  const thisYearBirthday = Date.UTC(
     currentYear,
-    birthdayDate.getMonth(),
-    birthdayDate.getDate(),
+    birthdayDate.getUTCMonth(),
+    birthdayDate.getUTCDate(),
   );
-  if (nowTime < thisYearBirthday) {
+  if (nowTime.getTime() < thisYearBirthday) {
     age -= 1;
   }
 

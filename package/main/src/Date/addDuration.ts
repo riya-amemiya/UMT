@@ -1,3 +1,4 @@
+import { daysInMonth } from "./daysInMonth";
 import type { DurationUnit } from "./durationUnit";
 import { msByUnit } from "./msByUnit";
 
@@ -30,12 +31,7 @@ export const addDuration = (
     const day = result.getDate();
     result.setDate(1);
     result.setMonth(targetMonth);
-    const lastDayOfTargetMonth = new Date(
-      result.getFullYear(),
-      result.getMonth() + 1,
-      0,
-    ).getDate();
-    result.setDate(Math.min(day, lastDayOfTargetMonth));
+    result.setDate(Math.min(day, daysInMonth(result)));
     return result;
   }
 
@@ -45,7 +41,6 @@ export const addDuration = (
   result.setDate(1);
   result.setFullYear(targetYear);
   result.setMonth(month);
-  const lastDayOfTargetMonth = new Date(targetYear, month + 1, 0).getDate();
-  result.setDate(Math.min(day, lastDayOfTargetMonth));
+  result.setDate(Math.min(day, daysInMonth(result)));
   return result;
 };

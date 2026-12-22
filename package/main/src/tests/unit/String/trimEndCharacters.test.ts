@@ -35,4 +35,10 @@ describe("trimEndCharacters", () => {
     expect(trimEndCharacters("こんにちは。。。", "。")).toBe("こんにちは");
     expect(trimEndCharacters("Hello！！", "！")).toBe("Hello");
   });
+
+  it("should trim whole code points outside the BMP", () => {
+    expect(trimEndCharacters("a😀😀", "😀")).toBe("a");
+    expect(trimEndCharacters("a😀", "\uDE00")).toBe("a😀");
+    expect(trimEndCharacters("\uDE00", "\uDE00")).toBe("");
+  });
 });

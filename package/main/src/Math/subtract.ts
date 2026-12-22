@@ -1,5 +1,6 @@
 import { addition } from "./addition";
-import { getDecimalLength } from "./getDecimalLength";
+import { getDecimalScale } from "./helpers/getDecimalScale";
+import { isExponential } from "./helpers/isExponential";
 import { max } from "./max";
 import { multiplication } from "./multiplication";
 
@@ -30,6 +31,19 @@ export const subtract = (...numbers: number[]): number => {
   }
   const [first, ...rest] = numbers;
   const restSum = addition(...rest);
-  const z = 10 ** max(getDecimalLength(first), getDecimalLength(restSum));
-  return (multiplication(first, z) - multiplication(restSum, z)) / z;
+  const z = 10 ** max(getDecimalScale(first), getDecimalScale(restSum));
+  // Below 2 ** 51 addition scales both numbers to the exact integers
+  if (
+    isExponential(first) ||
+    isExponential(restSum) ||
+    max(Math.abs(first), Math.abs(restSum)) * z < 2 ** 51
+  ) {
+    return addition(first, -restSum);
+  }
+
+  const difference = multiplication(first, z) - multiplication(restSum, z);
+  // The scaled values can overflow although the difference itself is finite
+  return Number.isFinite(difference)
+    ? difference / z
+    : addition(first, -restSum);
 };

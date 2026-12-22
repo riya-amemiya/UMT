@@ -19,6 +19,12 @@ export const drop = <T>(
     return array;
   }
 
+  // A larger count would turn the slice ends below into negative indexes,
+  // which count from the end of the array.
+  if (n >= array.length) {
+    return [];
+  }
+
   switch (direction) {
     case "left": {
       return array.slice(n);

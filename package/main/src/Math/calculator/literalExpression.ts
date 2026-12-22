@@ -1,80 +1,136 @@
 import { calculatorCore } from "./core";
+import { evaluateExpression } from "./evaluateExpression";
+import { roundToTenDecimals } from "./roundToTenDecimals";
 
-import { division } from "@/Math/division";
+import { addition } from "@/Math/addition";
 import { gcd } from "@/Math/gcd";
+import { subtract } from "@/Math/subtract";
+
+const variableName = /^[A-Za-z]+$/;
+
+const isSolvedFor = (variable: string, value: string): boolean => {
+  return variableName.test(variable) && !/[A-Za-z]/.test(value);
+};
+
+const findCoefficientStart = (
+  side: string,
+  nameStart: number,
+  minimum: number,
+): number => {
+  let start = nameStart;
+  while (start > minimum && /[\d.]/.test(side[start - 1])) {
+    start--;
+  }
+  while (start > minimum && /[+-]/.test(side[start - 1])) {
+    start--;
+  }
+  return start;
+};
+
+// Only a sum can be split into terms, so every part but the first one has to
+// start with a sign.
+const evaluateTerms = (terms: string, start: number): number => {
+  if (terms === "") {
+    return 0;
+  }
+  if (start === 0) {
+    return evaluateExpression(terms);
+  }
+  return /^[+-]/.test(terms) ? evaluateExpression(`0${terms}`) : Number.NaN;
+};
+
+// Splits "1+2x-3" into the coefficient 2 and the constant -2. Either is NaN if
+// the side is not a sum of constants and multiples of the variable.
+const parseSide = (side: string) => {
+  let coefficient = 0;
+  let constant = side === "" ? Number.NaN : 0;
+  let position = 0;
+
+  for (const match of side.matchAll(/[A-Za-z]+/g)) {
+    const start = findCoefficientStart(side, match.index, position);
+    const factor = side.slice(start, match.index);
+    constant = addition(
+      constant,
+      evaluateTerms(side.slice(position, start), position),
+    );
+    coefficient = addition(
+      coefficient,
+      evaluateTerms(/[\d.]$/.test(factor) ? factor : `${factor}1`, start),
+    );
+    position = match.index + match[0].length;
+  }
+
+  constant = addition(constant, evaluateTerms(side.slice(position), position));
+  return { coefficient, constant };
+};
+
+// Looks for the smallest power of ten that turns both numbers into integers.
+const formatFraction = (numerator: number, denominator: number): string => {
+  for (let scale = 1; scale <= 1e10; scale *= 10) {
+    const x = Math.round(numerator * scale);
+    const y = Math.round(denominator * scale);
+    if (x / scale === numerator && y / scale === denominator) {
+      // Simplify using greatest common divisor
+      const divisor = gcd(x, y);
+      return y === divisor
+        ? String(x / divisor)
+        : `${x / divisor}/${y / divisor}`;
+    }
+  }
+  return String(roundToTenDecimals(numerator / denominator));
+};
+
 /**
 Solves literal equations with variables
 @param {string} x - Equation string
-@returns {string} Solution result
+@returns {string} Solution result, an empty string if there is no unique
+solution, or the equation unchanged if it is not linear in one variable
 @example literalExpression("x+1=2"); // "1"
 @example literalExpression("2x=6"); // "3"
 @example literalExpression("3x+2=8"); // "2"
 */
 export const literalExpression = (x: string): string => {
+  const sides = x.split("=").map((side) => side.trim());
+  if (sides.length !== 2) {
+    return x;
+  }
+
   // Handle invalid equations like x=x
-  const sides = x.split("=");
-  if (sides.length === 2 && sides[0] === sides[1]) {
+  const [left, right] = sides;
+  if (left === right) {
     return "";
   }
 
-  // Store numerical and variable parts of the equation
-  let numericalPart = "";
-  let variablePart: string[] = [];
-
-  // Split by equals sign and identify numerical and variable parts
-  for (const part of sides) {
-    if (/[A-Za-z]+/.test(part)) {
-      variablePart = part
-        .split(/([+-]?\d*[A-Za-z]+)|([+-]?\d+)/)
-        .filter((n) => n && n !== undefined);
-    } else {
-      numericalPart = part;
-    }
+  if (isSolvedFor(left, right)) {
+    return calculatorCore(right);
+  }
+  if (isSolvedFor(right, left)) {
+    return calculatorCore(left);
   }
 
-  // Calculate the variable part (and invert signs for moving to other side of equation)
-  if (variablePart[1]) {
-    // Invert signs before calculating
-    const invertedPart = variablePart[1]
-      .replaceAll("+", "plus")
-      .replaceAll("-", "minus")
-      .replaceAll("plus", "-")
-      .replaceAll("minus", "+");
-    variablePart[1] = calculatorCore(invertedPart);
+  // Collect the variable on the left side and the constants on the right side
+  const leftTerms = parseSide(left);
+  const rightTerms = parseSide(right);
+  const coefficient = subtract(leftTerms.coefficient, rightTerms.coefficient);
+  const constant = roundToTenDecimals(
+    subtract(rightTerms.constant, leftTerms.constant),
+  );
+  if (
+    new Set(x.match(/[A-Za-z]+/g)).size > 1 ||
+    !Number.isFinite(coefficient) ||
+    !Number.isFinite(constant)
+  ) {
+    return x;
+  }
+  if (coefficient === 0) {
+    return "";
   }
 
-  // Calculate the numerical part
-  if (variablePart[1]) {
-    // Ensure proper sign handling when combining
-    const sign = variablePart[1].startsWith("-") ? "" : "+";
-    numericalPart = calculatorCore(`${numericalPart}${sign}${variablePart[1]}`);
-  } else {
-    numericalPart = calculatorCore(numericalPart);
-  }
-
-  // Split the variable part again to separate coefficient and variable
-  variablePart = variablePart[0]
-    .split(/(\d+)|([A-Za-z]+)/)
-    .filter((n) => n && n !== undefined);
+  const numerator = coefficient < 0 ? -constant : constant;
+  const denominator = Math.abs(coefficient);
 
   // If there's no coefficient, return the numerical result
-  if (Number.isNaN(Number(variablePart[0]))) {
-    return numericalPart;
-  }
-
-  // Simplify using greatest common divisor
-  const commonGcd = gcd(Number(variablePart[0]), Number(numericalPart));
-  if (commonGcd !== 1) {
-    numericalPart = `${division(Number(numericalPart), commonGcd)}/${division(
-      Number(variablePart[0]),
-      commonGcd,
-    )}`;
-    if (/(-?)\d+\/1/.test(numericalPart)) {
-      return numericalPart.replace(/\/1/, "");
-    }
-  } else if (variablePart[0] !== "1") {
-    numericalPart += `/${variablePart[0]}`;
-  }
-
-  return numericalPart;
+  return denominator === 1 && !/\d[A-Za-z]/.test(x)
+    ? String(numerator)
+    : formatFraction(numerator, denominator);
 };

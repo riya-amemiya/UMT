@@ -128,7 +128,7 @@ export const templateLiteral = <
         : `(?:${tagToPattern(detectValidatorTag(part))})`;
   }
   pattern += "$";
-  const regex = new RegExp(pattern);
+  const regex = new RegExp(pattern, "s");
 
   const templateValidator = (
     value: BuildTemplateLiteral<Parts>,

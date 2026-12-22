@@ -65,8 +65,8 @@ export const memoize = <A extends unknown[], R, K = unknown>(
   const memoized = function (this: unknown, ...arguments_: A): R {
     const key = resolver ? resolver(...arguments_) : (arguments_[0] as K);
     const cached = cache.get(key);
-    if (cached !== undefined && !isExpired(key)) {
-      return cached;
+    if ((cached !== undefined || cache.has(key)) && !isExpired(key)) {
+      return cached as R;
     }
     cache.delete(key);
     expirations.delete(key);

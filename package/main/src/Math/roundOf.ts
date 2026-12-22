@@ -8,5 +8,10 @@ Rounds a number to specified decimal places
 @example roundOf(-1.234, 2); // -1.23
 */
 export const roundOf = (value: number, precision = 0) => {
+  if (precision < 0) {
+    // 10 ** precision is not exact for a negative precision
+    const step = 10 ** -precision;
+    return Math.round(value / step) * step;
+  }
   return Math.round(value * 10 ** precision) / 10 ** precision;
 };

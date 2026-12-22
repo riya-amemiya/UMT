@@ -1,5 +1,5 @@
 // Pre-compiled regex pattern for array index notation to avoid recompilation per path segment
-const ARRAY_INDEX_PATTERN = /^(.+?)\[(-?\d+)]$/;
+const ARRAY_INDEX_PATTERN = /^(.+?)\[(-?\d+)]$/s;
 
 /**
 Retrieves a value from an object using a dot-notation path with array index support.

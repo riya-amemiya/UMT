@@ -31,163 +31,297 @@ export function isDeepEqual(
   b: unknown,
   options: IsDeepEqualOptions = {},
 ): boolean {
+  if (!(isObject(a) && isObject(b))) {
+    return Object.is(a, b);
+  }
+
   const { strictOrder: isStrictOrder = true } = options;
-  const visited = new WeakSet<object>();
+  // The outermost pair is not recorded. A cycle through it ends one round
+  // later, and flat objects need no record at all.
+  return (
+    a === b ||
+    compareObjects(a, b, { isStrictOrder, parents: new Map(), assumed: [] })
+  );
+}
 
-  function compare(x: unknown, y: unknown): boolean {
-    if (Object.is(x, y)) {
-      return true;
-    }
+/**
+State of one isDeepEqual call. Objects that are assumed equal form a tree: each
+one points towards the object that stands for its group. A pair is assumed
+equal as soon as its comparison starts, which ends cycles, and stays so unless
+it turns out to differ, which keeps shared references from being compared over
+and over.
+*/
+interface ComparisonContext {
+  isStrictOrder: boolean;
+  parents: Map<object, object>;
+  assumed: object[];
+}
 
-    if (
-      x == null ||
-      y == null ||
-      typeof x !== typeof y ||
-      typeof x !== "object" ||
-      typeof y !== "object"
-    ) {
-      return false;
-    }
+function isObject(value: unknown): value is object {
+  return typeof value === "object" && value !== null;
+}
 
-    if (visited.has(x) || visited.has(y)) {
-      return true;
-    }
-    visited.add(x);
-    visited.add(y);
+function findRepresentative(
+  value: object,
+  parents: Map<object, object>,
+): object {
+  let representative = value;
+  let parent = parents.get(value);
+  while (parent !== undefined) {
+    representative = parent;
+    parent = parents.get(parent);
+  }
+  return representative;
+}
 
-    const ctorX = x.constructor;
-    const ctorY = y.constructor;
-    if (ctorX !== ctorY) {
-      return false;
-    }
-
-    if (x instanceof Date && y instanceof Date) {
-      return x.getTime() === y.getTime();
-    }
-
-    if (x instanceof RegExp && y instanceof RegExp) {
-      return x.toString() === y.toString();
-    }
-
-    if (Array.isArray(x) && Array.isArray(y)) {
-      if (x.length !== y.length) {
-        return false;
-      }
-
-      if (isStrictOrder) {
-        for (const [index, element] of x.entries()) {
-          if (!compare(element, y[index])) {
-            return false;
-          }
-        }
-      } else {
-        // Performance: Use Set<number> to track matched indices instead of
-        // splice(), avoiding O(n) array shifts per removal (O(n²) → O(n)).
-        const usedIndices = new Set<number>();
-        for (const itemX of x) {
-          let isFound = false;
-          for (const [index, itemY] of y.entries()) {
-            if (usedIndices.has(index) || !compare(itemX, itemY)) {
-              continue;
-            }
-
-            usedIndices.add(index);
-            isFound = true;
-            break;
-          }
-          if (!isFound) {
-            return false;
-          }
-        }
-        return usedIndices.size === y.length;
-      }
-      return true;
-    }
-
-    if (x instanceof Set && y instanceof Set) {
-      if (x.size !== y.size) {
-        return false;
-      }
-
-      for (const item of x) {
-        let isFound = false;
-        for (const otherItem of y) {
-          if (!compare(item, otherItem)) {
-            continue;
-          }
-
-          isFound = true;
-          break;
-        }
-        if (!isFound) {
-          return false;
-        }
-      }
-      return true;
-    }
-
-    if (x instanceof Map && y instanceof Map) {
-      if (x.size !== y.size) {
-        return false;
-      }
-
-      for (const [key, value] of x) {
-        let isFound = false;
-        for (const [otherKey, otherValue] of y) {
-          if (!(compare(key, otherKey) && compare(value, otherValue))) {
-            continue;
-          }
-
-          isFound = true;
-          break;
-        }
-        if (!isFound) {
-          return false;
-        }
-      }
-      return true;
-    }
-
-    if (ArrayBuffer.isView(x) && ArrayBuffer.isView(y)) {
-      const xArray = x as Uint8Array;
-      const yArray = y as Uint8Array;
-      if (xArray.byteLength !== yArray.byteLength) {
-        return false;
-      }
-      for (let index = 0; index < xArray.byteLength; index++) {
-        if (xArray[index] !== yArray[index]) {
-          return false;
-        }
-      }
-      return true;
-    }
-
-    const keysX = Object.keys(x);
-    const keysY = Object.keys(y);
-
-    if (keysX.length !== keysY.length) {
-      return false;
-    }
-
-    for (const key of keysX) {
-      if (!(key in y)) {
-        return false;
-      }
-    }
-
-    for (const key of keysX) {
-      if (
-        !compare(
-          (x as Record<string, unknown>)[key],
-          (y as Record<string, unknown>)[key],
-        )
-      ) {
-        return false;
-      }
-    }
-
+function compare(x: unknown, y: unknown, context: ComparisonContext): boolean {
+  if (Object.is(x, y)) {
     return true;
   }
 
-  return compare(a, b);
+  if (!(isObject(x) && isObject(y))) {
+    return false;
+  }
+
+  const { parents, assumed } = context;
+  const representativeX = findRepresentative(x, parents);
+  const representativeY = findRepresentative(y, parents);
+  if (representativeX === representativeY) {
+    return true;
+  }
+  parents.set(representativeX, representativeY);
+  assumed.push(representativeX);
+
+  return compareObjects(x, y, context);
+}
+
+function compareObjects(
+  x: object,
+  y: object,
+  context: ComparisonContext,
+): boolean {
+  // Read from the prototype, because an own "constructor" key is plain data.
+  const prototypeX = Object.getPrototypeOf(x) as object | null;
+  const prototypeY = Object.getPrototypeOf(y) as object | null;
+  if (
+    prototypeX !== prototypeY &&
+    prototypeX?.constructor !== prototypeY?.constructor
+  ) {
+    return false;
+  }
+
+  if (x instanceof Date && y instanceof Date) {
+    return x.getTime() === y.getTime();
+  }
+
+  if (x instanceof RegExp && y instanceof RegExp) {
+    return x.toString() === y.toString();
+  }
+
+  if (Array.isArray(x) && Array.isArray(y)) {
+    if (x.length !== y.length) {
+      return false;
+    }
+
+    if (!context.isStrictOrder) {
+      return matchAll(x, y, compare, context);
+    }
+
+    for (const [index, element] of x.entries()) {
+      if (!compare(element, y[index], context)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  if (x instanceof Set && y instanceof Set) {
+    return (
+      x.size === y.size &&
+      matchAll(
+        [...x].filter((item) => !y.has(item)),
+        [...y].filter((item) => !x.has(item)),
+        compare,
+        context,
+      )
+    );
+  }
+
+  if (x instanceof Map && y instanceof Map) {
+    return x.size === y.size && compareMaps(x, y, context);
+  }
+
+  if (ArrayBuffer.isView(x) && ArrayBuffer.isView(y)) {
+    return hasSameElements(toElements(x), toElements(y));
+  }
+
+  if (isBuffer(x) && isBuffer(y)) {
+    return (
+      x.byteLength === y.byteLength &&
+      // A detached buffer is empty, and a view on it would throw.
+      (x.byteLength === 0 ||
+        hasSameElements(new Uint8Array(x), new Uint8Array(y)))
+    );
+  }
+
+  const keysX = Object.keys(x);
+  const keysY = Object.keys(y);
+
+  if (keysX.length !== keysY.length) {
+    return false;
+  }
+
+  for (const key of keysX) {
+    if (!Object.hasOwn(y, key)) {
+      return false;
+    }
+  }
+
+  for (const key of keysX) {
+    if (
+      !compare(
+        (x as Record<string, unknown>)[key],
+        (y as Record<string, unknown>)[key],
+        context,
+      )
+    ) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function compareMaps(
+  x: Map<unknown, unknown>,
+  y: Map<unknown, unknown>,
+  context: ComparisonContext,
+): boolean {
+  const objectKeyEntries: [unknown, unknown][] = [];
+  for (const entry of x) {
+    const [key, value] = entry;
+    if (isObject(key)) {
+      objectKeyEntries.push(entry);
+    } else if (!(y.has(key) && compare(value, y.get(key), context))) {
+      return false;
+    }
+  }
+  return matchAll(
+    objectKeyEntries,
+    [...y].filter(([key]) => isObject(key)),
+    compareEntries,
+    context,
+  );
+}
+
+function compareEntries(
+  entryX: [unknown, unknown],
+  entryY: [unknown, unknown],
+  context: ComparisonContext,
+): boolean {
+  return (
+    compare(entryX[0], entryY[0], context) &&
+    compare(entryX[1], entryY[1], context)
+  );
+}
+
+/**
+Pairs every item of one list with an equal item of the other. Taking the first
+free partner is enough because equality is transitive: items that could take
+each other's partners are equal and therefore interchangeable.
+@param itemsX - Items that each need a partner of their own
+@param itemsY - Candidates, at most as many as itemsX
+@param compareItems - Comparison of two items
+@param context - State of the current isDeepEqual call
+@returns true if every item found a partner, false otherwise
+*/
+function matchAll<T>(
+  itemsX: T[],
+  itemsY: T[],
+  compareItems: (x: T, y: T, context: ComparisonContext) => boolean,
+  context: ComparisonContext,
+): boolean {
+  // Performance: Use Set<number> to track matched indices instead of
+  // splice(), avoiding O(n) array shifts per removal (O(n²) → O(n)).
+  const usedIndices = new Set<number>();
+  for (const itemX of itemsX) {
+    let isFound = false;
+    for (const [index, itemY] of itemsY.entries()) {
+      if (usedIndices.has(index)) {
+        continue;
+      }
+
+      if (compareCandidates(itemX, itemY, compareItems, context)) {
+        usedIndices.add(index);
+        isFound = true;
+        break;
+      }
+    }
+    if (!isFound) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+Compares two items that may still find other partners. A mismatch rules out
+only this pair, so what was assumed on the way is withdrawn. Any other mismatch
+ends the whole comparison.
+@param x - Item that needs a partner
+@param y - Candidate
+@param compareItems - Comparison of two items
+@param context - State of the current isDeepEqual call
+@returns true if the items are equal, false otherwise
+*/
+function compareCandidates<T>(
+  x: T,
+  y: T,
+  compareItems: (x: T, y: T, context: ComparisonContext) => boolean,
+  context: ComparisonContext,
+): boolean {
+  const { parents, assumed } = context;
+  const assumedCount = assumed.length;
+  const isEqual = compareItems(x, y, context);
+  if (!isEqual) {
+    for (const value of assumed.splice(assumedCount)) {
+      parents.delete(value);
+    }
+  }
+  return isEqual;
+}
+
+/**
+Checks for ArrayBuffer and SharedArrayBuffer. The tag is used because browsers
+define SharedArrayBuffer only for cross-origin isolated pages.
+@param value - Object to check
+@returns true if the object is a buffer
+*/
+function isBuffer(value: object): value is ArrayBufferLike {
+  const tag = (value as { [Symbol.toStringTag]?: unknown })[Symbol.toStringTag];
+  return tag === "ArrayBuffer" || tag === "SharedArrayBuffer";
+}
+
+/**
+Gives access to the elements of a typed array or to the bytes of a DataView
+@param view - Typed array or DataView
+@returns The typed array itself, or the bytes that the DataView covers
+*/
+function toElements(view: ArrayBufferView): Uint8Array {
+  return view instanceof DataView
+    ? new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
+    : (view as Uint8Array);
+}
+
+/**
+Compares two typed arrays element by element with Object.is
+@param x - First typed array
+@param y - Second typed array
+@returns true if both have the same length and the same elements
+*/
+function hasSameElements(x: Uint8Array, y: Uint8Array): boolean {
+  return (
+    x.length === y.length &&
+    x.every((element, index) => Object.is(element, y[index]))
+  );
 }

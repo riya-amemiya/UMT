@@ -7,8 +7,11 @@ import type { FormatData } from "$/string/formatString/formatData";
 import type { FormatOptions } from "$/string/formatString/formatOptions";
 import type { FormatValue } from "$/string/formatString/formatValue";
 
-const ESCAPED_OPEN_BRACE = "\u{0}";
-const ESCAPED_CLOSE_BRACE = "\u{1}";
+// Pairs of braces are matched first, so they are escapes and never delimiters.
+const BRACE_PATTERN = /({{|}}|[{}])/;
+
+const unescapeToken = (token: string): string =>
+  token === "{{" || token === "}}" ? token.charAt(0) : token;
 
 /**
 Replaces placeholders in a template string with specified values.
@@ -111,10 +114,6 @@ export function formatString(
   optionsOrSecondValue?: FormatOptions | FormatValue,
   ...restValues: FormatValue[]
 ): string {
-  const escapedTemplate = template
-    .replaceAll("{{", ESCAPED_OPEN_BRACE)
-    .replaceAll("}}", ESCAPED_CLOSE_BRACE);
-
   const { data, options } = detectMode(
     dataOrFirstValue,
     optionsOrSecondValue,
@@ -123,37 +122,49 @@ export function formatString(
 
   const formatters = { ...defaultFormatters, ...options.formatters };
 
-  const result = escapedTemplate.replaceAll(
-    /{([^}]+)}/g,
-    (match, content: string) => {
-      const [pathAndFormatter, defaultValue] = content
-        .split("|")
-        .map((part) => part.trim());
-      const [path, ...formatterParts] = pathAndFormatter.split(":");
-      const formatterString = formatterParts.join(":");
+  const replacePlaceholder = (content: string): string => {
+    const [pathAndFormatter, defaultValue] = content
+      .split("|")
+      .map((part) => part.trim());
+    const [path, ...formatterParts] = pathAndFormatter.split(":");
+    const formatterString = formatterParts.join(":");
 
-      let value: unknown;
-      if (Array.isArray(data)) {
-        const index = Number(path);
-        value = Number.isNaN(index) ? undefined : data[index];
+    let value: unknown;
+    if (Array.isArray(data)) {
+      const index = Number(path);
+      value = Number.isNaN(index) ? undefined : data[index];
+    } else {
+      value = getValue(data, path);
+    }
+
+    if (value === undefined || value === null) {
+      if (defaultValue === undefined) {
+        return `{${content}}`;
+      }
+      value = defaultValue;
+    }
+
+    return formatterString
+      ? applyFormatter(value, formatterString, formatters)
+      : String(value);
+  };
+
+  let result = "";
+  // Text since an opening brace, undefined outside of a placeholder
+  let content: string | undefined;
+  for (const token of template.split(BRACE_PATTERN)) {
+    if (content === undefined) {
+      if (token === "{") {
+        content = "";
       } else {
-        value = getValue(data, path);
+        result += unescapeToken(token);
       }
-
-      if (value === undefined || value === null) {
-        if (defaultValue === undefined) {
-          return match;
-        }
-        value = defaultValue;
-      }
-
-      return formatterString
-        ? applyFormatter(value, formatterString, formatters)
-        : String(value);
-    },
-  );
-
-  return result
-    .replaceAll(ESCAPED_OPEN_BRACE, "{")
-    .replaceAll(ESCAPED_CLOSE_BRACE, "}");
+    } else if (token === "}") {
+      result += content === "" ? "{}" : replacePlaceholder(content);
+      content = undefined;
+    } else {
+      content += unescapeToken(token);
+    }
+  }
+  return content === undefined ? result : `${result}{${content}`;
 }

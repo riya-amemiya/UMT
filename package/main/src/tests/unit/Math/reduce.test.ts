@@ -37,4 +37,11 @@ describe("reduce function", () => {
       expect(reduce(24_680, 12_340)).toEqual({ x: 2, y: 1, gcd: 12_340 });
     });
   });
+
+  it("should return NaN for non-finite numbers", () => {
+    const expected = { x: Number.NaN, y: Number.NaN, gcd: Number.NaN };
+    expect(reduce(Number.NaN, 4)).toEqual(expected);
+    expect(reduce(4, Number.NaN)).toEqual(expected);
+    expect(reduce(Number.POSITIVE_INFINITY, 4)).toEqual(expected);
+  });
 });

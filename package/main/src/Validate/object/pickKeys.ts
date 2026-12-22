@@ -37,9 +37,8 @@ export const pickKeys = <T extends ObjectShape, K extends readonly (keyof T)[]>(
     InferObject<Pick<T, K[number]>>
   > => {
   const sourceShape = validator.shape;
-  const nextShape = {} as Pick<T, K[number]>;
-  for (const key of keys) {
-    nextShape[key] = sourceShape[key];
-  }
+  const nextShape = Object.fromEntries(
+    keys.map((key) => [key, sourceShape[key]]),
+  ) as Pick<T, K[number]>;
   return object(nextShape, message);
 };

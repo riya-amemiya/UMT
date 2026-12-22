@@ -41,4 +41,10 @@ describe("roundOf function", () => {
       expect(roundOf(1234.5678, -2)).toBe(1200);
     });
   });
+
+  it("should return exact multiples for large negative precision", () => {
+    expect(roundOf(123_456, -5)).toBe(100_000);
+    expect(roundOf(30_000, -4)).toBe(30_000);
+    expect(roundOf(-262_182_957, -5)).toBe(-262_200_000);
+  });
 });

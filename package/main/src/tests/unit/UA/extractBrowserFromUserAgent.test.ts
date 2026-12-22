@@ -10,6 +10,15 @@ describe("extractBrowserFromUserAgent", () => {
     expect(extractBrowserFromUserAgent(legacyEdgeUA)).toBe("edge");
   });
 
+  it("should detect Edge on Android and iOS", () => {
+    const androidUA =
+      "Mozilla/5.0 (Linux; Android 10; HD1913) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.144 Mobile Safari/537.36 EdgA/120.0.2210.115";
+    const iosUA =
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 EdgiOS/120.2210.116 Mobile/15E148 Safari/605.1.15";
+    expect(extractBrowserFromUserAgent(androidUA)).toBe("edge");
+    expect(extractBrowserFromUserAgent(iosUA)).toBe("edge");
+  });
+
   it("should detect desktop Chrome browser", () => {
     const chromeUA =
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/89.0.4389.90 Safari/537.36";

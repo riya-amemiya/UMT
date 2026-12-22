@@ -34,7 +34,9 @@ export function applyFormatter(
   }
 
   const [, formatterName, argumentsString] = match;
-  const formatter = formatters[formatterName];
+  const formatter = Object.hasOwn(formatters, formatterName)
+    ? formatters[formatterName]
+    : undefined;
 
   if (!formatter) {
     return String(value);

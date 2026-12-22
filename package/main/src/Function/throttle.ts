@@ -54,8 +54,9 @@ export const throttle = <T extends (...arguments_: unknown[]) => unknown>(
       arguments_: Parameters<T>;
       thisArg: unknown;
     };
-    function_.apply(context.thisArg, context.arguments_);
+    // Cleared first, so that a call made by function_ itself is kept.
     lastContext = undefined;
+    function_.apply(context.thisArg, context.arguments_);
   };
 
   const throttled = function (

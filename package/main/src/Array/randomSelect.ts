@@ -13,6 +13,10 @@ export const randomSelect = <T>(
   count: number,
   allowDuplicates = false,
 ): T[] => {
+  if (array.length === 0) {
+    return [];
+  }
+
   if (!allowDuplicates && count > array.length * 0.8) {
     const shuffled = shuffle(array);
     if (count < shuffled.length) {

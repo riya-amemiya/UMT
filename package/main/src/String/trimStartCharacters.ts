@@ -15,8 +15,11 @@ export const trimStartCharacters = (string_: string, chars: string): string => {
   // Use Set for O(1) character lookups instead of O(m) string.includes()
   const charSet = new Set(chars);
   let startIndex = 0;
-  while (startIndex < string_.length && charSet.has(string_[startIndex])) {
-    startIndex++;
+  for (const character of string_) {
+    if (!charSet.has(character)) {
+      break;
+    }
+    startIndex += character.length;
   }
   return string_.slice(startIndex);
 };

@@ -1,5 +1,13 @@
 import type { SimplifiedUserAgentInfoDevice } from "$/ua/simplifiedUserAgentInfoDevice";
 
+// "Cubot" is a phone brand.
+const BOT_PATTERN = /(?<!\bcu)bot|crawler|crawling|spider/i;
+const PHONE_PATTERN = /iphone|ipod|webos|blackberry|iemobile|opera mini/i;
+const ANDROID_PATTERN = /android/i;
+const MOBILE_PATTERN = /mobile/i;
+const TABLET_PATTERN = /ipad|android(?!.*mobile)/i;
+const DESKTOP_PATTERN = /windows|macintosh|linux/i;
+
 /**
 Extracts device type information from a User-Agent string
 
@@ -15,21 +23,21 @@ const device = extractDeviceFromUserAgent(navigator.userAgent);
 export const extractDeviceFromUserAgent = (
   ua: string,
 ): SimplifiedUserAgentInfoDevice => {
-  if (/bot|googlebot|crawler|spider|robot|crawling/i.test(ua)) {
+  if (BOT_PATTERN.test(ua)) {
     return "bot";
   }
 
-  if (/iphone|ipod|webos|blackberry|iemobile|opera mini/i.test(ua)) {
+  if (PHONE_PATTERN.test(ua)) {
     return "mobile";
   }
 
-  if (/android/i.test(ua)) {
-    return /mobile/i.test(ua) ? "mobile" : "tablet";
+  if (ANDROID_PATTERN.test(ua)) {
+    return MOBILE_PATTERN.test(ua) ? "mobile" : "tablet";
   }
 
-  if (/ipad|android(?!.*mobile)/i.test(ua)) {
+  if (TABLET_PATTERN.test(ua)) {
     return "tablet";
   }
 
-  return /windows|macintosh|linux/i.test(ua) ? "desktop" : "other";
+  return DESKTOP_PATTERN.test(ua) ? "desktop" : "other";
 };
