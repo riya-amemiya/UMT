@@ -33,8 +33,25 @@ describe("randomString", () => {
     expect(str).toHaveLength(size);
   });
 
+  it("should request at most 65536 random bytes at once", () => {
+    const spy = vi.spyOn(globalThis.crypto, "getRandomValues");
+    try {
+      randomString(20_000, "ab");
+      const lengths = spy.mock.calls.map(([buffer]) => buffer?.byteLength);
+      expect(lengths).toEqual([65_536, 65_536]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("should return empty string if char set is empty", () => {
     const str = randomString(10, "");
     expect(str).toBe("");
+  });
+
+  it("should drop the fraction of the size", () => {
+    expect(randomString(2.5)).toHaveLength(2);
+    expect(randomString(0.5)).toBe("");
+    expect(randomString(-0.5)).toBe("");
   });
 });

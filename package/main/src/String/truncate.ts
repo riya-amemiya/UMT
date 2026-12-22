@@ -1,7 +1,7 @@
 /**
 Truncate a string to a specified length
 @param str - The string to truncate
-@param length - The maximum length
+@param length - The number of characters to keep, a fraction is dropped
 @param suffix - The suffix to add when truncating (default: "...")
 @returns The truncated string
 @example

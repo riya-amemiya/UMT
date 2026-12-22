@@ -22,4 +22,9 @@ describe("padEnd function", () => {
   test("should return original string if padding string is empty", () => {
     expect(padEnd("abc", 5, "")).toBe("abc");
   });
+
+  test("should drop the fraction of the target length", () => {
+    expect(padEnd("abc", 5.5, "de")).toBe("abcde");
+    expect(padEnd("abc", 3.5, "de")).toBe("abc");
+  });
 });

@@ -16,6 +16,7 @@ export interface MaskOptions {
 /**
 Masks the middle portion of a string with a fill character, preserving the
 leading and trailing visible counts. Surrogate-pair safe.
+A fraction of a visible count is dropped.
 
 @param {string} string_ - Input string
 @param {MaskOptions} [options] - Visible-character counts and mask char
@@ -26,16 +27,18 @@ mask("secret"); // "s****t"
 */
 export const mask = (string_: string, options: MaskOptions = {}): string => {
   const { start = 1, end = 1, char = "*" } = options;
+  const headLength = Math.trunc(start);
+  const tailLength = Math.trunc(end);
   const graphemes = [...string_];
   const length = graphemes.length;
   // Stryker disable next-line EqualityOperator: at equality the two visible parts are the whole string
-  if (start + end >= length) {
+  if (headLength + tailLength >= length) {
     return string_;
   }
-  const middleLength = length - start - end;
+  const middleLength = length - headLength - tailLength;
   return (
-    graphemes.slice(0, start).join("") +
+    graphemes.slice(0, headLength).join("") +
     char.repeat(middleLength) +
-    graphemes.slice(length - end).join("")
+    graphemes.slice(length - tailLength).join("")
   );
 };

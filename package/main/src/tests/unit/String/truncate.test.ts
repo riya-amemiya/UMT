@@ -29,4 +29,10 @@ describe("truncate", () => {
   it("should handle empty string", () => {
     expect(truncate("", 5)).toBe("");
   });
+
+  it("should drop the fraction of the length", () => {
+    expect(truncate("Hello World", 5.9)).toBe("Hello...");
+    expect(truncate("Hello", 4.5)).toBe("Hell...");
+    expect(truncate("Hello", 5.5)).toBe("Hello");
+  });
 });
