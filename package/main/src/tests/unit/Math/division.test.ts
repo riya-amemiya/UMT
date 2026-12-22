@@ -133,4 +133,22 @@ describe("division function", () => {
     expect(division(0.5, 1e308)).toBe(5e-309);
     expect(division(1e300, 1e-300)).toBe(Number.POSITIVE_INFINITY);
   });
+
+  it("should round the quotient of long decimals only once", () => {
+    expect(division(13.158_716_331_236_064, 44)).toBe(0.299_061_734_800_819_66);
+    expect(division(1 / 3, 1e21)).toBe(3.333_333_333_333_333e-22);
+    expect(division(1e21, 1.5e-7)).toBe(6.666_666_666_666_667e27);
+    expect(division(-0.1, 1e21)).toBe(-1e-22);
+  });
+
+  it("should divide infinite numbers like the native operator", () => {
+    expect(division(Number.POSITIVE_INFINITY, 2.5)).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+    expect(division(2.5, Number.NEGATIVE_INFINITY)).toBe(-0);
+    expect(
+      division(Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY),
+    ).toBeNaN();
+    expect(division(Number.NaN, 2.5)).toBeNaN();
+  });
 });
