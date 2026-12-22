@@ -104,4 +104,71 @@ describe("required", () => {
     const wrong: Schema = { name: "John" };
     expect(wrong.name).toBe("John");
   });
+
+  it("removes every optional layer", () => {
+    const validator = required(
+      object({ a: optional(optional(optional(string()))) }),
+    );
+    // @ts-expect-error missing a
+    expect(validator({}).validate).toBe(false);
+    // @ts-expect-error a must be a string
+    expect(validator({ a: undefined }).validate).toBe(false);
+    expect(validator({ a: "x" }).validate).toBe(true);
+  });
+
+  it("undoes repeated partial() wrappers", () => {
+    const validator = required(
+      partial(partial(object({ a: optional(optional(string())) }))),
+    );
+    // @ts-expect-error missing a
+    expect(validator({}).validate).toBe(false);
+    expect(validator({ a: "x" }).validate).toBe(true);
+  });
+
+  it("removes optional layers above and below nullable()", () => {
+    const shape = {
+      above: optional(nullable(string())),
+      below: nullable(optional(string())),
+      both: optional(nullable(optional(nullable(optional(string()))))),
+    };
+    const validator = required(partial(object(shape)));
+    const nulls: SchemaToInterface<typeof validator> = {
+      above: null,
+      below: null,
+      both: null,
+    };
+    expect(validator(nulls).validate).toBe(true);
+    expect(validator({ above: "x", below: "x", both: "x" }).validate).toBe(
+      true,
+    );
+    // @ts-expect-error missing above
+    expect(validator({ below: null, both: null }).validate).toBe(false);
+    // @ts-expect-error missing below
+    expect(validator({ above: null, both: null }).validate).toBe(false);
+    // @ts-expect-error missing both
+    expect(validator({ above: null, below: null }).validate).toBe(false);
+  });
+
+  it("leaves the source validator unchanged", () => {
+    const source = object({ a: nullable(optional(string())) });
+    required(source);
+    expect(source({}).validate).toBe(true);
+  });
+
+  it("keeps validators without an optional layer", () => {
+    const shape = { a: string(), b: nullable(string()) };
+    const validator = required(object(shape));
+    expect(validator.shape.a).toBe(shape.a);
+    expect(validator.shape.b).toBe(shape.b);
+  });
+
+  it("keeps validators that only carry one of the wrapper properties", () => {
+    const inner = Object.assign(string(), { inner: optional(number()) });
+    const isOptional = Object.assign(string(), { isOptional: true });
+    const isNullable = Object.assign(string(), { isNullable: true });
+    const validator = required(object({ inner, isOptional, isNullable }));
+    expect(
+      validator({ inner: "x", isOptional: "x", isNullable: "x" }).validate,
+    ).toBe(true);
+  });
 });
