@@ -88,6 +88,8 @@ build
 /module/*
 /benchmark-bundles/
 /bench-results/
+/reports/
+/.stryker-tmp/
 
 lib
 

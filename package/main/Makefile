@@ -1,11 +1,12 @@
 .PHONY: build build-clean deploy eslint format \
-	lint lint-ci readme test test-debug ts-node
+	lint lint-ci readme test test-debug test-mutation ts-node
 
 BUNX      := bunx
 TSC       := $(BUNX) tsc
 TSC_ALIAS := $(BUNX) tsc-alias
 BIOME     := $(BUNX) biome
 ESLINT    := $(BUNX) eslint
+STRYKER   := $(BUNX) stryker
 VITEST    := $(BUNX) vitest
 TYPEDOC   := $(BUNX) typedoc
 GH_PAGES  := $(BUNX) gh-pages
@@ -51,6 +52,9 @@ test:
 
 test-debug:
 	cd test && $(TSC)
+
+test-mutation:
+	$(STRYKER) run $(STRYKER_ARGS)
 
 ts-node: build
 	$(TS_NODE) --project tmp/tsconfig.json tmp/src/index.ts

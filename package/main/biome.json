@@ -8,7 +8,15 @@
     }
   },
   "files": {
-    "includes": ["**", "!**/module", "!**/*.json", "!**/doc", "!**/coverage"]
+    "includes": [
+      "**",
+      "!**/module",
+      "!**/*.json",
+      "!**/doc",
+      "!**/coverage",
+      "!**/reports",
+      "!**/.stryker-tmp"
+    ]
   },
   "formatter": {
     "indentStyle": "space"
@@ -32,7 +40,8 @@
       "**",
       "!**/.dependency-cruiser.js",
       "!**/eslint.config.mjs",
-      "!**/vitest.config.ts"
+      "!**/vitest.config.ts",
+      "!**/vitest.stryker.config.ts"
     ],
     "rules": {
       "a11y": {
