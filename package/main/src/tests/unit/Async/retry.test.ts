@@ -1,6 +1,10 @@
 import { retry } from "@/Async/retry";
 
 describe("retry", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("returns the result on first success", async () => {
     const function_ = vi.fn(() => Promise.resolve("ok"));
     await expect(retry(function_)).resolves.toBe("ok");
@@ -115,7 +119,6 @@ describe("retry", () => {
       }),
     ).rejects.toThrow("nope");
     expect(timeoutSpy.mock.calls.map((call) => call[1])).toEqual([2, 2, 2]);
-    timeoutSpy.mockRestore();
   });
 
   it("keeps delays below maxDelay unchanged", async () => {
@@ -130,12 +133,11 @@ describe("retry", () => {
       }),
     ).rejects.toThrow("nope");
     expect(timeoutSpy.mock.calls.map((call) => call[1])).toEqual([1, 2]);
-    timeoutSpy.mockRestore();
   });
 
   it("applies maxDelay after jitter", async () => {
     const timeoutSpy = vi.spyOn(globalThis, "setTimeout");
-    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
     const function_ = vi.fn(() => Promise.reject(new Error("nope")));
     await expect(
       retry(function_, {
@@ -146,8 +148,6 @@ describe("retry", () => {
       }),
     ).rejects.toThrow("nope");
     expect(timeoutSpy.mock.calls.map((call) => call[1])).toEqual([3, 3]);
-    randomSpy.mockRestore();
-    timeoutSpy.mockRestore();
   });
 
   it("rejects immediately when signal is already aborted", async () => {

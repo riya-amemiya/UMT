@@ -63,7 +63,7 @@ Input validation is the caller's responsibility. This library must not validate 
 - **Runtime**: Uses Bun for development, but outputs standard ES modules
 - **Build target**: ESNext with ESM modules, compiled to `./module/`
 - **No dependencies**: Main package is dependency-free (dev dependencies only)
-- **Testing framework**: Vitest (`vitest.config.ts`, globals enabled; use `vi` for mocks and fake timers)
+- **Testing framework**: Vitest (`vitest.config.ts`, globals enabled; use `vi` for mocks and fake timers). `isolate: false` runs many test files in one worker, so restore every spy, fake timer, `TZ` stub and patched global in `afterEach` or `finally`, where a failing assertion cannot skip it
 - **Coverage**: Enabled by default, excludes environment detection utilities (`isBrowser`, `isNode`, `isBun`, `isNodeWebkit`) and `src/tests/benchmark/**`
 - **TypeScript pin**: Keep `typescript` at 6.0.3. TypeScript 7.x breaks `typescript-eslint` (`lint:ci`). i18n / wasm still load `jest.config.ts` through Jest. This package's tests are Vitest (see `COMPATIBILITY.md`).
 - **Pipe**: `pipe(value)` is fluent `Pipe<T>`; `pipe(value, fn, ...)` is data-first (5.3.0). Operators live in `src/Pipe` / `umt/Pipe` and are TypeScript-only. Python / Rust stay fluent-only. Go `Pipe` is data-first `any`. Wasm skips `umt_pipe`.

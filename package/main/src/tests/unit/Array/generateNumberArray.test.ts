@@ -1,6 +1,10 @@
 import { generateNumberArray } from "@/Array/generateNumberArray";
 
 describe("generateNumberArray", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should generate an array with the specified length", () => {
     const result = generateNumberArray(5);
     expect(result).toEqual([0, 1, 2, 3, 4]);
@@ -169,17 +173,13 @@ describe("generateNumberArray", () => {
   });
 
   it("should handle Math.random edge cases in random mode", () => {
-    const originalRandom = Math.random;
-
-    Math.random = () => 0;
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
     const result1 = generateNumberArray(3, 5, 10, true);
     expect(result1).toEqual([5, 5, 5]);
 
-    Math.random = () => 0.999_999_9;
+    random.mockReturnValue(0.999_999_9);
     const result2 = generateNumberArray(3, 5, 10, true);
     expect(result2).toEqual([10, 10, 10]);
-
-    Math.random = originalRandom;
   });
 
   it("should handle default parameter values correctly", () => {

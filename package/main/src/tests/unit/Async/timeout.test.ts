@@ -6,6 +6,7 @@ describe("timeout", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.clearAllTimers();
     vi.useRealTimers();
   });
@@ -50,7 +51,6 @@ describe("timeout", () => {
     const promise = Promise.resolve(42);
     await timeout(promise, 1000);
     expect(clearTimeoutSpy).toHaveBeenCalled();
-    clearTimeoutSpy.mockRestore();
   });
 
   it("clears timeout after rejection", async () => {
@@ -58,6 +58,5 @@ describe("timeout", () => {
     const promise = Promise.reject(new Error("fail"));
     await expect(timeout(promise, 1000)).rejects.toThrow("fail");
     expect(clearTimeoutSpy).toHaveBeenCalled();
-    clearTimeoutSpy.mockRestore();
   });
 });
