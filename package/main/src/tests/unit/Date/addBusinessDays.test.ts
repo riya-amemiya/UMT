@@ -159,12 +159,15 @@ describe("addBusinessDays in other time zones", () => {
     vi.unstubAllEnvs();
   });
 
-  it.each([
+  type DateParts = [number, number, number, number, number];
+  const weekends: [string, DateParts, DateParts][] = [
     ["America/New_York", [2025, 2, 7, 2, 30], [2025, 2, 10, 2, 30]],
     ["Australia/Lord_Howe", [2025, 9, 3, 2, 10], [2025, 9, 6, 2, 10]],
     ["Asia/Tokyo", [2025, 2, 7, 2, 30], [2025, 2, 10, 2, 30]],
     ["UTC", [2025, 2, 7, 2, 30], [2025, 2, 10, 2, 30]],
-  ] as const)(
+  ];
+
+  it.each(weekends)(
     "keeps the time of day over a weekend in %s",
     (zone, friday, monday) => {
       vi.stubEnv("TZ", zone);
