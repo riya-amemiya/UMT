@@ -16,6 +16,7 @@ export const even = (message?: string): ValidateReturnType<number> => {
     type: "number",
     message,
     validate: (value) => {
+      // Stryker disable next-line BooleanLiteral: only skips a slow remainder
       return !isDouble(value, false) && value % 2 === 0;
     },
   };

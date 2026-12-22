@@ -33,4 +33,8 @@ describe("regexMatch", () => {
     expect(rule.validate("a")).toBe(true);
     expect(rule.validate("a")).toBe(true);
   });
+
+  it("should be a rule for strings", () => {
+    expect(regexMatch(/a/).type).toBe("string");
+  });
 });

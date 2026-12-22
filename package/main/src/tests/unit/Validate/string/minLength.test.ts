@@ -19,4 +19,8 @@ describe("minLength", () => {
     expect(validateStringWithoutMessage("abc").message).toEqual("");
     expect(validateStringWithoutMessage("ab").validate).toBeFalsy();
   });
+
+  it("should be a rule for strings", () => {
+    expect(minLength(1).type).toBe("string");
+  });
 });
