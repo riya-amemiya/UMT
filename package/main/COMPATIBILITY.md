@@ -58,7 +58,7 @@ IP helpers (`umt/IP`) are IPv4 only. TypeScript does not validate dotted-decimal
 
 `degToRad` / `radToDeg` (`umt/Math`) in TypeScript and Python go through `multiplication` / `division`, not native `*` `/`. They do not wrap angles to 0–360. `radToDeg(Math.PI)` is `180`; `NaN` / `Infinity` propagate. Rust, Go, and wasm use native float multiply (`x * 180 / PI`).
 
-`addition` / `subtract` / `multiplication` (`umt/Math`) keep decimal sums exact (`addition(0.1, 0.2)` is `0.3`). Empty `addition` is `0`; empty `multiplication` is `1`. TypeScript `subtract()` with no arguments throws; Python `subtraction()`, Rust `umt_subtract(&[])`, and Go `Subtraction()` return `0`. `division(x, y, isFloor?)` is binary in TypeScript / Python / Rust / wasm. `isFloor: false` returns `[quotient, remainder]` of the decimal-stripped integers (`division(10, 3, false)` → `[3, 1]`; `division(1.5, 0.7, false)` → `[2, 1]`). Divisor `0` → `NaN`. Go `Division` is variadic (`Division(10, 2, 5)` is `1`) and has no remainder mode.
+`addition` / `subtract` / `multiplication` (`umt/Math`) keep decimal sums exact (`addition(0.1, 0.2)` is `0.3`). Empty `addition` is `0`; empty `multiplication` is `1`. TypeScript `subtract()` with no arguments throws a `TypeError`; Python `subtraction()`, Rust `umt_subtract(&[])`, and Go `Subtraction()` return `0`. `division(x, y, isFloor?)` is binary in TypeScript / Python / Rust / wasm. `isFloor: false` returns `[quotient, remainder]` of the decimal-stripped integers (`division(10, 3, false)` → `[3, 1]`; `division(1.5, 0.7, false)` → `[2, 1]`). Divisor `0` → `NaN`. Go `Division` is variadic (`Division(10, 2, 5)` is `1`) and has no remainder mode.
 
 `countOccurrences` (`umt/String`) is non-overlapping (`"aaaa"` / `"aa"` → `2`). Empty search → `0`. Python `count_occurrences`, Rust `umt_count_occurrences`, Go `CountOccurrences`, and wasm match. Native Python `str.count("")` is length+1; the port special-cases empty to `0`.
 
@@ -94,7 +94,11 @@ IP helpers (`umt/IP`) are IPv4 only. TypeScript does not validate dotted-decimal
 
 `parseEmail` (`umt/Validate`) rejects strings longer than 320 UTF-16 code units before the RFC regex. Python and Rust apply the same 320-unit cap. Rust `umt_parse_email` uses the matching regex for every level (`Rfc822` and `Rfc5322` included). Go `ParseEmail` is basic-only and returns an error; `ParseEmailWithLevel` applies 998 / 256 limits on some RFC levels.
 
-`mathConverter("1250*1250")` is `"1500*1000+400*100+200*100+50*50"` in TypeScript, Rust, and Go. Python `math_converter` emits float terms (`"1500.0*1000+400.0*100+200.0*100+50*50"`).
+`mathConverter("1250*1250")` is `"1500*1000+400*100+200*100+50*50"` in TypeScript, Rust, and Go. Python `math_converter` emits float terms (`"1500.0*1000+400.0*100+200.0*100+50*50"`). TypeScript expands only the exponent 2 (`"10^3"` is unchanged), keeps the text around the square (`"1+12*12"` → `"1+14*10+2*2"`), and leaves a square unchanged where a sum would change the value (`"1-12*12"`). Python, Rust, Go, and wasm expand every power as a square and return only the expansion (`"10^3"` → `"10*10+0*0"`, `"1+12*12"` → `"14*10+2*2"`; float terms in Python).
+
+`literalExpression` / `calculator` (`umt/Math`) in TypeScript return an equation with an empty side unchanged (`"x="`, `"=5"`, `"="`). The ports do not check for an empty side (`"x="` is `""`).
+
+`solveEquation` (`umt/Math`) in TypeScript and Python does not change its arguments. Rust `umt_solve_equation` takes `&mut` arguments and overwrites them.
 
 UA helpers (`umt/UA`) return coarse labels, not a full parser. Opera (`OPR/`) is `"other"`. Android without a `mobile` token is `"tablet"`. iPhone / iPad / iPod are `"ios"` even when the string contains `like Mac OS X`. Wasm skips the four UA functions (custom enums). Go wraps each field in a struct (`Browser.Name`, `OS.Name`, `Device.Type`).
 
