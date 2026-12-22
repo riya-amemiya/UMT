@@ -1,15 +1,23 @@
 import { getCoefficient } from "./helpers/getCoefficient";
 import { getDecimalScale } from "./helpers/getDecimalScale";
-import { scaleByPowerOfTen } from "./helpers/scaleByPowerOfTen";
+import { parseDecimal } from "./helpers/parseDecimal";
 
-const divideScaled = (xInt: number, yInt: number, shift: number): number => {
-  const numerator = xInt * 10 ** Math.max(shift, 0);
-  const denominator = yInt * 10 ** Math.max(-shift, 0);
-  // Exact integers are divided with a single rounding
-  return Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator)
-    ? numerator / denominator
-    : scaleByPowerOfTen(xInt / yInt, shift);
+const EXTRA_DIGITS = 60;
+const EXTRA_DIGITS_FACTOR = 10n ** BigInt(EXTRA_DIGITS);
+
+/**
+Divides the decimal strings of two numbers by long division. The quotient keeps
+far more digits than a double holds, so only the final conversion rounds.
+*/
+const divideDecimals = (x: number, y: number): number => {
+  const [xCoefficient, xExponent] = parseDecimal(x);
+  const [yCoefficient, yExponent] = parseDecimal(y);
+  const digits = (xCoefficient * EXTRA_DIGITS_FACTOR) / yCoefficient;
+  return Number(`${digits}e${xExponent - yExponent - EXTRA_DIGITS}`);
 };
+
+const divideInexact = (x: number, y: number): number =>
+  Number.isFinite(x) && Number.isFinite(y) ? divideDecimals(x, y) : x / y;
 
 /**
 Performs division without floating point errors
@@ -46,11 +54,14 @@ export const division = <T extends boolean = true>(
   const yInt = getCoefficient(absY);
 
   // Calculate the result
-  const divisionResult = divideScaled(
-    xInt,
-    yInt,
-    getDecimalScale(absY) - getDecimalScale(absX),
-  );
+  const shift = getDecimalScale(absY) - getDecimalScale(absX);
+  const numerator = xInt * 10 ** Math.max(shift, 0);
+  const denominator = yInt * 10 ** Math.max(-shift, 0);
+  // Exact integers are divided with a single rounding
+  const divisionResult =
+    Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator)
+      ? numerator / denominator
+      : divideInexact(absX, absY);
 
   if (isFloor) {
     // Apply sign to result

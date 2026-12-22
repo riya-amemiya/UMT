@@ -1,4 +1,8 @@
-const ABSOLUTE_URL_PATTERN = /^\s*[a-z][\d+.a-z-]*:\/\//i;
+const HIERARCHICAL_URL_PATTERN = /^\s*[a-z][\d+.a-z-]*:\/\//i;
+// mailto:, tel: and similar. "time:start=why?" is a raw query string, so "?" has
+// to come before any "=" or "&". URL rejects http:, ws: and ftp: without a host.
+const OPAQUE_URL_PATTERN =
+  /^\s*(?!https?:|wss?:|ftp:)[a-z][\d+.a-z-]*:[^#&=?]*\?/i;
 
 /**
 Parses a query string into a key-value record.
@@ -25,12 +29,15 @@ parseQueryString("foo=bar&baz=qux");
 
 parseQueryString("https://example.com?a=1&b=2");
 // { a: "1", b: "2" }
+
+parseQueryString("mailto:a@example.com?subject=Hi");
+// { subject: "Hi" }
 ```
 */
 export const parseQueryString = (query: string): Record<string, string> => {
-  const searchString = ABSOLUTE_URL_PATTERN.test(query)
-    ? new URL(query).search
-    : query;
+  const isUrl =
+    HIERARCHICAL_URL_PATTERN.test(query) || OPAQUE_URL_PATTERN.test(query);
+  const searchString = isUrl ? new URL(query).search : query;
 
   const parameters = new URLSearchParams(searchString);
   const result: Record<string, string> = Object.fromEntries(parameters);

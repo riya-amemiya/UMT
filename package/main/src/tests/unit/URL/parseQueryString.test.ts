@@ -42,6 +42,49 @@ describe("parseQueryString", () => {
     expect(result).toEqual({});
   });
 
+  it("should parse a URL without slashes", () => {
+    expect(parseQueryString("mailto:a@b.c?body=https://x.y")).toEqual({
+      body: "https://x.y",
+    });
+    expect(parseQueryString("mailto:a@b.c?subject=Hi&cc=d@e.f#top")).toEqual({
+      subject: "Hi",
+      cc: "d@e.f",
+    });
+    expect(parseQueryString("  TEL:+81?x=1")).toEqual({ x: "1" });
+    expect(parseQueryString("web+a-1.b:?x=1")).toEqual({ x: "1" });
+  });
+
+  it("should keep a colon in the first key of a raw query string", () => {
+    expect(parseQueryString("time:start=why?")).toEqual({
+      "time:start": "why?",
+    });
+    expect(parseQueryString("time:start&q=why?")).toEqual({
+      "time:start": "",
+      q: "why?",
+    });
+    expect(parseQueryString("xlink:href=https://x.y/?a=1")).toEqual({
+      "xlink:href": "https://x.y/?a=1",
+    });
+    expect(parseQueryString("a:b#c?d=1")).toEqual({ "a:b#c?d": "1" });
+    expect(parseQueryString("a b:c?d=1")).toEqual({ "a b:c?d": "1" });
+    expect(parseQueryString("?mailto:a?b=1")).toEqual({ "mailto:a?b": "1" });
+  });
+
+  it.each(["http", "https", "ws", "wss", "ftp"])(
+    "should not throw for %s: without a host",
+    (scheme) => {
+      expect(parseQueryString(`${scheme}:?a=1`)).toEqual({
+        [`${scheme}:?a`]: "1",
+      });
+    },
+  );
+
+  it("should read schemes that only begin like http, ws or ftp as URLs", () => {
+    for (const scheme of ["httpx", "httpsx", "wsx", "wssx", "ftps"]) {
+      expect(parseQueryString(`${scheme}:?a=1`)).toEqual({ a: "1" });
+    }
+  });
+
   it("should not pollute global Object.prototype when query contains __proto__", () => {
     parseQueryString("?__proto__=polluted&safe=value");
 

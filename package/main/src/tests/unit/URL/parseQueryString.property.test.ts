@@ -79,4 +79,20 @@ describe("parseQueryString properties", () => {
       { examples: [["https://example.com", "?"]] },
     );
   });
+
+  it("reads the query of a URL without slashes", async () => {
+    await assert(
+      property(
+        constantFrom("mailto:a@b.c", "tel:+81", "MAILTO:", " urn:x:y"),
+        array(tuple(text, text)),
+        constantFrom("", "#fragment", "#?a=b"),
+        (url, pairs, fragment) => {
+          const query = encode(pairs);
+          expect(
+            Object.entries(parseQueryString(`${url}?${query}${fragment}`)),
+          ).toEqual(Object.entries(parseQueryString(query)));
+        },
+      ),
+    );
+  });
 });

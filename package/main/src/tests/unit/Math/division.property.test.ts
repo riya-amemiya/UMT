@@ -14,13 +14,13 @@ import { division } from "@/Math/division";
 const toNumber = ([units, scale]: [number, number]) =>
   Number(`${units}e-${scale}`);
 
-// Long division to 40 digits; the appended digit marks a non-zero remainder so
+// Long division to 120 digits; the appended digit marks a non-zero remainder so
 // that parsing the string rounds correctly.
 const exactQuotient = (x: [number, number], y: [number, number]) => {
-  const numerator = BigInt(x[0]) * 10n ** BigInt(40 + y[1]);
+  const numerator = BigInt(x[0]) * 10n ** BigInt(120 + y[1]);
   const denominator = BigInt(y[0]) * 10n ** BigInt(x[1]);
   const sticky = numerator % denominator === 0n ? 0 : 1;
-  return Number(`${numerator / denominator}${sticky}e-41`);
+  return Number(`${numerator / denominator}${sticky}e-121`);
 };
 
 const decimal = tuple(integer({ min: -999_999, max: 999_999 }), nat(5));
@@ -39,6 +39,24 @@ describe("division properties", () => {
           [
             [3, 1],
             [1, 0],
+          ],
+        ],
+      },
+    );
+  });
+
+  it("has no floating point error in the quotient of full-length decimals", async () => {
+    const units = integer({ min: 1, max: 2 ** 52 });
+    const longDecimal = tuple(units, integer({ min: 1, max: 15 }));
+    await assert(
+      property(longDecimal, longDecimal, (x, y) => {
+        expect(division(toNumber(x), toNumber(y))).toBe(exactQuotient(x, y));
+      }),
+      {
+        examples: [
+          [
+            [13_158_716_331_236_064, 15],
+            [440, 1],
           ],
         ],
       },
