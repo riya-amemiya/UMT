@@ -38,10 +38,11 @@ export const sum = (x: number[]): number => {
     native += number;
     magnitude += Math.abs(number);
     // Stryker disable next-line ConditionalExpression: integers have no decimals and are finite
-    if (!Number.isInteger(number)) {
-      scale = Math.max(scale, getDecimalScale(number));
-      allFinite &&= Number.isFinite(number);
+    if (Number.isInteger(number)) {
+      continue;
     }
+    scale = Math.max(scale, getDecimalScale(number));
+    allFinite &&= Number.isFinite(number);
   }
 
   // Stryker disable next-line ConditionalExpression,EqualityOperator: only skips the slower paths
