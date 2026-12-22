@@ -88,3 +88,66 @@ describe("endOf", () => {
     expect(result.getTime()).toBe(input.getTime());
   });
 });
+
+describe("endOf where a clock changes", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each([
+    // 01:00-02:00 occurs twice.
+    ["America/New_York", "2025-11-02T05:30:45.123Z", "2025-11-02T05:59"],
+    ["America/New_York", "2025-11-02T06:30:45.123Z", "2025-11-02T06:59"],
+    // 01:30-02:00 occurs twice.
+    ["Australia/Lord_Howe", "2025-04-05T15:15:45.123Z", "2025-04-05T15:29"],
+    ["Asia/Tokyo", "2025-11-02T06:30:45.123Z", "2025-11-02T06:59"],
+    ["UTC", "2025-11-02T06:30:45.123Z", "2025-11-02T06:59"],
+    ["Pacific/Apia", "2020-04-04T14:30:45.123Z", "2020-04-04T14:59"],
+  ])("returns the pass of the input in %s at %s", (zone, input, hour) => {
+    vi.stubEnv("TZ", zone);
+    const date = new Date(input);
+    const minute = `${input.slice(0, 16)}:59.999Z`;
+    const second = `${input.slice(0, 19)}.999Z`;
+    expect(endOf(date, "hour")).toEqual(new Date(`${hour}:59.999Z`));
+    expect(endOf(date, "minute")).toEqual(new Date(minute));
+    expect(endOf(date, "second")).toEqual(new Date(second));
+  });
+
+  it("ends an hour that is prolonged by half an hour at its last minute", () => {
+    vi.stubEnv("TZ", "Asia/Colombo");
+    // Clocks went from 00:30 back to 00:00 on April 15, 2006.
+    expect(endOf(new Date("2006-04-14T18:15:00Z"), "hour")).toEqual(
+      new Date("2006-04-14T19:29:59.999Z"),
+    );
+  });
+
+  it("ends the day after its last hour has occurred twice", () => {
+    vi.stubEnv("TZ", "America/Santiago");
+    // Clocks went from 24:00 on Saturday, April 5 back to 23:00.
+    const end = new Date("2025-04-06T03:59:59.999Z");
+    for (const time of ["2025-04-05T15:00:00Z", "2025-04-06T03:30:00Z"]) {
+      expect(endOf(new Date(time), "day")).toEqual(end);
+      expect(endOf(new Date(time), "week")).toEqual(end);
+    }
+  });
+
+  it("ends the day before its skipped last hour", () => {
+    vi.stubEnv("TZ", "America/Nuuk");
+    // Clocks went from 23:00 on Saturday, March 29 to 24:00.
+    const end = new Date("2025-03-30T00:59:59.999Z");
+    expect(endOf(new Date(2025, 2, 29, 10), "day")).toEqual(end);
+    expect(endOf(new Date(2025, 2, 24, 23, 30), "week")).toEqual(end);
+    expect(endOf(new Date(2025, 2, 28, 23, 30), "day")).toEqual(
+      new Date(2025, 2, 28, 23, 59, 59, 999),
+    );
+  });
+
+  it("ends the month before a skipped last day", () => {
+    vi.stubEnv("TZ", "Pacific/Kiritimati");
+    // Saturday, December 31, 1994 did not exist.
+    const end = new Date(1994, 11, 30, 23, 59, 59, 999);
+    for (const unit of ["week", "month", "quarter", "year"] as const) {
+      expect(endOf(new Date(1994, 11, 29), unit)).toEqual(end);
+    }
+  });
+});

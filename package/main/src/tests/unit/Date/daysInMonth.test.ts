@@ -45,3 +45,15 @@ describe("daysInMonth", () => {
     expect(daysInMonth(new Date(Number.NaN))).toBeNaN();
   });
 });
+
+describe("daysInMonth in other time zones", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("does not depend on the last day existing in local time", () => {
+    vi.stubEnv("TZ", "Pacific/Kiritimati");
+    // December 31, 1994 did not exist.
+    expect(daysInMonth(new Date(1994, 11, 5))).toBe(31);
+  });
+});

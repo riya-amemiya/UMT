@@ -82,3 +82,17 @@ describe("addDuration", () => {
     expect(base.getTime()).toBe(snapshot);
   });
 });
+
+describe("addDuration in other time zones", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("keeps the time of day when the month starts with a clock change", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    // Clocks went from 02:00 to 03:00 on April 1, 2001.
+    const april = new Date(2001, 3, 15, 2, 30);
+    expect(addDuration(new Date(2001, 2, 15, 2, 30), 1, "M")).toEqual(april);
+    expect(addDuration(new Date(2000, 3, 15, 2, 30), 1, "y")).toEqual(april);
+  });
+});

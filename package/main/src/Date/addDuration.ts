@@ -25,22 +25,21 @@ export const addDuration = (
     return new Date(date.getTime() + amount * ms);
   }
 
-  const result = new Date(date);
+  const month = new Date(date);
+  month.setDate(1);
   if (unit === "M") {
-    const targetMonth = result.getMonth() + amount;
-    const day = result.getDate();
-    result.setDate(1);
-    result.setMonth(targetMonth);
-    result.setDate(Math.min(day, daysInMonth(result)));
-    return result;
+    month.setMonth(month.getMonth() + amount);
+  } else {
+    month.setFullYear(month.getFullYear() + amount);
   }
 
-  const targetYear = result.getFullYear() + amount;
-  const month = result.getMonth();
-  const day = result.getDate();
-  result.setDate(1);
-  result.setFullYear(targetYear);
-  result.setMonth(month);
-  result.setDate(Math.min(day, daysInMonth(result)));
+  // One setter call, because a detour over other days can change the time of
+  // day where the clock skips an hour.
+  const result = new Date(date);
+  result.setFullYear(
+    month.getFullYear(),
+    month.getMonth(),
+    Math.min(date.getDate(), daysInMonth(month)),
+  );
   return result;
 };

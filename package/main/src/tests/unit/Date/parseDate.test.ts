@@ -166,4 +166,16 @@ describe("parseDate", () => {
       new Date(2020, 0, 2).getTime(),
     );
   });
+
+  it("compiles a format only once", () => {
+    const pattern = "[compiled once] YYYY";
+    parseDate("compiled once 2025", pattern);
+    const replaceAll = vi.spyOn(String.prototype, "replaceAll");
+    try {
+      expect(parseDate("compiled once 2025", pattern).getFullYear()).toBe(2025);
+      expect(replaceAll).not.toHaveBeenCalled();
+    } finally {
+      replaceAll.mockRestore();
+    }
+  });
 });

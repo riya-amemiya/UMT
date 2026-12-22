@@ -24,6 +24,21 @@ describe("fromUnix properties", () => {
     );
   });
 
+  it("restores a date from its timestamp in fractional seconds", async () => {
+    // Fractional seconds of dates much further away are too coarse.
+    const nearDates = dateArbitrary({
+      min: new Date("0000-01-01T00:00:00Z"),
+      max: new Date("9999-12-31T00:00:00Z"),
+      noInvalidDate: true,
+    });
+    await assert(
+      property(nearDates, (date) => {
+        expect(fromUnix(date.getTime() / 1000)).toEqual(date);
+      }),
+      { examples: [[new Date(1001)], [new Date(-1001)]] },
+    );
+  });
+
   it("reads seconds by default, a thousand times coarser than ms", async () => {
     await assert(
       property(

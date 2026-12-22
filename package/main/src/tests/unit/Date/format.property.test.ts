@@ -4,6 +4,7 @@ import {
   assert,
   constantFrom,
   date as dateArbitrary,
+  integer,
   property,
   string as stringArbitrary,
 } from "fast-check";
@@ -68,6 +69,20 @@ describe("format properties", () => {
           wallClock(date).toISOString(),
         );
       }),
+    );
+  });
+
+  it("writes the year with a sign and at least four digits", async () => {
+    await assert(
+      property(integer({ min: -200_000, max: 200_000 }), (year) => {
+        const date = new Date(2000, 0, 1);
+        date.setFullYear(year);
+        const text = format(date, "YYYY");
+        expect(text).toMatch(/^-?\d{4,}$/);
+        expect(Number(text)).toBe(year);
+        expect(format(date, "YY")).toBe(text.slice(-2));
+      }),
+      { examples: [[-5], [5]] },
     );
   });
 

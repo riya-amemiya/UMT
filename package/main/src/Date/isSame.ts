@@ -20,6 +20,7 @@ export const isSame = (
   right: Date,
   unit?: DateBoundaryUnit,
 ): boolean => {
+  // Stryker disable next-line ConditionalExpression: startOf without a unit gives the same time, only slower
   return unit === undefined
     ? left.getTime() === right.getTime()
     : startOf(left, unit).getTime() === startOf(right, unit).getTime();

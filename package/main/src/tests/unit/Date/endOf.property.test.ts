@@ -25,26 +25,12 @@ describe("endOf properties", () => {
   );
   const days = integer({ min: 2, max: 150_000 });
   const timesOfDay = nat(OneDayMs - 1);
-  // Greenland skips the last hour of one Saturday a year, where endOf lands in
-  // the next day.
-  const hasLastHour = (date: Date): boolean =>
-    [date.getDate(), date.getDate() - date.getDay() + 6].every(
-      (day) =>
-        new Date(
-          date.getFullYear(),
-          date.getMonth(),
-          day,
-          23,
-          59,
-        ).getHours() === 23,
-    );
   // The Date constructor picks the first pass through an hour that a clock
-  // change repeats. The second pass is left out: endOf jumps back to the first
-  // one there, before its input. Several zones skipped a whole day up to 2011,
-  // none since.
-  const dates = tuple(days, timesOfDay)
-    .map(([day, ms]) => new Date(2012, 0, day, 0, 0, 0, ms))
-    .filter(hasLastHour);
+  // change repeats, so the second pass is left out: the expected end would be in
+  // the first one. Several zones skipped a whole day up to 2011, none since.
+  const dates = tuple(days, timesOfDay).map(
+    ([day, ms]) => new Date(2012, 0, day, 0, 0, 0, ms),
+  );
   const pairs = tuple(
     days,
     timesOfDay,
@@ -53,11 +39,9 @@ describe("endOf properties", () => {
       integer({ min: -2 * OneHourMs, max: 2 * OneHourMs }),
       integer({ min: 0, max: 400 * OneDayMs }),
     ),
-  )
-    .map(([day, ms, distance]) =>
-      [ms, ms + distance].map((time) => new Date(2012, 0, day, 0, 0, 0, time)),
-    )
-    .filter((pair) => pair.every(hasLastHour));
+  ).map(([day, ms, distance]) =>
+    [ms, ms + distance].map((time) => new Date(2012, 0, day, 0, 0, 0, time)),
+  );
   const monthsPerUnit: Record<string, number> = {
     month: 1,
     quarter: 3,
@@ -107,18 +91,20 @@ describe("endOf properties", () => {
   it("matches the last millisecond of the period on the UTC calendar", async () => {
     await assert(
       property(dates, units, (date, unit) => {
-        const last = lastWallClock(date, unit);
-        expect(endOf(date, unit)).toEqual(
-          new Date(
-            last.getUTCFullYear(),
-            last.getUTCMonth(),
-            last.getUTCDate(),
-            last.getUTCHours(),
-            last.getUTCMinutes(),
-            last.getUTCSeconds(),
-            999,
-          ),
+        // A clock can skip or repeat the last hour of a day, but not the first
+        // instant of the next one.
+        const offset = ["second", "minute", "hour"].includes(unit) ? 0 : 1;
+        const last = new Date(lastWallClock(date, unit).getTime() + offset);
+        const expected = new Date(
+          last.getUTCFullYear(),
+          last.getUTCMonth(),
+          last.getUTCDate(),
+          last.getUTCHours(),
+          last.getUTCMinutes(),
+          last.getUTCSeconds(),
+          last.getUTCMilliseconds(),
         );
+        expect(endOf(date, unit).getTime()).toBe(expected.getTime() - offset);
       }),
     );
   });
