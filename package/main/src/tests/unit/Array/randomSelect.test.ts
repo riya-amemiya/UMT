@@ -1,6 +1,10 @@
 import { randomSelect } from "@/Array/randomSelect";
 
 describe("randomSelect", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should randomly select the specified number of elements", () => {
     const array = [1, 2, 3, 4, 5];
     const result = randomSelect(array, 2);
@@ -69,18 +73,16 @@ describe("randomSelect", () => {
 
   it("should skip duplicate indices when allowDuplicates is false (collision branch)", () => {
     const array = [10, 20, 30];
-    const originalRandom = Math.random;
     let callCount = 0;
     // Force collision: pick index 0, then index 0 again (collision), then index 1
-    Math.random = () => {
+    vi.spyOn(Math, "random").mockImplementation(() => {
       callCount++;
       if (callCount <= 2) {
         return 0.0; // index 0 twice (second is collision)
       }
       return 0.4; // index 1
-    };
+    });
     const result = randomSelect(array, 2, false);
     expect(result).toEqual([10, 20]);
-    Math.random = originalRandom;
   });
 });

@@ -12,6 +12,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "node",
+    isolate: false,
     include: ["src/tests/**/*.test.ts"],
     coverage: {
       enabled: true,
