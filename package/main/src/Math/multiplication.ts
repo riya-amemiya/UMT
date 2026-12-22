@@ -33,19 +33,21 @@ export const multiplication = (...numbers: number[]) => {
     return multiplyNative(numbers);
   }
 
-  let product = 1;
-  let scale = 0;
-  for (const number of numbers) {
-    product *= getCoefficient(number);
-    scale += getDecimalScale(number);
+  // Longer numbers rarely have a safe product, so they skip the attempt
+  // Stryker disable next-line ConditionalExpression,EqualityOperator,MethodExpression,ArrowFunction,BlockStatement: only skips the slower exact path
+  if (numbers.every((n) => String(n).length < 13)) {
+    let product = 1;
+    let scale = 0;
+    for (const number of numbers) {
+      product *= getCoefficient(number);
+      scale += getDecimalScale(number);
+    }
+    // Stryker disable next-line ConditionalExpression,BlockStatement: only skips the slower exact path
+    if (Number.isSafeInteger(product)) {
+      return scaleByPowerOfTen(product, -scale);
+    }
   }
 
-  // Stryker disable next-line ConditionalExpression,BlockStatement: only skips the slower exact path
-  if (Number.isSafeInteger(product)) {
-    return scaleByPowerOfTen(product, -scale);
-  }
-
-  // The product of the coefficients is rounded, so it is computed again exactly
   return numbers.every((n) => Number.isFinite(n))
     ? multiplyDecimals(numbers)
     : multiplyNative(numbers);
