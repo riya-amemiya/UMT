@@ -4,5 +4,5 @@ Converts a 32-bit number to an IPv4 address
 @returns {string} IPv4 address (e.g., "192.168.1.1")
 */
 export const longToIp = (long: number): string => {
-  return `${(long >>> 24) & 0xff}.${(long >>> 16) & 0xff}.${(long >>> 8) & 0xff}.${long & 0xff}`;
+  return `${long >>> 24}.${(long >> 16) & 0xff}.${(long >> 8) & 0xff}.${long & 0xff}`;
 };

@@ -168,4 +168,17 @@ describe("retry", () => {
     ).rejects.toThrow("Aborted");
     expect(originalAbort).toBeDefined();
   });
+
+  it.each([
+    [undefined, [2, 2, 2]],
+    ["fixed", [2, 2, 2]],
+    ["linear", [2, 4, 6]],
+    ["exponential", [2, 4, 8]],
+  ] as const)("waits as the backoff %s says", async (backoff, expected) => {
+    const timer = vi.spyOn(globalThis, "setTimeout");
+    await expect(
+      retry(() => Promise.reject(new Error("nope")), { delay: 2, backoff }),
+    ).rejects.toThrow("nope");
+    expect(timer.mock.calls.map(([, delay]) => delay)).toEqual([...expected]);
+  });
 });
