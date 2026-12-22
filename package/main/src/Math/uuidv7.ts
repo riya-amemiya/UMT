@@ -1,3 +1,7 @@
+const HEX_BYTES = Array.from({ length: 256 }, (_, byte) =>
+  byte.toString(16).padStart(2, "0"),
+);
+
 /**
 Generates a UUID v7 (Universally Unique Identifier version 7)
 @returns {string} A UUID v7 string in the format xxxxxxxx-xxxx-7xxx-8xxx-xxxxxxxxxxxx
@@ -12,7 +16,6 @@ UUID v7 is time-ordered and contains:
 This implementation follows the UUID v7 draft specification.
 */
 export const uuidv7 = (): string => {
-  const DIGITS = "0123456789abcdef";
   const unixTsMs = Date.now();
 
   // Create a single 16-byte buffer for the UUID
@@ -24,14 +27,15 @@ export const uuidv7 = (): string => {
   globalThis.crypto.getRandomValues(bytes);
 
   // Overwrite first 6 bytes with 48-bit timestamp (Big-Endian)
-  // Note: We use division for the high 16 bits because JS bitwise operators (>>>)
-  // truncate to 32 bits, which would corrupt the 48-bit timestamp.
-  bytes[0] = (unixTsMs / 0x1_00_00_00_00_00) & 0xff;
-  bytes[1] = (unixTsMs / 0x1_00_00_00_00) & 0xff;
-  bytes[2] = (unixTsMs >>> 24) & 0xff;
-  bytes[3] = (unixTsMs >>> 16) & 0xff;
-  bytes[4] = (unixTsMs >>> 8) & 0xff;
-  bytes[5] = unixTsMs & 0xff;
+  // Note: We use division because JS bitwise operators truncate to 32 bits,
+  // which would corrupt the 48-bit timestamp. Storing into the buffer keeps
+  // the lowest 8 bits of the integer part.
+  bytes[0] = unixTsMs / 0x1_00_00_00_00_00;
+  bytes[1] = unixTsMs / 0x1_00_00_00_00;
+  bytes[2] = unixTsMs / 0x1_00_00_00;
+  bytes[3] = unixTsMs / 0x1_00_00;
+  bytes[4] = unixTsMs / 0x1_00;
+  bytes[5] = unixTsMs;
 
   // Version 7 (0x70) + 4 bits from random data (already in bytes[6])
   bytes[6] = 0x70 | (bytes[6] & 0x0f);
@@ -42,41 +46,25 @@ export const uuidv7 = (): string => {
   // Convert to string (unrolled for performance)
   // Format: 8-4-4-4-12 hex digits (xxxxxxxx-xxxx-7xxx-8xxx-xxxxxxxxxxxx)
   return (
-    DIGITS[bytes[0] >>> 4] +
-    DIGITS[bytes[0] & 0xf] +
-    DIGITS[bytes[1] >>> 4] +
-    DIGITS[bytes[1] & 0xf] +
-    DIGITS[bytes[2] >>> 4] +
-    DIGITS[bytes[2] & 0xf] +
-    DIGITS[bytes[3] >>> 4] +
-    DIGITS[bytes[3] & 0xf] +
+    HEX_BYTES[bytes[0]] +
+    HEX_BYTES[bytes[1]] +
+    HEX_BYTES[bytes[2]] +
+    HEX_BYTES[bytes[3]] +
     "-" +
-    DIGITS[bytes[4] >>> 4] +
-    DIGITS[bytes[4] & 0xf] +
-    DIGITS[bytes[5] >>> 4] +
-    DIGITS[bytes[5] & 0xf] +
+    HEX_BYTES[bytes[4]] +
+    HEX_BYTES[bytes[5]] +
     "-" +
-    DIGITS[bytes[6] >>> 4] +
-    DIGITS[bytes[6] & 0xf] +
-    DIGITS[bytes[7] >>> 4] +
-    DIGITS[bytes[7] & 0xf] +
+    HEX_BYTES[bytes[6]] +
+    HEX_BYTES[bytes[7]] +
     "-" +
-    DIGITS[bytes[8] >>> 4] +
-    DIGITS[bytes[8] & 0xf] +
-    DIGITS[bytes[9] >>> 4] +
-    DIGITS[bytes[9] & 0xf] +
+    HEX_BYTES[bytes[8]] +
+    HEX_BYTES[bytes[9]] +
     "-" +
-    DIGITS[bytes[10] >>> 4] +
-    DIGITS[bytes[10] & 0xf] +
-    DIGITS[bytes[11] >>> 4] +
-    DIGITS[bytes[11] & 0xf] +
-    DIGITS[bytes[12] >>> 4] +
-    DIGITS[bytes[12] & 0xf] +
-    DIGITS[bytes[13] >>> 4] +
-    DIGITS[bytes[13] & 0xf] +
-    DIGITS[bytes[14] >>> 4] +
-    DIGITS[bytes[14] & 0xf] +
-    DIGITS[bytes[15] >>> 4] +
-    DIGITS[bytes[15] & 0xf]
+    HEX_BYTES[bytes[10]] +
+    HEX_BYTES[bytes[11]] +
+    HEX_BYTES[bytes[12]] +
+    HEX_BYTES[bytes[13]] +
+    HEX_BYTES[bytes[14]] +
+    HEX_BYTES[bytes[15]]
   );
 };

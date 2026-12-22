@@ -1,6 +1,6 @@
 import { getCoefficient } from "./helpers/getCoefficient";
 import { getDecimalScale } from "./helpers/getDecimalScale";
-import { isExponential } from "./helpers/isExponential";
+import { parseDecimal } from "./helpers/parseDecimal";
 import { scaleByPowerOfTen } from "./helpers/scaleByPowerOfTen";
 
 const multiplyNative = (numbers: number[]): number => {
@@ -9,6 +9,17 @@ const multiplyNative = (numbers: number[]): number => {
     product *= n;
   }
   return product;
+};
+
+const multiplyDecimals = (numbers: number[]): number => {
+  let coefficient = 1n;
+  let exponent = 0;
+  for (const number of numbers) {
+    const [ownCoefficient, ownExponent] = parseDecimal(number);
+    coefficient *= ownCoefficient;
+    exponent += ownExponent;
+  }
+  return Number(`${coefficient}e${exponent}`);
 };
 
 /**
@@ -24,22 +35,18 @@ export const multiplication = (...numbers: number[]) => {
 
   let product = 1;
   let scale = 0;
-  let hasExponential = false;
   for (const number of numbers) {
     product *= getCoefficient(number);
     scale += getDecimalScale(number);
-    hasExponential ||= isExponential(number);
   }
 
+  // Stryker disable next-line ConditionalExpression,BlockStatement: only skips the slower exact path
   if (Number.isSafeInteger(product)) {
     return scaleByPowerOfTen(product, -scale);
   }
 
-  // The scaled values can overflow although the product itself is finite
-  const divisor = 10 ** scale;
-  return hasExponential ||
-    !Number.isFinite(product) ||
-    !Number.isFinite(divisor)
-    ? multiplyNative(numbers)
-    : product / divisor;
+  // The product of the coefficients is rounded, so it is computed again exactly
+  return numbers.every((n) => Number.isFinite(n))
+    ? multiplyDecimals(numbers)
+    : multiplyNative(numbers);
 };

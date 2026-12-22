@@ -15,8 +15,7 @@ export const xoshiro256 = (
   min = 0,
   max = 1,
 ): number => {
-  const sum = (state[0] >>> 0) + (state[3] >>> 0);
-  const result = bitwise(sum, 23) + (state[0] >>> 0);
+  const result = bitwise(state[0] + state[3], 23) + state[0];
 
   const t = state[1] << 17;
 

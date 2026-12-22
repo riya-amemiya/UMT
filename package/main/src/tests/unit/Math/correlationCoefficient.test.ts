@@ -33,4 +33,10 @@ describe("correlationCoefficient", () => {
     expect(correlationCoefficient([1, 1, 1], [1, 2, 3])).toBeNaN();
     expect(correlationCoefficient([1, 2, 3], [2, 2, 2])).toBeNaN();
   });
+
+  it("should not leave the range from -1 to 1 when the squares underflow", () => {
+    expect(correlationCoefficient([1e-170, 0], [1, 0])).not.toBe(
+      Number.POSITIVE_INFINITY,
+    );
+  });
 });

@@ -32,4 +32,19 @@ describe("xoshiro256 function", () => {
     expect(result).toBeGreaterThanOrEqual(min);
     expect(result).toBeLessThan(max);
   });
+
+  it("should scale the output to the requested range", () => {
+    expect(xoshiro256([1, 2, 3, 4], 0, 128)).toBe(
+      xoshiro256([1, 2, 3, 4]) * 128,
+    );
+    expect(xoshiro256([1, 2, 3, 4], 5, 13)).toBe(
+      5 + xoshiro256([1, 2, 3, 4]) * 8,
+    );
+  });
+
+  it("should mix the second word shifted to the left into the third word", () => {
+    const state: [number, number, number, number] = [0, 1, 0, 0];
+    xoshiro256(state);
+    expect(state[2]).toBe(2 ** 17);
+  });
 });

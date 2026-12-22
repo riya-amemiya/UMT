@@ -7,5 +7,6 @@ Swaps two numbers to ensure x < y
 @example valueSwap(1, 2); // [1, 2]
 */
 export const valueSwap = (x: number, y: number): [number, number] => {
+  // Stryker disable next-line EqualityOperator: equal numbers have only one order
   return x < y ? [x, y] : [y, x];
 };

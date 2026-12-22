@@ -10,12 +10,5 @@ Calculates combinations with repetition (nHr) - ways to choose r items from n it
 Also known as "stars and bars" problem or "multichoose".
 Uses the formula nHr = (n+r-1)Cr
 */
-export const nHr = (n: number, r: number): number => {
-  if (n === 0 || r === 0 || n < 0 || r < 0) {
-    return Number.NaN;
-  }
-
-  const result = nCr(n + r - 1, r);
-
-  return result;
-};
+export const nHr = (n: number, r: number): number =>
+  r === 0 ? Number.NaN : nCr(n + r - 1, r);

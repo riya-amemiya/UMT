@@ -10,10 +10,6 @@ mode([1, 2, 2, 3, 3]); // [2, 3]
 mode([1, 2, 3]); // [1, 2, 3]
 */
 export const mode = (array: number[]): number[] => {
-  if (array.length === 0) {
-    return [];
-  }
-
   const frequency = new Map<number, number>();
   let maxFrequency = 0;
 

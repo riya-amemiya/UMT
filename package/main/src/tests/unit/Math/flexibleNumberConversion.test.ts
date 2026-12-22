@@ -240,4 +240,16 @@ describe("flexibleNumberConversion", () => {
       );
     });
   });
+
+  test("should accept a plus sign and spaces around infinity", () => {
+    expect(flexibleNumberConversion("+Infinity")).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+    expect(flexibleNumberConversion(" infinity ")).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+    expect(flexibleNumberConversion(" -infinity ")).toBe(
+      Number.NEGATIVE_INFINITY,
+    );
+  });
 });

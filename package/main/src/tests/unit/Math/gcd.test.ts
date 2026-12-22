@@ -61,9 +61,17 @@ describe("gcd function", () => {
     expect(gcd(5, 25)).toBe(5);
   });
 
-  test("zero first or second argument ignores additional numbers", () => {
-    expect(gcd(0, 6, 4)).toBe(6);
-    expect(gcd(6, 0, 4)).toBe(6);
+  test("a zero argument does not hide additional numbers", () => {
+    expect(gcd(0, 6, 4)).toBe(2);
+    expect(gcd(6, 0, 4)).toBe(2);
+    expect(gcd(0, 0, 4)).toBe(4);
+    expect(gcd(0, 2.5, 7)).toBe(0.5);
+    expect(gcd(2.4, 0, -3)).toBe(0.6);
+  });
+
+  test("a decimal after two integers is scaled exactly", () => {
+    expect(gcd(3, 6, 0.1, 9)).toBe(0.1);
+    expect(gcd(12, 18, 0.3, 6)).toBe(0.3);
   });
 
   test("handles integer-valued floats", () => {

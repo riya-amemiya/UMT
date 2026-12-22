@@ -47,4 +47,13 @@ describe("solveEquation function", () => {
       ),
     ).toEqual([2, 5, 3]);
   });
+
+  it("should not add columns to the coefficients", () => {
+    const coefficients = [
+      [1, 6],
+      [1, 1],
+    ];
+    solveEquation(coefficients, [33, 8]);
+    expect(coefficients.map((row) => row.length)).toEqual([2, 2]);
+  });
 });

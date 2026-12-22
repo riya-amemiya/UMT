@@ -1,15 +1,26 @@
 import { addition } from "./addition";
 import { getDecimalScale } from "./helpers/getDecimalScale";
-import { isExponential } from "./helpers/isExponential";
-import { max } from "./max";
-import { multiplication } from "./multiplication";
+import { parseDecimal } from "./helpers/parseDecimal";
 
-const subtractIntegers = (numbers: number[]): number => {
+const subtractNative = (numbers: number[]): number => {
   let result = numbers[0];
   for (let index = 1; index < numbers.length; index++) {
     result -= numbers[index];
   }
   return result;
+};
+
+const toUnits = (value: number, scale: number): bigint => {
+  const [coefficient, exponent] = parseDecimal(value);
+  return coefficient * 10n ** BigInt(scale + exponent);
+};
+
+const subtractDecimals = (numbers: number[], scale: number): number => {
+  let result = toUnits(numbers[0], scale);
+  for (let index = 1; index < numbers.length; index++) {
+    result -= toUnits(numbers[index], scale);
+  }
+  return Number(`${result}e-${scale}`);
 };
 
 /**
@@ -19,31 +30,31 @@ Performs subtraction with arbitrary number of arguments without floating point e
 @example subtract(0.1, 0.2); // -0.1
 @example subtract(1, 0.1, 0.2); // 0.7
 @description
-This function handles floating point precision issues by scaling the numbers
-to integers before performing subtraction, then scaling back to the original
-decimal places. The first argument is the minuend, and all subsequent arguments
-are subtracted from it.
+Subtracts the decimal values of the numbers exactly and rounds the result once.
+The first argument is the minuend, and all subsequent arguments are subtracted
+from it.
 */
-
 export const subtract = (...numbers: number[]): number => {
-  if (numbers.length > 0 && numbers.every((n) => Number.isInteger(n))) {
-    return subtractIntegers(numbers);
-  }
-  const [first, ...rest] = numbers;
-  const restSum = addition(...rest);
-  const z = 10 ** max(getDecimalScale(first), getDecimalScale(restSum));
-  // Below 2 ** 51 addition scales both numbers to the exact integers
+  const native = subtractNative(numbers);
+  // Stryker disable ConditionalExpression,BlockStatement,ArrowFunction: only skips the slower exact path
   if (
-    isExponential(first) ||
-    isExponential(restSum) ||
-    max(Math.abs(first), Math.abs(restSum)) * z < 2 ** 51
+    Number.isSafeInteger(native) &&
+    numbers.every((n) => Number.isInteger(n))
   ) {
-    return addition(first, -restSum);
+    return native;
+  }
+  // Stryker restore ConditionalExpression,BlockStatement,ArrowFunction
+  if (!numbers.every((n) => Number.isFinite(n))) {
+    return native;
   }
 
-  const difference = multiplication(first, z) - multiplication(restSum, z);
-  // The scaled values can overflow although the difference itself is finite
-  return Number.isFinite(difference)
-    ? difference / z
-    : addition(first, -restSum);
+  const scale = Math.max(...numbers.map((n) => getDecimalScale(n)));
+  const magnitude = addition(...numbers.map((n) => Math.abs(n)));
+  // Below 2 ** 51 units addition scales every number to its exact integer
+  // Stryker disable next-line ConditionalExpression,EqualityOperator,BlockStatement: only skips the slower exact path
+  if (magnitude * 10 ** scale < 2 ** 51) {
+    const [first, ...rest] = numbers;
+    return addition(first, ...rest.map((n) => -n));
+  }
+  return subtractDecimals(numbers, scale);
 };

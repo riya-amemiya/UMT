@@ -30,6 +30,7 @@ export const solveEquation = (
     let maxElement = Math.abs(coefficients[index][index]);
     let maxRow = index;
     for (let row = index + 1; row < n; row++) {
+      // Stryker disable next-line EqualityOperator: any row with the largest element is a valid pivot
       if (Math.abs(coefficients[row][index]) <= maxElement) {
         continue;
       }
@@ -69,6 +70,7 @@ export const solveEquation = (
       }
     }
   }
+  // Stryker disable next-line ArrayDeclaration: the length only reserves memory
   const solution = new Array<number>(n);
   let solutionWrite = 0;
 
@@ -89,6 +91,7 @@ export const solveEquation = (
   }
 
   // Return the solution vector with values rounded to 1 decimal place
+  // Stryker disable next-line ArrayDeclaration: the length only reserves memory
   const result = new Array<number>(n);
   for (let index = 0; index < n; index++) {
     result[index] = roundOf(solution[n - 1 - index], 1);
