@@ -59,6 +59,7 @@ export const division = <T extends boolean = true>(
   const denominator = yInt * 10 ** Math.max(-shift, 0);
   // Exact integers are divided with a single rounding
   const divisionResult =
+    // Stryker disable next-line ConditionalExpression: only skips the slower exact path
     Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator)
       ? numerator / denominator
       : divideInexact(absX, absY);

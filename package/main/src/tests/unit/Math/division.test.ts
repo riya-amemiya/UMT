@@ -135,9 +135,9 @@ describe("division function", () => {
   });
 
   it("should round the quotient of long decimals only once", () => {
-    expect(division(13.158716331236064, 44)).toBe(0.29906173480081966);
-    expect(division(1 / 3, 1e21)).toBe(3.333333333333333e-22);
-    expect(division(1e21, 1.5e-7)).toBe(6.666666666666667e27);
+    expect(division(13.158_716_331_236_064, 44)).toBe(0.299_061_734_800_819_66);
+    expect(division(1 / 3, 1e21)).toBe(3.333_333_333_333_333e-22);
+    expect(division(1e21, 1.5e-7)).toBe(6.666_666_666_666_667e27);
     expect(division(-0.1, 1e21)).toBe(-1e-22);
   });
 
