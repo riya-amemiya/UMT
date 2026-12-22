@@ -1,5 +1,14 @@
 import { dualPivotQuickSort } from "../../../Array/dualPivotQuickSort";
 
+const countComparisons = (keys: number[]) => {
+  let count = 0;
+  dualPivotQuickSort(keys, (a, b) => {
+    count++;
+    return a - b;
+  });
+  return count;
+};
+
 describe("dualPivotQuickSort", () => {
   test("should sort an array of numbers in ascending order", () => {
     const array = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3];
@@ -104,6 +113,50 @@ describe("dualPivotQuickSort", () => {
       { id: 1, value: "a" },
       { id: 2, value: "b" },
       { id: 3, value: "c" },
+    ]);
+  });
+
+  test.each([
+    { name: "ascending", key: (i: number) => i, limit: 7700 },
+    { name: "descending", key: (i: number) => -i, limit: 8700 },
+    { name: "equal", key: () => 1, limit: 3050 },
+    { name: "two", key: (i: number) => i % 2, limit: 3550 },
+    { name: "two sorted", key: (i: number) => Number(i < 500), limit: 3550 },
+    { name: "three", key: (i: number) => (i * i) % 3, limit: 4000 },
+    { name: "twenty", key: (i: number) => (i * i) % 20, limit: 6050 },
+    { name: "hundred", key: (i: number) => (i * 7919) % 100, limit: 8900 },
+  ])(
+    "should need at most $limit comparisons for 1000 $name values",
+    ({ key, limit }) => {
+      const keys = Array.from({ length: 1000 }, (_, index) => key(index));
+      expect(countComparisons(keys)).toBeLessThanOrEqual(limit);
+    },
+  );
+
+  test("should sort many elements with one or two distinct values", () => {
+    const equal = new Array<number>(20_000).fill(1);
+    expect(dualPivotQuickSort(equal)).toEqual(equal);
+    const alternating = equal.map((_, index) => index % 2);
+    expect(dualPivotQuickSort(alternating)).toEqual(
+      equal.map((_, index) => Number(index >= 10_000)),
+    );
+  });
+
+  test("should partition down to one element when the threshold is 0", () => {
+    expect(dualPivotQuickSort([1], undefined, 0, 0, 0)).toEqual([1]);
+    const two = { key: 2 };
+    const one = { key: 1 };
+    expect(
+      dualPivotQuickSort([two, one], (a, b) => a.key - b.key, 0, 1, 0),
+    ).toEqual([one, two]);
+    expect(dualPivotQuickSort([3, 1, 2], undefined, 0, 2, 0)).toEqual([
+      1, 2, 3,
+    ]);
+  });
+
+  test("should return the elements unchanged when the end is NaN", () => {
+    expect(dualPivotQuickSort([3, 1, 2], undefined, 0, Number.NaN)).toEqual([
+      3, 1, 2,
     ]);
   });
 });

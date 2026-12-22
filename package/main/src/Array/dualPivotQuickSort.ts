@@ -7,6 +7,7 @@ import type { CompareFunction } from "$/array/compareFunction";
 interface PartitionResult {
   leftPivotIndex: number;
   rightPivotIndex: number;
+  hasManyTies: boolean;
 }
 
 /**
@@ -43,7 +44,8 @@ Select dual pivots and partition the array into three parts
 @param low - Starting index
 @param high - Ending index
 @param compareFunction - Comparison function
-@returns Object containing left and right pivot indices
+@returns Object containing left and right pivot indices and whether at least a
+quarter of the elements between them was seen to equal a pivot
 */
 const partition = <T>(
   array: T[],
@@ -73,57 +75,60 @@ const partition = <T>(
   );
 
   // Move pivots to ends
-  if (leftPivotIndex !== low) {
-    const lowValue = array[low];
-    array[low] = array[leftPivotIndex];
-    array[leftPivotIndex] = lowValue;
-  }
-  if (rightPivotIndex !== high) {
-    const highValue = array[high];
-    array[high] = array[rightPivotIndex];
-    array[rightPivotIndex] = highValue;
-  }
+  const lowValue = array[low];
+  array[low] = array[leftPivotIndex];
+  array[leftPivotIndex] = lowValue;
+  const highValue = array[high];
+  array[high] = array[rightPivotIndex];
+  array[rightPivotIndex] = highValue;
 
   // Swap pivots if needed
+  // Stryker disable next-line EqualityOperator: equal pivots can be swapped
   if (compareFunction(array[low], array[high]) > 0) {
-    const lowValue = array[low];
+    const largerPivot = array[low];
     array[low] = array[high];
-    array[high] = lowValue;
+    array[high] = largerPivot;
   }
 
   // Initialize partition boundaries
   let left = low + 1;
   let right = high - 1;
   let current = left;
+  let tieCount = 0;
 
   // Partition into three parts
   while (current <= right) {
-    // Handle elements smaller than left pivot
-    if (compareFunction(array[current], array[low]) < 0) {
+    const leftOrder = compareFunction(array[current], array[low]);
+    if (leftOrder < 0) {
+      // Handle elements smaller than left pivot
       const currentValue = array[current];
       array[current] = array[left];
       array[left] = currentValue;
       left++;
-    }
-    // Handle elements larger than right pivot
-    else if (compareFunction(array[current], array[high]) > 0) {
-      // Find suitable position from right
-      while (
-        current < right &&
-        compareFunction(array[right], array[high]) > 0
-      ) {
+    } else {
+      const rightOrder = compareFunction(array[current], array[high]);
+      if (rightOrder > 0) {
+        // Handle elements larger than right pivot
+        // Find suitable position from right
+        while (
+          current < right &&
+          compareFunction(array[right], array[high]) > 0
+        ) {
+          right--;
+        }
+        const currentValue = array[current];
+        array[current] = array[right];
+        array[right] = currentValue;
         right--;
-      }
-      const currentValue = array[current];
-      array[current] = array[right];
-      array[right] = currentValue;
-      right--;
-      // Check if swapped element is smaller than left pivot
-      if (compareFunction(array[current], array[low]) < 0) {
-        const swappedValue = array[current];
-        array[current] = array[left];
-        array[left] = swappedValue;
-        left++;
+        // Check if swapped element is smaller than left pivot
+        if (compareFunction(array[current], array[low]) < 0) {
+          const swappedValue = array[current];
+          array[current] = array[left];
+          array[left] = swappedValue;
+          left++;
+        }
+      } else if (leftOrder === 0 || rightOrder === 0) {
+        tieCount++;
       }
     }
     current++;
@@ -139,7 +144,48 @@ const partition = <T>(
   array[high] = array[right];
   array[right] = rightPivotValue;
 
-  return { leftPivotIndex: left, rightPivotIndex: right };
+  return {
+    leftPivotIndex: left,
+    rightPivotIndex: right,
+    // Stryker disable next-line EqualityOperator: exactly a quarter can be handled either way
+    hasManyTies: tieCount * 4 >= right - left,
+  };
+};
+
+/**
+Move the elements that equal a pivot next to it, so that only the elements
+strictly between the pivots are left to sort
+@param array - Partitioned array
+@param leftPivotIndex - Index of the left pivot
+@param rightPivotIndex - Index of the right pivot
+@param compareFunction - Comparison function
+@returns Start and end index of the remaining elements
+*/
+const moveTiesToPivots = <T>(
+  array: T[],
+  leftPivotIndex: number,
+  rightPivotIndex: number,
+  compareFunction: CompareFunction<T>,
+): [number, number] => {
+  let start = leftPivotIndex + 1;
+  let end = rightPivotIndex - 1;
+  let current = start;
+  while (current <= end) {
+    const value = array[current];
+    if (compareFunction(value, array[leftPivotIndex]) === 0) {
+      array[current] = array[start];
+      array[start] = value;
+      start++;
+      current++;
+    } else if (compareFunction(value, array[rightPivotIndex]) === 0) {
+      array[current] = array[end];
+      array[end] = value;
+      end--;
+    } else {
+      current++;
+    }
+  }
+  return [start, end];
 };
 
 /**
@@ -173,7 +219,7 @@ const sortRange = <T>(
   }
 
   // Get partition indices
-  const { leftPivotIndex, rightPivotIndex } = partition(
+  const { leftPivotIndex, rightPivotIndex, hasManyTies } = partition(
     array,
     start,
     end,
@@ -190,15 +236,17 @@ const sortRange = <T>(
   );
 
   // Sort middle partition
-  if (rightPivotIndex - leftPivotIndex > 1) {
-    sortRange(
-      array,
-      leftPivotIndex + 1,
-      rightPivotIndex - 1,
-      compareFunction,
-      insertionSortThreshold,
-    );
-  }
+  // Without the ties, few distinct values cannot make it recurse n / 2 deep
+  const [middleStart, middleEnd] = hasManyTies
+    ? moveTiesToPivots(array, leftPivotIndex, rightPivotIndex, compareFunction)
+    : [leftPivotIndex + 1, rightPivotIndex - 1];
+  sortRange(
+    array,
+    middleStart,
+    middleEnd,
+    compareFunction,
+    insertionSortThreshold,
+  );
 
   // Sort right partition
   sortRange(
@@ -227,6 +275,7 @@ export const dualPivotQuickSort = <T>(
   array: T[],
   compareFunction: CompareFunction<T> = compareFunctionDefault<T>,
   startIndex = 0,
+  // Stryker disable next-line ArithmeticOperator: validateRange clamps the end
   endIndex = array.length - 1,
   insertionSortThreshold = 10,
 ): T[] => {
