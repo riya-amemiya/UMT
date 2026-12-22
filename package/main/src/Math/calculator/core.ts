@@ -17,6 +17,7 @@ export const calculatorCore = <T extends Record<string, string | number>>(
 
   // A number in parentheses contains no operation and is returned unchanged
   if (
+    // Stryker disable next-line StringLiteral: only avoids the slower check below
     expression.includes("(") &&
     !Number.isNaN(Number(expression.replaceAll(/[()]/g, "")))
   ) {

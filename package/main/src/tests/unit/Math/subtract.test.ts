@@ -79,6 +79,12 @@ describe("subtract function", () => {
     expect(subtract(2 ** 53, -1, -1)).toBe(2 ** 53 + 2);
   });
 
+  it("should throw without arguments", () => {
+    expect(() => subtract()).toThrow(
+      new TypeError("subtract requires at least one number"),
+    );
+  });
+
   it("should follow the native rules for non-finite numbers", () => {
     expect(subtract(9.5, Number.NEGATIVE_INFINITY)).toBe(
       Number.POSITIVE_INFINITY,

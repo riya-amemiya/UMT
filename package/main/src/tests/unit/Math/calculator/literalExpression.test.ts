@@ -50,6 +50,7 @@ describe("literalExpression function", () => {
   // Invalid equations
   test("should handle invalid equations", () => {
     expect(literalExpression("x=x")).toBe("");
+    expect(literalExpression("2*x=2*x")).toBe("");
   });
 
   test("should handle a variable after the constant", () => {
@@ -73,12 +74,18 @@ describe("literalExpression function", () => {
   test("should handle the variable on both sides", () => {
     expect(literalExpression("2x=x+4")).toBe("4");
     expect(literalExpression("x+1=x")).toBe("");
+    expect(literalExpression("x+x=1")).toBe("1/2");
   });
 
   test("should handle decimal and negative coefficients", () => {
     expect(literalExpression("0.5x=1")).toBe("2");
     expect(literalExpression("-x=5")).toBe("-5");
     expect(literalExpression("2x=0.5")).toBe("1/4");
+  });
+
+  test("should return a fraction only if the variable has a coefficient", () => {
+    expect(literalExpression("1+x=1.5")).toBe("0.5");
+    expect(literalExpression("3x-2x=0.5")).toBe("1/2");
   });
 
   test("should return the quotient if it has no exact fraction", () => {
@@ -90,10 +97,20 @@ describe("literalExpression function", () => {
     for (const equation of [
       "2x=3+$1",
       "2x=2^2^2^2^2",
+      "",
+      "=",
+      " = ",
+      "x=",
+      "x = ",
+      "=x",
+      "=xx",
       "2x=",
+      "=2x",
+      "5=",
       "=5",
       "x+y=3",
       "x2=4",
+      "x2+3=8",
       "3 2x=4",
       "(1+x+1)*2=4",
       "x=1=2",
@@ -106,5 +123,6 @@ describe("literalExpression function", () => {
   test("should return the constant of a solved equation as written", () => {
     expect(literalExpression("x=5/0")).toBe("5/0");
     expect(literalExpression("5/0=x")).toBe("5/0");
+    expect(literalExpression("ab=(5)")).toBe("(5)");
   });
 });

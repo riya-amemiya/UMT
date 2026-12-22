@@ -16,6 +16,7 @@ export const calculator = <T extends Record<string, string | number>>(
   expression: string,
   exchange?: T,
 ) => {
+  // Stryker disable next-line Regex: "+" only removes a run of whitespace at once
   const cleanExpression = expression.replaceAll(/\s+/g, "");
   return cleanExpression.includes("=")
     ? literalExpression(cleanExpression)

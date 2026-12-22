@@ -48,12 +48,19 @@ describe("solveEquation function", () => {
     ).toEqual([2, 5, 3]);
   });
 
-  it("should not add columns to the coefficients", () => {
+  it("should not change the arguments", () => {
     const coefficients = [
       [1, 6],
-      [1, 1],
+      [2, 1],
     ];
-    solveEquation(coefficients, [33, 8]);
-    expect(coefficients.map((row) => row.length)).toEqual([2, 2]);
+    const rows = [...coefficients];
+    const constants = [33, 11];
+    expect(solveEquation(coefficients, constants)).toEqual([3, 5]);
+    expect(coefficients).toEqual([
+      [1, 6],
+      [2, 1],
+    ]);
+    expect(coefficients[0]).toBe(rows[0]);
+    expect(constants).toEqual([33, 11]);
   });
 });

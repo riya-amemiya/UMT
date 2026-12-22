@@ -1,12 +1,15 @@
 import {
+  array,
   assert,
   constantFrom,
   integer,
   nat,
   property,
   stringMatching,
+  tuple,
 } from "fast-check";
 
+import { calculator } from "@/Math/calculator";
 import { mathConverter } from "@/Math/mathConverter";
 
 const evaluate = (sumOfProducts: string) => {
@@ -55,6 +58,33 @@ describe("mathConverter properties", () => {
         const converted = mathConverter(`${n}*${n}`);
         expect(mathConverter(converted)).toBe(converted);
       }),
+    );
+  });
+
+  it("keeps the value of an expression around the square", async () => {
+    const operand = integer({ min: 0, max: 99 }).map((value) => `${value}`);
+    const piece = constantFrom("+", "-", "*", "/", "(", ")", " ");
+    const square = integer({ min: 0, max: 999 }).chain((n) =>
+      constantFrom(`${n}*${n}`, `${n}^2`),
+    );
+    const part = tuple(piece, piece, operand).map((parts) => parts.join(""));
+    await assert(
+      property(
+        operand,
+        array(part, { maxLength: 2 }),
+        piece,
+        square,
+        array(part, { maxLength: 2 }),
+        (first, left, operator, middle, right) => {
+          const equation = `${first}${left.join("")}${operator}${middle}${right.join("")}`;
+          const converted = mathConverter(equation);
+          const value = Number(calculator(equation));
+          if (converted !== equation && Number.isFinite(value)) {
+            expect(Number(calculator(converted))).toBeCloseTo(value, 3);
+          }
+        },
+      ),
+      { numRuns: 1000 },
     );
   });
 
