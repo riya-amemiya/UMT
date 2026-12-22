@@ -225,6 +225,17 @@ describe("getObjectsDiff", () => {
     expect(Object.hasOwn(result, "__proto__")).toBe(false);
   });
 
+  test("should ignore symbol keys for one object and for several", () => {
+    const object = { a: 1, [Symbol("key")]: 2 };
+    expect(Reflect.ownKeys(getObjectsDiff(object))).toEqual(["a"]);
+    expect(Reflect.ownKeys(getObjectsDiff(object, {}))).toEqual(["a"]);
+  });
+
+  test("should not give an own __proto__ key for a single object", () => {
+    const object = JSON.parse('{"__proto__":{"polluted":true},"a":1}');
+    expect(Reflect.ownKeys(getObjectsDiff(object))).toEqual(["a"]);
+  });
+
   test("should keep an empty object that only one input has", () => {
     expect(getObjectsDiff({}, { a: {} })).toEqual({ a: {} });
   });

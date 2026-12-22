@@ -22,7 +22,8 @@ const mergePair = (target: unknown, source: unknown): unknown => {
 /**
 Deeply merges multiple objects into a single object
 @param target - The target object to merge into
-@param sources - The source objects to merge from
+@param sources - The source objects to merge from. A source that is null or
+undefined is skipped.
 @returns The deeply merged object
 
 @remarks
@@ -44,7 +45,9 @@ export const mergeDeep = <
 ): T & UnionToIntersection<U[number]> => {
   let result: unknown = target;
   for (const source of sources) {
-    result = mergePair(result, source);
+    if (source != null) {
+      result = mergePair(result, source);
+    }
   }
   return result as T & UnionToIntersection<U[number]>;
 };

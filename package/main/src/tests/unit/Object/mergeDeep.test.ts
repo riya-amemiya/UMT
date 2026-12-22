@@ -349,6 +349,16 @@ describe("mergeDeep", () => {
     expect(mergeDeep(target, { a: 1 })).toEqual({ a: 1 });
   });
 
+  it.each([null, undefined])("should skip the source %s", (nothing) => {
+    const source = nothing as unknown as Record<string, unknown>;
+    expect(mergeDeep({ a: 1 }, source)).toEqual({ a: 1 });
+    expect(mergeDeep({ a: 1 }, source, { b: 1 }, source)).toEqual({
+      a: 1,
+      b: 1,
+    });
+    expect(mergeDeep({ a: { b: 1 } }, { a: source })).toEqual({ a: nothing });
+  });
+
   it("should handle more sources than the call stack is deep", () => {
     const sources = Array.from({ length: 50_000 }, (_, index) => ({
       last: index,

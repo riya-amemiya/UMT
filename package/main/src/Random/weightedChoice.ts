@@ -14,6 +14,7 @@ Items with non-positive weights are skipped from the pool.
 @template T - Element type
 @param {readonly WeightedItem<T>[]} items - Items with non-negative weights
 @returns {T} A randomly selected element
+@throws {TypeError} If no item has a positive weight
 @example
 weightedChoice([{ value: "a", weight: 1 }, { value: "b", weight: 4 }]);
 */
@@ -26,6 +27,9 @@ export const weightedChoice = <T>(items: readonly WeightedItem<T>[]): T => {
       total += item.weight;
     }
     cumulative.push(total);
+  }
+  if (total === 0) {
+    throw new TypeError("weightedChoice needs an item with a positive weight");
   }
   if (total === Number.POSITIVE_INFINITY) {
     return weightedChoice(

@@ -47,6 +47,17 @@ describe("weightedChoice", () => {
     }
   });
 
+  it("throws when no item has a positive weight", () => {
+    const error = new TypeError(
+      "weightedChoice needs an item with a positive weight",
+    );
+    for (const weights of [[], [0], [0, -0], [-1, Number.NaN]]) {
+      expect(() =>
+        weightedChoice(weights.map((weight) => ({ value: "a", weight }))),
+      ).toThrow(error);
+    }
+  });
+
   it("follows the weights when their total overflows", () => {
     const random = vi.spyOn(Math, "random");
     const choose = (weights: number[], source: number) => {
