@@ -36,7 +36,11 @@ jobs:
           node-version: 24.x
       - run: bun install --frozen-lockfile
       - name: Mutation test
-        run: time make test-mutation STRYKER_ARGS="--mutate 'src/{${{ matrix.dirs }},}/**/*.ts,!src/**/{isBrowser,isNode,isNodeWebkit,isBun}.ts'"
+        env:
+          DIRS: ${{ matrix.dirs }}
+        run: |
+          mutate=$(for d in ${DIRS//,/ }; do printf 'src/%s/**/*.ts,' "$d"; done)'!src/**/isBrowser.ts,!src/**/isNode.ts,!src/**/isNodeWebkit.ts,!src/**/isBun.ts'
+          time make test-mutation STRYKER_ARGS="--mutate '$mutate'"
       - name: Summary
         if: always()
         run: |
