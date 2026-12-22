@@ -43,13 +43,10 @@ const findNumberEnd = (text: string, start: number): number => {
   if (text[end] === ".") {
     end = skipDigits(text, end + 1);
   }
-  if (end > start && (text[end] === "e" || text[end] === "E")) {
-    const sign = text[end + 1];
-    const exponentStart = end + (sign === "+" || sign === "-" ? 2 : 1);
-    const exponentEnd = skipDigits(text, exponentStart);
-    return exponentEnd > exponentStart ? exponentEnd : end;
-  }
-  return end;
+  // A sign or the first digit follows. Anything else makes the operand NaN.
+  return end > start && (text[end] === "e" || text[end] === "E")
+    ? skipDigits(text, end + 2)
+    : end;
 };
 
 const applyOperator = (operator: string, x: number, y: number): number => {
@@ -89,8 +86,10 @@ export const evaluateExpression = <T extends Record<string, string | number>>(
   expression: string,
   rates?: T,
 ): number => {
+  // Stryker disable ArrayDeclaration: an element is only read after it was written
   const values: number[] = [];
   const operators: string[] = [];
+  // Stryker restore ArrayDeclaration
   let valueCount = 0;
   let operatorCount = 0;
   let index = 0;
@@ -119,7 +118,11 @@ export const evaluateExpression = <T extends Record<string, string | number>>(
         index = end;
         expectsOperand = false;
       } else if (character === "(") {
-        operators[operatorCount++] = sign === 1 ? "+(" : "-(";
+        operators[operatorCount++] =
+          sign === 1
+            ? // Stryker disable next-line StringLiteral: the empty string has no waiting power and stays on the stack too
+              "+("
+            : "-(";
         sign = 1;
         index++;
       } else if (character === "+" || character === "-") {
@@ -137,6 +140,7 @@ export const evaluateExpression = <T extends Record<string, string | number>>(
     }
 
     while (
+      // Stryker disable next-line ConditionalExpression,EqualityOperator: only avoids reading before the first operator
       operatorCount > 0 &&
       waitingPowers[operators[operatorCount - 1]] >= arrivingPower
     ) {
@@ -159,7 +163,7 @@ export const evaluateExpression = <T extends Record<string, string | number>>(
       }
       operatorCount--;
       if (operators[operatorCount] === "-(") {
-        values[valueCount - 1] *= -1;
+        values[valueCount - 1] = -values[valueCount - 1];
       }
       index++;
     } else {

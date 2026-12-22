@@ -17,6 +17,7 @@ export const findCurrencySymbol = <T extends Record<string, string | number>>(
   let longest = "";
   for (const symbol in rates) {
     if (
+      // Stryker disable next-line EqualityOperator: two matching symbols of the same length are the same symbol
       symbol.length > longest.length &&
       text.startsWith(symbol, index) &&
       isNumber(rates[symbol])

@@ -12,16 +12,12 @@ const isSolvedFor = (variable: string, value: string): boolean => {
   return variableName.test(variable) && !/[A-Za-z]/.test(value);
 };
 
-const findCoefficientStart = (
-  side: string,
-  nameStart: number,
-  minimum: number,
-): number => {
+const findCoefficientStart = (side: string, nameStart: number): number => {
   let start = nameStart;
-  while (start > minimum && /[\d.]/.test(side[start - 1])) {
+  while (/[\d.]/.test(side.charAt(start - 1))) {
     start--;
   }
-  while (start > minimum && /[+-]/.test(side[start - 1])) {
+  while (/[+-]/.test(side.charAt(start - 1))) {
     start--;
   }
   return start;
@@ -43,11 +39,11 @@ const evaluateTerms = (terms: string, start: number): number => {
 // the side is not a sum of constants and multiples of the variable.
 const parseSide = (side: string) => {
   let coefficient = 0;
-  let constant = side === "" ? Number.NaN : 0;
+  let constant = 0;
   let position = 0;
 
   for (const match of side.matchAll(/[A-Za-z]+/g)) {
-    const start = findCoefficientStart(side, match.index, position);
+    const start = findCoefficientStart(side, match.index);
     const factor = side.slice(start, match.index);
     constant = addition(
       constant,
@@ -55,7 +51,7 @@ const parseSide = (side: string) => {
     );
     coefficient = addition(
       coefficient,
-      evaluateTerms(/[\d.]$/.test(factor) ? factor : `${factor}1`, start),
+      evaluateTerms(/[\d.]/.test(factor) ? factor : `${factor}1`, start),
     );
     position = match.index + match[0].length;
   }
@@ -84,10 +80,12 @@ const formatFraction = (numerator: number, denominator: number): string => {
 Solves literal equations with variables
 @param {string} x - Equation string
 @returns {string} Solution result, an empty string if there is no unique
-solution, or the equation unchanged if it is not linear in one variable
+solution, or the equation unchanged if a side is empty or if it is not linear
+in one variable
 @example literalExpression("x+1=2"); // "1"
 @example literalExpression("2x=6"); // "3"
 @example literalExpression("3x+2=8"); // "2"
+@example literalExpression("x="); // "x="
 */
 export const literalExpression = (x: string): string => {
   const sides = x.split("=").map((side) => side.trim());
@@ -95,8 +93,12 @@ export const literalExpression = (x: string): string => {
     return x;
   }
 
-  // Handle invalid equations like x=x
   const [left, right] = sides;
+  if (left === "" || right === "") {
+    return x;
+  }
+
+  // Handle invalid equations like x=x
   if (left === right) {
     return "";
   }
@@ -126,6 +128,7 @@ export const literalExpression = (x: string): string => {
     return "";
   }
 
+  // Stryker disable next-line EqualityOperator: the coefficient is not zero here
   const numerator = coefficient < 0 ? -constant : constant;
   const denominator = Math.abs(coefficient);
 

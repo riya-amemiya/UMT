@@ -46,7 +46,7 @@ describe("solveEquation properties", () => {
     await assert(
       property(solvableSystem, ({ coefficients, tenths }) => {
         const solution = solveEquation(
-          coefficients.map((row) => [...row]),
+          coefficients,
           coefficients.map((row) => evaluate(row, tenths) / 10),
         );
         // Adding 0 turns -0 into 0.
@@ -61,17 +61,24 @@ describe("solveEquation properties", () => {
     await assert(
       property(solvableSystem, ({ coefficients, tenths }) => {
         const constants = coefficients.map((row) => evaluate(row, tenths));
-        const forward = solveEquation(
-          coefficients.map((row) => [...row]),
-          [...constants],
-        );
+        const forward = solveEquation(coefficients, constants);
         const backward = solveEquation(
-          coefficients.map((row) => [...row]).toReversed(),
+          coefficients.toReversed(),
           constants.toReversed(),
         );
         expect(forward.map((value) => value + 0)).toEqual(
           backward.map((value) => value + 0),
         );
+      }),
+    );
+  });
+
+  it("does not change the arguments", async () => {
+    await assert(
+      property(solvableSystem, ({ coefficients, tenths }) => {
+        const copies = structuredClone({ coefficients, tenths });
+        solveEquation(coefficients, tenths);
+        expect({ coefficients, tenths }).toEqual(copies);
       }),
     );
   });

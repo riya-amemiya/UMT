@@ -59,6 +59,11 @@ describe("calculatorCore function", () => {
       expect(calculatorCore("(8/2)")).toBe("4");
     });
 
+    test("should return a number in parentheses unchanged", () => {
+      expect(calculatorCore("(5)")).toBe("(5)");
+      expect(calculatorCore("((-5))")).toBe("((-5))");
+    });
+
     test("should handle invalid parentheses", () => {
       expect(calculatorCore("(2+")).toBe("(2+");
       expect(calculatorCore("2+)")).toBe("2+)");
@@ -127,6 +132,7 @@ describe("calculatorCore function", () => {
       expect(calculatorCore("42")).toBe("42");
       expect(calculatorCore("0")).toBe("0");
       expect(calculatorCore("-5")).toBe("-5");
+      expect(calculatorCore("0x10")).toBe("16");
     });
   });
 
