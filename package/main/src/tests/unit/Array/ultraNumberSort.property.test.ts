@@ -2,6 +2,7 @@ import {
   array,
   assert,
   boolean,
+  constantFrom,
   double,
   integer,
   oneof,
@@ -10,18 +11,15 @@ import {
 
 import { ultraNumberSort } from "@/Array/ultraNumberSort";
 
-// Adding 0 folds -0 into 0, because counting sort does not keep the sign of
-// zero and no order between the two is promised.
-const foldZero = (values: number[]) => values.map((value) => value + 0);
-
+// Typed arrays sort -0 before 0, which a comparison function cannot tell apart
 const sortWithNaNLast = (values: number[], ascending: boolean) => {
-  const numbers = values
-    .filter((value) => !Number.isNaN(value))
-    .sort((a, b) => (a < b ? -1 : Number(a > b)));
-  return foldZero([
+  const numbers = Float64Array.from(
+    values.filter((value) => !Number.isNaN(value)),
+  ).sort();
+  return [
     ...(ascending ? numbers : numbers.reverse()),
     ...values.filter((value) => Number.isNaN(value)),
-  ]);
+  ];
 };
 
 describe("ultraNumberSort properties", () => {
@@ -34,7 +32,7 @@ describe("ultraNumberSort properties", () => {
         }),
         boolean(),
         (values, ascending) => {
-          expect(foldZero(ultraNumberSort(values, ascending))).toEqual(
+          expect(ultraNumberSort(values, ascending)).toEqual(
             sortWithNaNLast(values, ascending),
           );
         },
@@ -55,7 +53,7 @@ describe("ultraNumberSort properties", () => {
         boolean(),
         (offset, distances, ascending) => {
           const values = distances.map((distance) => offset + distance);
-          expect(foldZero(ultraNumberSort(values, ascending))).toEqual(
+          expect(ultraNumberSort(values, ascending)).toEqual(
             sortWithNaNLast(values, ascending),
           );
         },
@@ -72,7 +70,7 @@ describe("ultraNumberSort properties", () => {
         }),
         boolean(),
         (values, ascending) => {
-          expect(foldZero(ultraNumberSort(values, ascending))).toEqual(
+          expect(ultraNumberSort(values, ascending)).toEqual(
             sortWithNaNLast(values, ascending),
           );
         },
@@ -86,7 +84,7 @@ describe("ultraNumberSort properties", () => {
         array(double(), { minLength: 2, maxLength: 3 }),
         boolean(),
         (values, ascending) => {
-          expect(foldZero(ultraNumberSort(values, ascending))).toEqual(
+          expect(ultraNumberSort(values, ascending)).toEqual(
             sortWithNaNLast(values, ascending),
           );
         },
@@ -112,7 +110,39 @@ describe("ultraNumberSort properties", () => {
             { length },
             (_, index) => pool[index % pool.length] * ((index % 7) - 3),
           );
-          expect(foldZero(ultraNumberSort(values, ascending))).toEqual(
+          expect(ultraNumberSort(values, ascending)).toEqual(
+            sortWithNaNLast(values, ascending),
+          );
+        },
+      ),
+    );
+  });
+
+  it("orders -0 and 0 like a typed array for every length", async () => {
+    const zero = constantFrom(0, -0);
+    await assert(
+      property(
+        oneof(
+          array(oneof(zero, integer({ min: -9, max: 9 })), {
+            maxLength: 300,
+            size: "max",
+          }),
+          array(
+            oneof(
+              zero,
+              double(),
+              constantFrom(
+                Number.NaN,
+                Number.POSITIVE_INFINITY,
+                Number.NEGATIVE_INFINITY,
+              ),
+            ),
+            { maxLength: 300, size: "max" },
+          ),
+        ),
+        boolean(),
+        (values, ascending) => {
+          expect(ultraNumberSort(values, ascending)).toEqual(
             sortWithNaNLast(values, ascending),
           );
         },
