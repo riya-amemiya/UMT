@@ -34,6 +34,11 @@ describe("regexMatch", () => {
     expect(rule.validate("a")).toBe(true);
   });
 
+  it("should not throw for a value that is no string", () => {
+    expect(regexMatch(/1/).validate(123 as unknown as string)).toBe(true);
+    expect(regexMatch(/a/).validate(123 as unknown as string)).toBe(false);
+  });
+
   it("should be a rule for strings", () => {
     expect(regexMatch(/a/).type).toBe("string");
   });
