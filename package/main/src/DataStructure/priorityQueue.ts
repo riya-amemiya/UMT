@@ -165,6 +165,7 @@ export class PriorityQueue<T> {
       removed.dequeue();
       added.dequeue();
     }
+    // biome-ignore lint/style/noNonNullAssertion: the queue holds the priority of every element
     return added.peek()!;
   }
 

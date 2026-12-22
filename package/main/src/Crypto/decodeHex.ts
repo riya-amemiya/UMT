@@ -22,8 +22,8 @@ export const decodeHex = (input: string): Uint8Array => {
 
   // Stryker disable next-line EqualityOperator: a write past the end is ignored
   for (let index = 0; index < byteLength; index++) {
-    const high = input.codePointAt(index * 2)!;
-    const low = input.codePointAt(index * 2 + 1)!;
+    const high = Number(input.codePointAt(index * 2));
+    const low = Number(input.codePointAt(index * 2 + 1));
     output[index] =
       ((HEX_DECODE_TABLE[high] ?? 0) << 4) | (HEX_DECODE_TABLE[low] ?? 0);
   }

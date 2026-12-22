@@ -1,11 +1,11 @@
 import { BASE32_ALPHABET } from "./constants";
 
 const BASE32_DECODE_TABLE = new Uint8Array(256);
-const BASE32_PADDING_CHAR_CODE = "=".codePointAt(0);
+const BASE32_ALPHABET_CODES = new TextEncoder().encode(BASE32_ALPHABET);
+// "="
+const BASE32_PADDING_CHAR_CODE = 0x3d;
 
-for (const [value, code] of new TextEncoder()
-  .encode(BASE32_ALPHABET)
-  .entries()) {
+for (const [value, code] of BASE32_ALPHABET_CODES.entries()) {
   BASE32_DECODE_TABLE[code] = value;
 }
 
@@ -26,7 +26,7 @@ export const decodeBase32 = (input: string): Uint8Array => {
   let bufferLength = 0;
 
   for (let index = 0; index < input.length; index++) {
-    const code = input.codePointAt(index)!;
+    const code = Number(input.codePointAt(index));
     if (code === BASE32_PADDING_CHAR_CODE) {
       continue;
     }
