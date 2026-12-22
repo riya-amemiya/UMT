@@ -44,19 +44,21 @@ func PadStart(s string, length int, pad string) string {
 
 // PadEnd pads the end of a string with another string until the target length is reached.
 func PadEnd(s string, length int, pad string) string {
-	if pad == "" {
+	if pad == "" || len(s) >= length {
 		return s
 	}
 
-	result := s
-	for len(result) < length {
-		remaining := length - len(result)
+	var result strings.Builder
+	result.Grow(length)
+	result.WriteString(s)
+	for result.Len() < length {
+		remaining := length - result.Len()
 		if remaining >= len(pad) {
-			result += pad
+			result.WriteString(pad)
 		} else {
-			result += pad[:remaining]
+			result.WriteString(pad[:remaining])
 		}
 	}
 
-	return result
+	return result.String()
 }
