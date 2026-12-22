@@ -18,54 +18,51 @@ solveEquation([
 ], [4, 10]); // returns [-2, 6]
 @description
 Uses Gaussian elimination with partial pivoting to solve a system of linear equations.
-The solution is rounded to 1 decimal place.
+The solution is rounded to 1 decimal place. The arguments are not changed.
 */
 export const solveEquation = (
   coefficients: number[][],
   constants: number[],
 ): number[] => {
   const n = constants.length;
+  const matrix = coefficients.map((row) => [...row]);
+  const values = [...constants];
   for (let index = 0; index < n; index++) {
     // Find the max element in the column (partial pivoting)
-    let maxElement = Math.abs(coefficients[index][index]);
+    let maxElement = Math.abs(matrix[index][index]);
     let maxRow = index;
     for (let row = index + 1; row < n; row++) {
       // Stryker disable next-line EqualityOperator: any row with the largest element is a valid pivot
-      if (Math.abs(coefficients[row][index]) <= maxElement) {
+      if (Math.abs(matrix[row][index]) <= maxElement) {
         continue;
       }
 
-      maxElement = Math.abs(coefficients[row][index]);
+      maxElement = Math.abs(matrix[row][index]);
       maxRow = row;
     }
 
     // Swap the row with the max element to the top of the matrix
-    for (let col = index; col < n; col++) {
-      const temporary = coefficients[maxRow][col];
-      coefficients[maxRow][col] = coefficients[index][col];
-      coefficients[index][col] = temporary;
-    }
+    const pivotRow = matrix[maxRow];
+    matrix[maxRow] = matrix[index];
+    matrix[index] = pivotRow;
 
-    const temporary = constants[maxRow];
-    constants[maxRow] = constants[index];
-    constants[index] = temporary;
+    const pivotValue = values[maxRow];
+    values[maxRow] = values[index];
+    values[index] = pivotValue;
 
     // Perform elimination on the rows below
     for (let row = index + 1; row < n; row++) {
-      const factor = division(
-        coefficients[row][index],
-        coefficients[index][index],
-      );
+      const factor = division(matrix[row][index], matrix[index][index]);
 
-      constants[row] = subtract(
-        constants[row],
-        multiplication(factor, constants[index]),
+      values[row] = subtract(
+        values[row],
+        multiplication(factor, values[index]),
       );
 
       for (let col = index; col < n; col++) {
-        coefficients[row][col] = subtract(
-          coefficients[row][col],
-          multiplication(factor, coefficients[index][col]),
+        matrix[row][col] = subtract(
+          matrix[row][col],
+          multiplication(factor, matrix[index][col]),
         );
       }
     }
@@ -80,13 +77,13 @@ export const solveEquation = (
     for (let col = row + 1; col < n; col++) {
       sum = addition(
         sum,
-        multiplication(coefficients[row][col], solution[n - col - 1]),
+        multiplication(matrix[row][col], solution[n - col - 1]),
       );
     }
 
     solution[solutionWrite++] = division(
-      subtract(constants[row], sum),
-      coefficients[row][row],
+      subtract(values[row], sum),
+      matrix[row][row],
     );
   }
 

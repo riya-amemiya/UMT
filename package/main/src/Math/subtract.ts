@@ -27,6 +27,7 @@ const subtractDecimals = (numbers: number[], scale: number): number => {
 Performs subtraction with arbitrary number of arguments without floating point errors
 @param  {number[]} numbers Array of numbers to subtract
 @returns {number} The result of the subtraction
+@throws {TypeError} If there are no arguments
 @example subtract(0.1, 0.2); // -0.1
 @example subtract(1, 0.1, 0.2); // 0.7
 @description
@@ -35,6 +36,10 @@ The first argument is the minuend, and all subsequent arguments are subtracted
 from it.
 */
 export const subtract = (...numbers: number[]): number => {
+  if (numbers.length === 0) {
+    throw new TypeError("subtract requires at least one number");
+  }
+
   const native = subtractNative(numbers);
   // Stryker disable ConditionalExpression,BlockStatement,ArrowFunction: only skips the slower exact path
   if (
