@@ -20,6 +20,9 @@ describe("isPerfectSquare", () => {
   it("should handle large numbers", () => {
     expect(isPerfectSquare(100_000_000)).toBe(true);
     expect(isPerfectSquare(100_000_002)).toBe(false);
+    // The square root rounds to the integer 94906265.
+    expect(isPerfectSquare(9_007_199_136_250_225)).toBe(true);
+    expect(isPerfectSquare(9_007_199_136_250_226)).toBe(false);
   });
 
   it("should handle non-integer numbers", () => {

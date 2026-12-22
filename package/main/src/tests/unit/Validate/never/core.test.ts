@@ -47,4 +47,8 @@ describe("never validation", () => {
     const accept = (value: Schema) => value;
     expect(typeof accept).toBe("function");
   });
+
+  it("returns an empty message by default", () => {
+    expect(never()(1 as never).message).toBe("");
+  });
 });

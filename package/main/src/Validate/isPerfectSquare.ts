@@ -9,10 +9,7 @@ isPerfectSquare(-4); // false
 isPerfectSquare(2.25); // false (non-integer input)
 */
 export const isPerfectSquare = (number_: number): boolean => {
-  if (number_ < 0) {
-    return false;
-  }
-
+  // The root of a negative number is NaN, which is no integer.
   const sqrt = Math.sqrt(number_);
   return Number.isInteger(sqrt) && sqrt * sqrt === number_;
 };

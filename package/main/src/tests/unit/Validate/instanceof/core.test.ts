@@ -98,4 +98,9 @@ describe("instanceOf validation", () => {
     const value: Schema = new Animal("rex");
     expect(validator(value).validate).toBe(true);
   });
+
+  it("returns an empty message on failure by default", () => {
+    // @ts-expect-error number is not a Map
+    expect(instanceOf(Map)(1).message).toBe("");
+  });
 });

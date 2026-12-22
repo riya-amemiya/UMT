@@ -268,4 +268,8 @@ describe("email", () => {
 
     expect(emailValidator(excessivelyLongLocal).validate).toBe(false);
   });
+
+  it("should be a rule for strings", () => {
+    expect(validateEmail().type).toBe("string");
+  });
 });

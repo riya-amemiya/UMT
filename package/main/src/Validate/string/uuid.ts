@@ -26,13 +26,6 @@ export const uuid = (
   // into the RegExp pattern. Reject anything else to block arbitrary regex
   // metacharacter injection via untrusted input.
   const safeVersions = versions.filter((v) => VALID_UUID_VERSIONS.has(v));
-  if (safeVersions.length === 0) {
-    return {
-      type: "string",
-      message,
-      validate: () => false,
-    };
-  }
 
   const versionRegexes = safeVersions.map(
     (version) =>
