@@ -41,4 +41,10 @@ describe("set", () => {
     set(target, [], 2);
     expect(target).toEqual({ a: 1 });
   });
+
+  it("keeps the siblings of the assigned property", () => {
+    const target = { a: { b: 1 } };
+    set(target, "a.c", 2);
+    expect(target).toEqual({ a: { b: 1, c: 2 } });
+  });
 });

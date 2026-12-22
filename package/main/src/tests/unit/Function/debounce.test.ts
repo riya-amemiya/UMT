@@ -150,4 +150,26 @@ describe("debounce", () => {
     debounced.cancel();
     expect(debounced.pending()).toBe(false);
   });
+
+  it("should schedule the timer with the full wait period", () => {
+    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
+    try {
+      debounce(vi.fn(), 100)();
+      expect(setTimeoutSpy.mock.calls.map(([, delay]) => delay)).toEqual([100]);
+    } finally {
+      setTimeoutSpy.mockRestore();
+    }
+  });
+
+  it("should leave no timer behind after cancel and flush", () => {
+    const debounced = debounce(vi.fn(), 100);
+
+    debounced();
+    debounced.cancel();
+    expect(vi.getTimerCount()).toBe(0);
+
+    debounced();
+    debounced.flush();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

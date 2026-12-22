@@ -89,4 +89,9 @@ describe("parseUserAgent", () => {
     const result = parseUserAgent(ua);
     expect(result).toEqual({ os: "other", browser: "other", device: "other" });
   });
+
+  it("should lowercase the user agent, not uppercase it", () => {
+    // "\u0131" is a dotless i, whose uppercase form is a plain "I".
+    expect(parseUserAgent("\u0131Phone").os).toBe("other");
+  });
 });

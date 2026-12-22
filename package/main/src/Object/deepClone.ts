@@ -1,16 +1,17 @@
 /**
 Recursively clones a value.
 */
-const cloneValue = (value: unknown, depth: number): unknown => {
+const cloneValue = (value: unknown): unknown => {
   if (value === null || typeof value !== "object") {
     return value;
   }
 
   if (Array.isArray(value)) {
     const length = value.length;
+    // Stryker disable next-line ArrayDeclaration: the length only saves growing
     const result = new Array(length);
     for (let index = 0; index < length; index++) {
-      result[index] = cloneValue(value[index], depth + 1);
+      result[index] = cloneValue(value[index]);
     }
     return result;
   }
@@ -26,7 +27,7 @@ const cloneValue = (value: unknown, depth: number): unknown => {
   if (value instanceof Map) {
     const result = new Map();
     for (const [k, v] of value) {
-      result.set(cloneValue(k, depth + 1), cloneValue(v, depth + 1));
+      result.set(cloneValue(k), cloneValue(v));
     }
     return result;
   }
@@ -34,7 +35,7 @@ const cloneValue = (value: unknown, depth: number): unknown => {
   if (value instanceof Set) {
     const result = new Set();
     for (const v of value) {
-      result.add(cloneValue(v, depth + 1));
+      result.add(cloneValue(v));
     }
     return result;
   }
@@ -42,7 +43,7 @@ const cloneValue = (value: unknown, depth: number): unknown => {
   // Plain object
   const result: Record<string, unknown> = {};
   for (const [key, value_] of Object.entries(value)) {
-    result[key] = cloneValue(value_, depth + 1);
+    result[key] = cloneValue(value_);
   }
   return result;
 };
@@ -72,7 +73,5 @@ If processing user-controlled input, sanitize with the appropriate
 - `removePrototypeMapDeep` — recursive sanitization of an array of objects (for deeply nested data)
 */
 export const deepClone = <T>(value: T): T => {
-  return value === null || typeof value !== "object"
-    ? value
-    : (cloneValue(value, 0) as T);
+  return cloneValue(value) as T;
 };

@@ -267,4 +267,9 @@ describe("pickDeep function", () => {
     expect(result).toEqual({ a: { b: undefined } });
     expect(Object.hasOwn(result.a, "b")).toBe(true);
   });
+
+  test("should not read properties of a string", () => {
+    const source = { a: "text" };
+    expect(pickDeep(source, "a.length" as "a")).toEqual({ a: {} });
+  });
 });

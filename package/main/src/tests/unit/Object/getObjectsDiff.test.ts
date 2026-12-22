@@ -224,4 +224,8 @@ describe("getObjectsDiff", () => {
     // own key of the result.
     expect(Object.hasOwn(result, "__proto__")).toBe(false);
   });
+
+  test("should keep an empty object that only one input has", () => {
+    expect(getObjectsDiff({}, { a: {} })).toEqual({ a: {} });
+  });
 });

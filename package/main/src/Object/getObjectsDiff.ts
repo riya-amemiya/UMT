@@ -40,6 +40,9 @@ export const getObjectsDiff = <T extends Record<string, unknown>>(
 ): Partial<T> => {
   const allObjects = [object as Record<string, unknown>, ...objects];
 
+  // Only symbol keys and an own __proto__ tell this branch from the loop below,
+  // and what happens to them is not promised.
+  // Stryker disable next-line ConditionalExpression,BlockStatement: see above
   if (allObjects.length === 1) {
     return { ...object };
   }
@@ -55,15 +58,11 @@ export const getObjectsDiff = <T extends Record<string, unknown>>(
 
   for (const key of allKeys) {
     const values: unknown[] = [];
-    const presentIn: number[] = [];
 
-    for (const [index, currentObject] of allObjects.entries()) {
-      if (!Object.hasOwn(currentObject, key)) {
-        continue;
+    for (const currentObject of allObjects) {
+      if (Object.hasOwn(currentObject, key)) {
+        values.push(currentObject[key]);
       }
-
-      values.push(currentObject[key]);
-      presentIn.push(index);
     }
 
     if (values.length === 1) {

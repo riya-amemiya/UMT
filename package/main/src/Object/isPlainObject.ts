@@ -21,15 +21,15 @@ export const isPlainObject = (
   }
 
   const prototype = Object.getPrototypeOf(value);
-  if (prototype === null || prototype === Object.prototype) {
+  if (
+    prototype === null ||
+    // Stryker disable next-line ConditionalExpression: shortcut for speed
+    prototype === Object.prototype
+  ) {
     return true;
   }
 
   // Handle objects created via Object.create(plainObject)
   // Check constructor on the prototype to avoid own-property shadowing
-  const prototypeConstructor = prototype.constructor;
-  return (
-    typeof prototypeConstructor === "function" &&
-    prototypeConstructor === Object
-  );
+  return prototype.constructor === Object;
 };

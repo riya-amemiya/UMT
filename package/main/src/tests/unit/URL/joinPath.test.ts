@@ -38,4 +38,8 @@ describe("joinPath", () => {
   it("should handle empty segments", () => {
     expect(joinPath("a", "", "b")).toBe("a/b");
   });
+
+  it("should return a single segment of slashes unchanged", () => {
+    expect(joinPath("/")).toBe("/");
+  });
 });

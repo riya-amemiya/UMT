@@ -24,11 +24,8 @@ joinPath("a", "b", "c");
 ```
 */
 export const joinPath = (...segments: string[]): string => {
-  if (segments.length === 0) {
-    return "";
-  }
-  if (segments.length === 1) {
-    return segments[0];
+  if (segments.length <= 1) {
+    return segments[0] ?? "";
   }
 
   const lastIndex = segments.length - 1;

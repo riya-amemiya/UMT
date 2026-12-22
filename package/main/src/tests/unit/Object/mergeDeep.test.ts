@@ -343,4 +343,19 @@ describe("mergeDeep", () => {
 
     expect(result).not.toBe(target);
   });
+
+  it("should replace an array target instead of copying its elements", () => {
+    const target = [1] as unknown as Record<string, unknown>;
+    expect(mergeDeep(target, { a: 1 })).toEqual({ a: 1 });
+  });
+
+  it("should handle more sources than the call stack is deep", () => {
+    const sources = Array.from({ length: 50_000 }, (_, index) => ({
+      last: index,
+    }));
+    expect(mergeDeep({ first: true }, ...sources)).toEqual({
+      first: true,
+      last: 49_999,
+    });
+  });
 });

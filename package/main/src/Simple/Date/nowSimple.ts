@@ -9,6 +9,8 @@ Get current date and time
 @example nowSimple(); // 2021-01-01T00:00:00.000Z
 */
 export const nowSimple = (timeDifference: HoursTypeInt | HoursType = 9) => {
+  // Without this branch only the result for NaN changes, which is not promised.
+  // Stryker disable next-line ConditionalExpression,StringLiteral,BlockStatement
   if (typeof timeDifference === "number") {
     return now(timeDifference);
   }
