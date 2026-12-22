@@ -1,9 +1,28 @@
+import { OneHourMs, OneMinuteMs, OneSecondMs } from "@/Consts/clock";
+
 export type DateBoundaryUnit =
   "second" | "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year";
+
+// When a clock is turned back, some local times occur twice and the Date setters
+// pick the first pass. This moves `start` to the pass that `date` is in. An hour
+// that is only prolonged, by a change of less than an hour, has one start.
+const inPassOf = (date: Date, start: Date, unitMs: number): Date => {
+  const elapsed = date.getTime() - start.getTime();
+  // Stryker disable next-line ConditionalExpression,BlockStatement: only skips the check for a second pass
+  if (elapsed < unitMs) {
+    return start;
+  }
+  const later = new Date(date.getTime() - (elapsed % unitMs));
+  return later.getHours() === start.getHours() &&
+    later.getMinutes() === start.getMinutes()
+    ? later
+    : start;
+};
 
 /**
 Returns a new Date set to the start of the given unit.
 Week start is Sunday (day 0).
+An hour that occurs twice when a clock is turned back counts as two hours.
 
 @param {Date} date - Base date
 @param {DateBoundaryUnit} unit - Boundary unit
@@ -17,15 +36,15 @@ export const startOf = (date: Date, unit: DateBoundaryUnit): Date => {
   switch (unit) {
     case "second": {
       result.setMilliseconds(0);
-      return result;
+      return inPassOf(date, result, OneSecondMs);
     }
     case "minute": {
       result.setSeconds(0, 0);
-      return result;
+      return inPassOf(date, result, OneMinuteMs);
     }
     case "hour": {
       result.setMinutes(0, 0, 0);
-      return result;
+      return inPassOf(date, result, OneHourMs);
     }
     case "day": {
       result.setHours(0, 0, 0, 0);

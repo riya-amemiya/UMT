@@ -125,3 +125,28 @@ describe("isSame", () => {
     expect(isSame(left, right, "day")).toBe(true);
   });
 });
+
+describe("isSame where a clock is turned back", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("tells the two passes of a repeated hour apart", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const first = new Date("2025-11-02T05:30:00Z");
+    const second = new Date("2025-11-02T06:30:00Z");
+    for (const unit of ["hour", "minute", "second"] as const) {
+      expect(isSame(first, second, unit)).toBe(false);
+      expect(isSame(second, new Date(second.getTime() + 1), unit)).toBe(true);
+    }
+    expect(isSame(first, second, "day")).toBe(true);
+  });
+
+  it("tells repeated minutes of a prolonged hour apart", () => {
+    vi.stubEnv("TZ", "Australia/Lord_Howe");
+    const first = new Date("2025-04-05T14:45:00Z");
+    const second = new Date("2025-04-05T15:15:00Z");
+    expect(isSame(first, second, "minute")).toBe(false);
+    expect(isSame(first, second, "second")).toBe(false);
+  });
+});

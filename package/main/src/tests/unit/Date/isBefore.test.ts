@@ -83,3 +83,20 @@ describe("isBefore", () => {
     ).toBe(false);
   });
 });
+
+describe("isBefore where a clock is turned back", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("orders the two passes of a repeated hour", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const first = new Date("2025-11-02T05:30:00Z");
+    const second = new Date("2025-11-02T06:30:00Z");
+    for (const unit of ["hour", "minute", "second"] as const) {
+      expect(isBefore(first, second, unit)).toBe(true);
+      expect(isBefore(second, first, unit)).toBe(false);
+    }
+    expect(isBefore(first, second, "day")).toBe(false);
+  });
+});

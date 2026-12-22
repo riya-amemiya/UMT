@@ -79,3 +79,20 @@ describe("isAfter", () => {
     ).toBe(false);
   });
 });
+
+describe("isAfter where a clock is turned back", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("orders the two passes of a repeated hour", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const first = new Date("2025-11-02T05:30:00Z");
+    const second = new Date("2025-11-02T06:30:00Z");
+    for (const unit of ["hour", "minute", "second"] as const) {
+      expect(isAfter(second, first, unit)).toBe(true);
+      expect(isAfter(first, second, unit)).toBe(false);
+    }
+    expect(isAfter(second, first, "day")).toBe(false);
+  });
+});

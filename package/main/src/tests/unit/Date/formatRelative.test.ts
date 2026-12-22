@@ -55,4 +55,17 @@ describe("formatRelative", () => {
     expect(typeof result).toBe("string");
     expect(result.length).toBeGreaterThan(0);
   });
+
+  it("creates the formatter of a locale only once", () => {
+    const base = new Date("2025-04-15T12:00:00.000Z");
+    const target = new Date(base.getTime() - 5000);
+    formatRelative(target, base, "en-CA");
+    const relativeTimeFormat = vi.spyOn(Intl, "RelativeTimeFormat");
+    try {
+      expect(formatRelative(target, base, "en-CA")).toBe("5 seconds ago");
+      expect(relativeTimeFormat).not.toHaveBeenCalled();
+    } finally {
+      relativeTimeFormat.mockRestore();
+    }
+  });
 });

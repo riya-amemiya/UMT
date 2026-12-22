@@ -175,4 +175,28 @@ describe("convertTime", () => {
       1_000_000_000 / (60 * 60 * 1000),
     );
   });
+
+  test("reads the leading number of a string", () => {
+    expect(convertTime("2h", "h", "m")).toBe(120);
+  });
+
+  test("keeps the sign of negative zero", () => {
+    expect(convertTime(-0, "h", "m")).toBe(-0);
+  });
+
+  test.each(["abc", "", " ", "h2", "NaN", Number.NaN])(
+    "throws for %j, which holds no number",
+    (value) => {
+      expect(() => convertTime(value, "h", "m")).toThrow(
+        new TypeError("Invalid value in convertTime"),
+      );
+    },
+  );
+
+  test("converts infinity", () => {
+    expect(convertTime(Number.POSITIVE_INFINITY, "h", "m")).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+    expect(convertTime("-Infinity", "ms", "h")).toBe(Number.NEGATIVE_INFINITY);
+  });
 });

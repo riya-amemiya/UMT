@@ -10,7 +10,7 @@ daysInMonth(new Date(2024, 1, 1)); // 29
 daysInMonth(new Date(2025, 1, 1)); // 28
 */
 export const daysInMonth = (date: Date): number => {
-  const lastDay = new Date(date);
-  lastDay.setMonth(date.getMonth() + 1, 0);
-  return lastDay.getDate();
+  const lastDay = new Date(0);
+  lastDay.setUTCFullYear(date.getFullYear(), date.getMonth() + 1, 0);
+  return lastDay.getUTCDate();
 };

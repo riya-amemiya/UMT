@@ -42,7 +42,9 @@ From **5.2.1**, the published `module/` tree rewrites relative imports with `.js
 
 `pipe` (`umt/Tool`) is overloaded in **5.3.0**: `pipe(value)` returns a fluent `Pipe<T>`; `pipe(value, fn, ...fns)` applies the functions left-to-right and returns the result. Data-first operators (`filter`, `transform`, `fold`, …) are `umt/Pipe` only. Python / Rust keep the fluent `Pipe` class and do not accept extra functions. Go `Pipe` is data-first with `any` and returns the value even with no functions. Wasm skips `umt_pipe` (generics).
 
-Input validation is the caller's responsibility. Functions do not throw on invalid arguments unless throwing is the function's purpose (for example `unwrap`).
+Input validation is the caller's responsibility. Functions do not throw on invalid arguments unless throwing is the function's purpose (for example `unwrap`) or its JSDoc says so (`convertTime`).
+
+`convertTime` (`umt/Time`) throws a `TypeError` for `NaN` and for a string that starts with no number (`"abc"`, `""`). A string is read up to the end of its leading number (`"2h"` is `2`). Python parses the whole string and raises `ValueError` for both kinds of text, but returns `nan` for a `nan` value. Rust / wasm `convertTimeFromStr` return `None` / `undefined` for them. Go takes a `float64` only.
 
 IP helpers (`umt/IP`) are IPv4 only. TypeScript does not validate dotted-decimal strings; the Python and Rust ports raise / return `Err` on malformed addresses and reject non-contiguous subnet masks. `isPrivateIp` is RFC 1918 only (not loopback or link-local). TypeScript, Python, Rust, and Go hoist the three RFC 1918 `(network, mask)` pairs at module load. TypeScript `isValidIp` rejects leading-zero octets (`"192.168.01.1"`) even though `ipToLong` accepts them. Python / Rust `is_valid_ip` matches `ip_to_long` (both reject leading zeros). `parseCidr` clears host bits (`"192.168.1.130/25"` → `"192.168.1.128"`); a string without `/` is an error in all three, but only Python / Rust validate the address and the prefix length.
 
@@ -108,7 +110,7 @@ UA helpers (`umt/UA`) return coarse labels, not a full parser. Opera (`OPR/`) is
 
 `escapeRegExp` (`umt/Tool`) does not escape `-` or `/`. Wasm's generated name is `escapeRegexp` (lowercase `p`); TypeScript and Go use `escapeRegExp` / `EscapeRegExp`.
 
-`addBusinessDays` / `businessDaysBetween` (`umt/Date`) use `isBusinessDay` (weekday, not a listed holiday). Holidays are compared by local calendar day (`isSameDay`). The start day is excluded and the end day is included. Weekend holidays and duplicate calendar days do not extra-count; a holiday on `start` is ignored, a holiday on `end` is subtracted. `addBusinessDays` preserves the time of day; `businessDaysBetween` ignores it. Python / Rust match. Go has `IsBusinessDay` / `IsWeekend` / `IsSameDay` but not `AddBusinessDays` / `BusinessDaysBetween`. Wasm skips the `DateTime<Utc>` helpers.
+`addBusinessDays` / `businessDaysBetween` (`umt/Date`) use `isBusinessDay` (weekday, not a listed holiday). Holidays are compared by local calendar day (`isSameDay`). The start day is excluded and the end day is included. Weekend holidays and duplicate calendar days do not extra-count; a holiday on `start` is ignored, a holiday on `end` is subtracted. `addBusinessDays` preserves the time of day; `businessDaysBetween` ignores it. Neither counts a day that the local time zone skipped, such as 2011-12-30 in Samoa. Python / Rust match, except that they work without a time zone and count such a day. Go has `IsBusinessDay` / `IsWeekend` / `IsSameDay` but not `AddBusinessDays` / `BusinessDaysBetween`. Wasm skips the `DateTime<Utc>` helpers.
 
 ## Versioning
 

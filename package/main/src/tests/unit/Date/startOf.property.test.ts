@@ -23,8 +23,8 @@ describe("startOf properties", () => {
   ] as const;
   const units = constantFrom(...nestedUnits, "week" as const);
   // The Date constructor picks the first pass through an hour that a clock
-  // change repeats. The second pass is left out: startOf jumps back to the first
-  // one there. Several zones skipped a whole day up to 2011, none since.
+  // change repeats, so the second pass is left out: the expected start would be
+  // in the first one. Several zones skipped a whole day up to 2011, none since.
   const dates = tuple(integer({ min: 2, max: 150_000 }), nat(OneDayMs - 1)).map(
     ([day, ms]) => new Date(2012, 0, day, 0, 0, 0, ms),
   );
