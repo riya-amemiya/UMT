@@ -62,20 +62,10 @@ export const formatNumber = (
     currency,
   } = options;
 
-  const formatOptions: Intl.NumberFormatOptions = {};
-
-  if (style !== undefined) {
-    formatOptions.style = style;
-  }
-  if (currency !== undefined) {
-    formatOptions.currency = currency;
-  }
-  if (minimumFractionDigits !== undefined) {
-    formatOptions.minimumFractionDigits = minimumFractionDigits;
-  }
-  if (maximumFractionDigits !== undefined) {
-    formatOptions.maximumFractionDigits = maximumFractionDigits;
-  }
-
-  return new Intl.NumberFormat(locale, formatOptions).format(value);
+  return new Intl.NumberFormat(locale, {
+    style,
+    currency,
+    minimumFractionDigits,
+    maximumFractionDigits,
+  }).format(value);
 };

@@ -203,4 +203,9 @@ describe("keyBy", () => {
     expect(Object.hasOwn(output, "prototype")).toBe(true);
     expect(Object.hasOwn(output, "constructor")).toBe(true);
   });
+
+  it("should use only the elements of an array, not its other properties", () => {
+    const input = Object.assign(["a"], { extra: "b" });
+    expect(keyBy(input)).toEqual({ a: "a" });
+  });
 });

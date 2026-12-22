@@ -54,4 +54,23 @@ describe("seededRandom", () => {
     expect(value).toBeGreaterThanOrEqual(0);
     expect(value).toBeLessThan(1);
   });
+
+  it("gives the same sequence for a seed in every version", () => {
+    const sequence = (seed: number | string) => {
+      const rand = seededRandom(seed);
+      return [rand(), rand(), rand(), rand()];
+    };
+    expect(sequence(5)).toEqual([
+      0.528_911_514_207_720_8, 0.288_417_153_526_097_54, 0.131_073_891_883_716,
+      0.881_293_738_493_695_9,
+    ]);
+    expect(sequence("hello")).toEqual([
+      0.347_405_880_223_959_7, 0.262_599_159_497_767_7, 0.827_850_020_956_248,
+      0.880_353_214_684_873_8,
+    ]);
+    expect(sequence(0)).toEqual([
+      0.009_765_625_232_830_644, 0.013_671_898_981_556_296,
+      0.013_866_448_542_103_171, 0.598_888_558_102_771_6,
+    ]);
+  });
 });

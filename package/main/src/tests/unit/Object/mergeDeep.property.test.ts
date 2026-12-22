@@ -96,6 +96,22 @@ describe("mergeDeep properties", () => {
     );
   });
 
+  it("skips null and undefined between the sources", async () => {
+    await assert(
+      property(
+        tree,
+        array(oneof(tree, constantFrom(null, undefined))),
+        (target, sources) => {
+          expect(
+            mergeDeep(target, ...(sources as Record<string, unknown>[])),
+          ).toEqual(
+            mergeDeep(target, ...sources.filter((source) => source != null)),
+          );
+        },
+      ),
+    );
+  });
+
   it("has the empty object as identity and is idempotent", async () => {
     await assert(
       property(tree, (object) => {

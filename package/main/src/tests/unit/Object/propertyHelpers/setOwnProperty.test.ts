@@ -30,4 +30,10 @@ describe("setOwnProperty", () => {
     setOwnProperty(object, "__proto__", 2);
     expect(Object.entries(object)).toEqual([["__proto__", 2]]);
   });
+
+  it("shortens an array through its length", () => {
+    const array = [1, 2, 3];
+    setOwnProperty(array as unknown as Record<string, unknown>, "length", 1);
+    expect(array).toEqual([1]);
+  });
 });

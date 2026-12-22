@@ -18,13 +18,13 @@ export function* lazyZip<T extends unknown[]>(
   );
   try {
     while (true) {
-      const tuple: unknown[] = new Array(iterators.length);
-      for (const [index, iterator] of iterators.entries()) {
+      const tuple: unknown[] = [];
+      for (const iterator of iterators) {
         const step = iterator.next();
         if (step.done) {
           return;
         }
-        tuple[index] = step.value;
+        tuple.push(step.value);
       }
       yield tuple as T;
     }

@@ -208,4 +208,11 @@ describe("removePrototypeDeep", () => {
       false,
     );
   });
+
+  it("should keep only the elements of nested arrays", () => {
+    const list = Object.assign([1, { a: 2 }], { extra: 3 });
+    const result = removePrototypeDeep({ list });
+
+    expect(Object.keys(result.list)).toEqual(["0", "1"]);
+  });
 });

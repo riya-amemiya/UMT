@@ -17,7 +17,11 @@ Returns a random float in the half-open interval `[min, max)`.
 randomFloat(0, 1); // 0.000... up to but not including 1
 */
 export const randomFloat = (min: number, max: number): number => {
-  const value = Math.random() * (max - min) + min;
+  const width = max - min;
+  const value =
+    width === Number.POSITIVE_INFINITY
+      ? (Math.random() * (max / 2 - min / 2) + min / 2) * 2
+      : Math.random() * width + min;
   // Rounding can carry the sum up to max or slightly above it.
   return value >= max && min < max ? previousDouble(max) : value;
 };

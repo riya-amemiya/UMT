@@ -18,17 +18,11 @@ export const quickSortSimple = <T>(
   startID = 0,
   endID: number = array.length - 1,
 ): T[] => {
-  let localStartID = startID;
-  let localEndID = endID;
-  if (
-    localStartID < 0 ||
-    localStartID >= array.length ||
-    localStartID > localEndID
-  ) {
-    localStartID = 0;
-  }
-  if (localEndID < 0 || localEndID >= array.length) {
-    localEndID = array.length - 1;
-  }
-  return quickSort(array, compareFunction, localStartID, localEndID);
+  // quickSort itself clamps the other indices outside the array.
+  return quickSort(
+    array,
+    compareFunction,
+    startID >= array.length || startID > endID ? 0 : startID,
+    endID < 0 ? undefined : endID,
+  );
 };

@@ -8,7 +8,7 @@ const hashStringToSeed = (input: string): number => {
     hash ^= byte;
     hash = Math.imul(hash, 16_777_619);
   }
-  return hash >>> 0;
+  return hash;
 };
 
 /**
@@ -23,12 +23,13 @@ rand(); // deterministic for the same seed
 */
 export const seededRandom = (seed: number | string): (() => number) => {
   const initial =
+    // Stryker disable next-line BitwiseOperator: the generator ignores the sign
     typeof seed === "number" ? seed >>> 0 : hashStringToSeed(seed);
   const state: [number, number, number, number] = [
     initial || 1,
-    Math.imul(initial, 0x9e_37_79_b9) >>> 0 || 2,
-    Math.imul(initial, 0x85_eb_ca_6b) >>> 0 || 3,
-    Math.imul(initial, 0xc2_b2_ae_35) >>> 0 || 4,
+    Math.imul(initial, 0x9e_37_79_b9) || 2,
+    Math.imul(initial, 0x85_eb_ca_6b) || 3,
+    Math.imul(initial, 0xc2_b2_ae_35) || 4,
   ];
   return (): number => xoshiro256(state);
 };

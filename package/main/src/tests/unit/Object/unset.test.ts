@@ -79,4 +79,12 @@ describe("unset", () => {
   it("does not inherit keys from the prototype", () => {
     expect(unset({ a: 1 }, "toString")).toEqual({ a: 1 });
   });
+
+  it("adds no element for the index right after the last one", () => {
+    expect(unset({ a: [1] }, "a.1.b")).toStrictEqual({ a: [1] });
+  });
+
+  it("does not take an empty path for the key undefined", () => {
+    expect(unset({ undefined: 1 }, [])).toEqual({ undefined: 1 });
+  });
 });

@@ -66,7 +66,7 @@ export const debounce = <T extends (...arguments_: unknown[]) => unknown>(
   const { leading: isLeading = false, trailing: isTrailing = true } = options;
   let timerId: ReturnType<typeof setTimeout> | undefined;
   let lastArguments: Parameters<T> | undefined;
-  const thisReference = { value: undefined as unknown };
+  const thisReference: { value?: unknown } = {};
   let lastCallTime = 0;
 
   const invoke = (arguments_: Parameters<T>) => {
@@ -116,9 +116,7 @@ export const debounce = <T extends (...arguments_: unknown[]) => unknown>(
   } as DebouncedFunction<T>;
 
   debounced.cancel = () => {
-    if (timerId !== undefined) {
-      clearTimeout(timerId);
-    }
+    clearTimeout(timerId);
     timerId = undefined;
     lastArguments = undefined;
     thisReference.value = undefined;
@@ -126,9 +124,6 @@ export const debounce = <T extends (...arguments_: unknown[]) => unknown>(
   };
 
   debounced.flush = () => {
-    if (timerId === undefined) {
-      return;
-    }
     clearTimeout(timerId);
     trailingEdge();
   };
