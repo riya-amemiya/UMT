@@ -3,6 +3,9 @@ on:
   schedule:
     - cron: '17 18 * * *' # 03:17 JST
   workflow_dispatch:
+  push:
+    branches:
+      - ci/main-daily-mutation-test
 permissions:
   contents: read
 jobs:
@@ -10,6 +13,18 @@ jobs:
     name: Run Mutation Test
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {id: '1'}
+          - {id: '2'}
+          - {id: '3'}
+          - {id: '4'}
+          - {id: '5'}
+          - {id: missing-test, args: "--mutate 'src/Math/division.ts'"}
+    env:
+      STRYKER_ARGS: ${{ matrix.args }}
     defaults:
       run:
         working-directory: ./package/main
@@ -34,12 +49,18 @@ jobs:
       - name: Install Dependencies
         if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
         run: bun i
+      - name: Remove tests
+        if: matrix.id == 'missing-test'
+        run: rm src/tests/unit/Math/division.test.ts src/tests/unit/Math/division.property.test.ts
       - name: Run Mutation Test
         run: bun run test:mutation
+      - name: Rename report
+        if: matrix.id != '1'
+        run: mv reports/mutation/mutation.html reports/mutation/mutation-${{ matrix.id }}.html
       - name: Upload Mutation Report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: package/main/reports/mutation/mutation.html
+          path: package/main/reports/mutation/mutation${{ matrix.id != '1' && format('-{0}', matrix.id) || '' }}.html
           archive: false
           if-no-files-found: error
       - name: Write Mutation Summary
