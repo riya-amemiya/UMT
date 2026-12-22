@@ -43,11 +43,10 @@ const findNumberEnd = (text: string, start: number): number => {
   if (text[end] === ".") {
     end = skipDigits(text, end + 1);
   }
-  if (end > start && (text[end] === "e" || text[end] === "E")) {
-    // A sign or the first digit follows. Anything else makes the operand NaN.
-    return skipDigits(text, end + 2);
-  }
-  return end;
+  // A sign or the first digit follows. Anything else makes the operand NaN.
+  return end > start && (text[end] === "e" || text[end] === "E")
+    ? skipDigits(text, end + 2)
+    : end;
 };
 
 const applyOperator = (operator: string, x: number, y: number): number => {

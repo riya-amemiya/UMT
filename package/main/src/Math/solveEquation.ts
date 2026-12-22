@@ -59,6 +59,7 @@ export const solveEquation = (
         multiplication(factor, values[index]),
       );
 
+      // Stryker disable next-line EqualityOperator: a column past the end is never read
       for (let col = index; col < n; col++) {
         matrix[row][col] = subtract(
           matrix[row][col],
