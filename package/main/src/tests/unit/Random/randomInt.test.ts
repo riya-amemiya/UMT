@@ -29,4 +29,23 @@ describe("randomInt", () => {
       expect(value).toBeLessThanOrEqual(5);
     }
   });
+
+  it("stays in the interval when its width overflows", () => {
+    const max = 2 ** 1023;
+    const random = vi.spyOn(Math, "random");
+    try {
+      random.mockReturnValue(0);
+      expect(randomInt(-max, max)).toBe(-max);
+      expect(randomInt(-Number.MAX_VALUE, max)).toBe(-Number.MAX_VALUE);
+      random.mockReturnValue(0.5);
+      expect(randomInt(-max, max)).toBe(0);
+      expect(randomInt(-Number.MAX_VALUE, Number.MAX_VALUE)).toBe(0);
+      random.mockReturnValue(0.75);
+      expect(randomInt(-max, max)).toBe(max / 2);
+      random.mockReturnValue(1 - 2 ** -53);
+      expect(randomInt(-max, max)).toBe(max - 2 ** 971);
+    } finally {
+      random.mockRestore();
+    }
+  });
 });
