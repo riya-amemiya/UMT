@@ -19,6 +19,10 @@ describe("deviationValueSimple", () => {
     it("throws TypeError when standard deviation is missing", () => {
       // @ts-expect-error Testing runtime error
       expect(() => deviationValueSimple(50, 50)).toThrow(TypeError);
+      // @ts-expect-error Testing runtime error
+      expect(() => deviationValueSimple(50, 50)).toThrow(
+        "Standard deviation is required when using a single average value",
+      );
     });
   });
 

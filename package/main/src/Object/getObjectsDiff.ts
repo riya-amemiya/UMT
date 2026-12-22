@@ -8,7 +8,7 @@ exists in two or more objects. Only pairs unique to a single object are returned
 When all values for a key are plain objects, the function recurses to find
 the diff subset. If the recursive result is empty, the key is excluded.
 When multiple unique pairs share the same key (different values),
-the last value wins.
+the last value wins. Symbol keys are ignored.
 
 @template T - Type of the input objects.
 @param {T} object - The first object.
@@ -40,10 +40,6 @@ export const getObjectsDiff = <T extends Record<string, unknown>>(
 ): Partial<T> => {
   const allObjects = [object as Record<string, unknown>, ...objects];
 
-  if (allObjects.length === 1) {
-    return { ...object };
-  }
-
   const allKeys = new Set<string>();
   for (const object_ of allObjects) {
     for (const key of Object.keys(object_)) {
@@ -55,15 +51,11 @@ export const getObjectsDiff = <T extends Record<string, unknown>>(
 
   for (const key of allKeys) {
     const values: unknown[] = [];
-    const presentIn: number[] = [];
 
-    for (const [index, currentObject] of allObjects.entries()) {
-      if (!Object.hasOwn(currentObject, key)) {
-        continue;
+    for (const currentObject of allObjects) {
+      if (Object.hasOwn(currentObject, key)) {
+        values.push(currentObject[key]);
       }
-
-      values.push(currentObject[key]);
-      presentIn.push(index);
     }
 
     if (values.length === 1) {

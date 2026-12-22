@@ -56,6 +56,16 @@ describe("weightedChoice properties", () => {
     );
   });
 
+  it("throws without a positive weight", async () => {
+    await assert(
+      property(array(double({ max: 0 })), (weights) => {
+        expect(() =>
+          weightedChoice(weights.map((weight) => ({ value: weight, weight }))),
+        ).toThrow(TypeError);
+      }),
+    );
+  });
+
   it("returns the only item with a positive weight for any source", async () => {
     await assert(
       property(

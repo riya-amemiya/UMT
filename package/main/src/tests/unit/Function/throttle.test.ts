@@ -136,4 +136,15 @@ describe("throttle", () => {
     throttled.cancel();
     expect(throttled.pending()).toBe(false);
   });
+
+  it("should leave no timer behind after cancel", () => {
+    const throttled = throttle(vi.fn(), 100);
+
+    throttled();
+    throttled();
+    expect(vi.getTimerCount()).toBe(1);
+
+    throttled.cancel();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

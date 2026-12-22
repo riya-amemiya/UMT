@@ -1,4 +1,5 @@
 import { isPlainObject } from "@/Object/isPlainObject";
+import { merge } from "@/Object/merge";
 
 /**
 Extract key-value pairs common to all input objects.
@@ -7,6 +8,7 @@ A key-value pair is considered common when the key exists in every object
 and the value is strictly equal (===) across all objects.
 When all values for a key are plain objects, the function recurses to find
 the common subset. If the recursive result is empty, the key is excluded.
+Symbol keys are ignored.
 
 @template T - Type of the input objects.
 @param {T} object - The first object.
@@ -37,7 +39,7 @@ export const getObjectsCommon = <T extends Record<string, unknown>>(
   ...objects: Record<string, unknown>[]
 ): Partial<T> => {
   if (objects.length === 0) {
-    return { ...object };
+    return merge(object);
   }
 
   const result = {} as Partial<T>;

@@ -82,9 +82,7 @@ export const throttle = <T extends (...arguments_: unknown[]) => unknown>(
   } as ThrottledFunction<T>;
 
   throttled.cancel = () => {
-    if (timerId !== undefined) {
-      clearTimeout(timerId);
-    }
+    clearTimeout(timerId);
     timerId = undefined;
     lastContext = undefined;
     lastCallTime = 0;

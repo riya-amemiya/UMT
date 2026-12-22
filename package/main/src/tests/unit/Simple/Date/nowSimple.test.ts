@@ -109,4 +109,12 @@ describe("nowSimple", () => {
     expect(result).toBeInstanceOf(Date);
     expect(result.getUTCHours()).toBe(21); // Default timezone 9
   });
+
+  test("should fallback to default for a number that is not finite", () => {
+    const expected = nowSimple(9);
+    expect(nowSimple(Number.NaN as HoursTypeInt)).toEqual(expected);
+    expect(nowSimple(Number.POSITIVE_INFINITY as HoursTypeInt)).toEqual(
+      expected,
+    );
+  });
 });

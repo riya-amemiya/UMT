@@ -202,6 +202,21 @@ describe("getObjectsCommon", () => {
     expect(result.a).toBe(1);
   });
 
+  test("should ignore symbol keys for one object and for several", () => {
+    const object = { a: 1, [Symbol("key")]: 2 };
+    expect(Reflect.ownKeys(getObjectsCommon(object))).toEqual(["a"]);
+    expect(Reflect.ownKeys(getObjectsCommon(object, object))).toEqual(["a"]);
+  });
+
+  test("should not give an own __proto__ key for a single object", () => {
+    const object = JSON.parse('{"__proto__":{"polluted":true},"a":1}');
+    expect(Reflect.ownKeys(getObjectsCommon(object))).toEqual(["a"]);
+  });
+
+  test("should keep empty nested objects of a single object", () => {
+    expect(getObjectsCommon({ a: {} })).toEqual({ a: {} });
+  });
+
   test("should handle many objects efficiently", () => {
     const objects = Array.from({ length: 20 }, () => ({
       shared: 1,

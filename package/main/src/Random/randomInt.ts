@@ -9,5 +9,9 @@ randomInt(1, 6); // 1, 2, 3, 4, 5, or 6
 export const randomInt = (min: number, max: number): number => {
   const lo = Math.ceil(min);
   const hi = Math.floor(max);
-  return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+  const count = hi - lo + 1;
+  // The bounds are so large then that every result is an integer.
+  return count === Number.POSITIVE_INFINITY
+    ? (Math.random() * (hi / 2 - lo / 2) + lo / 2) * 2
+    : Math.floor(Math.random() * count) + lo;
 };

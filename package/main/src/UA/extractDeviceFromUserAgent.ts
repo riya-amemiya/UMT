@@ -5,7 +5,7 @@ const BOT_PATTERN = /(?<!\bcu)bot|crawler|crawling|spider/i;
 const PHONE_PATTERN = /iphone|ipod|webos|blackberry|iemobile|opera mini/i;
 const ANDROID_PATTERN = /android/i;
 const MOBILE_PATTERN = /mobile/i;
-const TABLET_PATTERN = /ipad|android(?!.*mobile)/i;
+const TABLET_PATTERN = /ipad/i;
 const DESKTOP_PATTERN = /windows|macintosh|linux/i;
 
 /**

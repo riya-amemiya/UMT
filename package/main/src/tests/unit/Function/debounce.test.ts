@@ -150,4 +150,25 @@ describe("debounce", () => {
     debounced.cancel();
     expect(debounced.pending()).toBe(false);
   });
+
+  it("should schedule the timer with the full wait period", () => {
+    const start = Date.now();
+
+    debounce(vi.fn(), 100)();
+    vi.advanceTimersToNextTimer();
+
+    expect(Date.now() - start).toBe(100);
+  });
+
+  it("should leave no timer behind after cancel and flush", () => {
+    const debounced = debounce(vi.fn(), 100);
+
+    debounced();
+    debounced.cancel();
+    expect(vi.getTimerCount()).toBe(0);
+
+    debounced();
+    debounced.flush();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

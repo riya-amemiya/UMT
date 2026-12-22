@@ -7,6 +7,7 @@ const bytesToUuid = (bytes: Uint8Array): string => {
       result += "-";
     }
     const byte = bytes[index];
+    // Stryker disable next-line BitwiseOperator: a byte has no sign bit
     result += DIGITS[byte >>> 4] + DIGITS[byte & 0xf];
   }
   return result;
@@ -21,7 +22,7 @@ otherwise falls back to `crypto.getRandomValues`.
 randomUUID(); // e.g. "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed"
 */
 export const randomUUID = (): string => {
-  if (typeof globalThis.crypto?.randomUUID === "function") {
+  if (typeof globalThis.crypto.randomUUID === "function") {
     return globalThis.crypto.randomUUID();
   }
   const bytes = new Uint8Array(16);

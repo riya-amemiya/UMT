@@ -1,52 +1,29 @@
 import type { UnionToIntersection } from "$/logic/unionToIntersection";
 import { isPlainObject } from "@/Object/isPlainObject";
 
-// Performance: use an index parameter instead of Array.shift() to advance
-// through sources. shift() is O(n) because it re-indexes every remaining
-// element, making the overall merge O(n²) in the number of sources.
-// An index makes each step O(1) and avoids mutating the sources array.
-const mergeDeepInternal = <
-  T extends Record<string, unknown>,
-  U extends Record<string, unknown>[],
->(
-  target: T,
-  sources: U,
-  depth: number,
-  sourceIndex = 0,
-): T & UnionToIntersection<U[number]> => {
-  if (sourceIndex >= sources.length) {
-    return target as T & UnionToIntersection<U[number]>;
+/**
+Merges source into a copy of target. A source that cannot be merged replaces
+the target.
+*/
+const mergePair = (target: unknown, source: unknown): unknown => {
+  if (!(isPlainObject(target) && isPlainObject(source))) {
+    return source;
   }
 
-  const source = sources[sourceIndex];
-
-  if (isPlainObject(target) && isPlainObject(source)) {
-    const result = { ...target };
-
-    for (const key in source) {
-      if (!Object.hasOwn(source, key)) {
-        continue;
-      }
-
-      const sourceValue = source[key];
-      const targetValue = result[key];
-
-      (result as Record<string, unknown>)[key] =
-        isPlainObject(targetValue) && isPlainObject(sourceValue)
-          ? mergeDeepInternal(targetValue, [sourceValue], depth + 1)
-          : sourceValue;
+  const result = { ...target };
+  for (const key in source) {
+    if (Object.hasOwn(source, key)) {
+      result[key] = mergePair(result[key], source[key]);
     }
-
-    return mergeDeepInternal(result, sources, depth + 1, sourceIndex + 1);
   }
-
-  return mergeDeepInternal(source as T, sources, depth + 1, sourceIndex + 1);
+  return result;
 };
 
 /**
 Deeply merges multiple objects into a single object
 @param target - The target object to merge into
-@param sources - The source objects to merge from
+@param sources - The source objects to merge from. A source that is null or
+undefined is skipped.
 @returns The deeply merged object
 
 @remarks
@@ -66,5 +43,11 @@ export const mergeDeep = <
   target: T,
   ...sources: U
 ): T & UnionToIntersection<U[number]> => {
-  return mergeDeepInternal(target, sources, 0);
+  let result: unknown = target;
+  for (const source of sources) {
+    if (source != null) {
+      result = mergePair(result, source);
+    }
+  }
+  return result as T & UnionToIntersection<U[number]>;
 };
