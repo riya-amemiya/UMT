@@ -93,4 +93,15 @@ describe("range", () => {
       7_500_000_000_000_001.5,
     ]);
   });
+
+  test("should reach the last step before a large decimal end", () => {
+    expect(range(1e15, 1e15 + 5.5)).toEqual([
+      1e15,
+      1e15 + 1,
+      1e15 + 2,
+      1e15 + 3,
+      1e15 + 4,
+      1e15 + 5,
+    ]);
+  });
 });

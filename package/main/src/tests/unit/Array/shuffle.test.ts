@@ -96,4 +96,11 @@ describe("shuffle function", () => {
     shuffle([1, 2, 3]);
     expect(random).toHaveBeenCalledTimes(2);
   });
+
+  it("should keep the hole of an element that draws its own index", () => {
+    vi.spyOn(Math, "random").mockReturnValue(1 - Number.EPSILON);
+    const array = new Array<number>(3);
+    array[0] = 1;
+    expect(shuffle(array)).toStrictEqual(array);
+  });
 });

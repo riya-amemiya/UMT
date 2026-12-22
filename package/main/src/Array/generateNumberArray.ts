@@ -8,6 +8,8 @@ import { subtract } from "@/Math/subtract";
 Generates an array of numbers with the specified length
 Without random, the values are evenly spaced from min to max. Each of them is
 calculated with the decimal values of min and max and rounded once.
+With random, every value is a whole number of steps of 1 above the smaller
+limit and at most the larger one.
 @param length The length of the array
 @param min The minimum value (default: 0)
 @param max The maximum value (default: length - 1)
@@ -40,17 +42,19 @@ export const generateNumberArray = (
     Number.isSafeInteger(min) && Number.isSafeInteger(actualMax);
 
   if (random) {
+    const low = Math.min(min, actualMax);
+    const high = Math.max(min, actualMax);
     // Stryker disable next-line ConditionalExpression,BlockStatement: only skips addition
     if (isIntegerInputs) {
-      const range = actualMax - min + 1;
+      const range = high - low + 1;
       for (let index = 0; index < actualLength; index++) {
-        result[index] = Math.floor(Math.random() * range) + min;
+        result[index] = Math.floor(Math.random() * range) + low;
       }
       return result;
     }
-    const range = Math.floor(subtract(actualMax, min)) + 1;
+    const range = Math.floor(subtract(high, low)) + 1;
     for (let index = 0; index < actualLength; index++) {
-      result[index] = addition(Math.floor(Math.random() * range), min);
+      result[index] = addition(Math.floor(Math.random() * range), low);
     }
     return result;
   }

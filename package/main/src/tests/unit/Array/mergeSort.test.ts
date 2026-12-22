@@ -74,4 +74,18 @@ describe("mergeSort", () => {
     expect(mergeSort(array)).toEqual([1, 2, 3]);
     expect(array).toEqual([2, 3, 1]);
   });
+
+  it("should return a new array for short arrays, too", () => {
+    for (const array of [[], [1], [1, 2]]) {
+      expect(mergeSort(array)).toEqual(array);
+      expect(mergeSort(array)).not.toBe(array);
+    }
+  });
+
+  it("should turn holes into undefined", () => {
+    const array = new Array<number>(3);
+    array[0] = 2;
+    array[1] = 1;
+    expect(mergeSort(array)).toStrictEqual([1, 2, undefined]);
+  });
 });

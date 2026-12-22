@@ -244,4 +244,16 @@ describe("generateNumberArray", () => {
     random.mockReturnValue(0.999);
     expect(generateNumberArray(2, 0.5, 3, true)).toEqual([2.5, 2.5]);
   });
+
+  it("should draw from the same range when min is larger than max", () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    expect(generateNumberArray(3, 5, 1, true)).toEqual([1, 1, 1]);
+    expect(generateNumberArray(2, 3.5, 0.5, true)).toEqual([0.5, 0.5]);
+    expect(generateNumberArray(2, 5, undefined, true)).toEqual([1, 1]);
+    random.mockReturnValue(1 - Number.EPSILON);
+    expect(generateNumberArray(3, 5, 1, true)).toEqual([5, 5, 5]);
+    expect(generateNumberArray(2, 3.5, 0.5, true)).toEqual([3.5, 3.5]);
+    expect(generateNumberArray(2, 3, 0.5, true)).toEqual([2.5, 2.5]);
+    expect(generateNumberArray(2, 5, undefined, true)).toEqual([5, 5]);
+  });
 });

@@ -6,23 +6,18 @@ import type { CompareFunction } from "$/array/compareFunction";
 Merge sort implementation
 @param  {T[]} array Array to sort
 @param  {(a: T, b: T) => number} compareFunction Comparison function
-@returns {T[]} Sorted array
+@returns {T[]} New sorted array
 @example mergeSort([1, 3, 2, 4, 5], (a, b) => a - b); // [1, 2, 3, 4, 5]
 */
 export const mergeSort = <T>(
   array: T[],
   compareFunction: CompareFunction<T> = compareFunctionDefault,
 ): T[] => {
-  // Stryker disable next-line ConditionalExpression,EqualityOperator,BlockStatement: a copy of a short array is not promised
-  if (array.length <= 1) {
-    return array;
-  }
-
-  const length = array.length;
-  const result = array.slice();
+  // Unlike slice, the spread turns holes into undefined
+  const result = [...array];
   const aux = array.slice();
 
-  mergeSortRecursive(result, aux, 0, length, compareFunction);
+  mergeSortRecursive(result, aux, 0, array.length, compareFunction);
 
   return result;
 };

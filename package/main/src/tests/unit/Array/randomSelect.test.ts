@@ -100,4 +100,20 @@ describe("randomSelect", () => {
       1, 2, 3,
     ]);
   });
+
+  it("should round a fractional count down", () => {
+    const array = [1, 2, 3, 4, 5];
+    for (const allowDuplicates of [false, true]) {
+      expect(randomSelect(array, 4.5, allowDuplicates)).toHaveLength(4);
+      expect(randomSelect(array, 2.5, allowDuplicates)).toHaveLength(2);
+      expect(randomSelect(array, 0.5, allowDuplicates)).toEqual([]);
+      expect(randomSelect(array, -0.5, allowDuplicates)).toEqual([]);
+    }
+    expect(randomSelect([1], 0.9)).toEqual([]);
+  });
+
+  it("should return an empty array when count is NaN", () => {
+    expect(randomSelect([1, 2, 3], Number.NaN)).toEqual([]);
+    expect(randomSelect([1, 2, 3], Number.NaN, true)).toEqual([]);
+  });
 });
