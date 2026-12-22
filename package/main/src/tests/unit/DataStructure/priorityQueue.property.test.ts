@@ -6,6 +6,7 @@ import {
   double,
   integer,
   oneof,
+  option,
   property,
   record,
 } from "fast-check";
@@ -198,6 +199,55 @@ describe("PriorityQueue properties", () => {
           ],
         ],
       },
+    );
+  });
+
+  it("gives back elements a priority one below the lowest in the queue", async () => {
+    const small = integer({ min: -20, max: 20 });
+    const comparator = compareFunc<number>().map(
+      (compare) =>
+        (a: Item, b: Item): number =>
+          compare(a.priority, b.priority) || a.value - b.value,
+    );
+    await assert(
+      property(
+        array(small),
+        option(comparator, { nil: undefined }),
+        array(
+          oneof(
+            record({ type: constantFrom("enqueue"), priority: small }),
+            record({ type: constantFrom("enqueueBack", "dequeue", "dequeue") }),
+          ),
+          { maxLength: 60 },
+        ),
+        (initialPriorities, compare, operations) => {
+          const initialElements = initialPriorities.map((priority, index) => ({
+            value: -index - 1,
+            priority,
+          }));
+          const queue = new PriorityQueue(initialElements, compare);
+          let model: Item[] = [...initialElements];
+          for (const [value, operation] of operations.entries()) {
+            if (operation.type === "enqueue") {
+              queue.enqueue(value, operation.priority);
+              model.push({ value, priority: operation.priority });
+            } else if (operation.type === "enqueueBack") {
+              queue.enqueueBack(value);
+              const lowest =
+                model.length === 0
+                  ? 0
+                  : Math.min(...model.map(({ priority }) => priority));
+              model.push({ value, priority: lowest - 1 });
+            } else {
+              const removed = queue.dequeue();
+              model = model.filter((element) => element.value !== removed);
+            }
+            expect(queue.toArrayWithPriorities().toSorted(byValue)).toEqual(
+              model.toSorted(byValue),
+            );
+          }
+        },
+      ),
     );
   });
 

@@ -1,6 +1,6 @@
 /**
 Executes async functions in parallel with a concurrency limit
-@param {number} limit - Maximum number of concurrent executions
+@param {number} limit - Maximum number of concurrent executions; unlimited when not above 0
 @param {T[]} items - The items to process
 @param {(item: T, index: number) => Promise<U>} function_ - The async function to apply to each item
 @returns {Promise<U[]>} Results in the same order as the input items
@@ -44,7 +44,8 @@ export const parallel = <T, U>(
         .catch(reject);
     };
 
-    const initialBatch = Math.min(limit, items.length);
+    const effectiveLimit = limit > 0 ? limit : items.length;
+    const initialBatch = Math.min(effectiveLimit, items.length);
     for (let index = 0; index < initialBatch; index += 1) {
       runNext();
     }

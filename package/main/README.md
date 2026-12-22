@@ -110,7 +110,7 @@ Python and Rust ports of these helpers live in `package/umt_python` and `package
 
 IPv4 dotted-decimal only (no IPv6). Numeric results are unsigned 32-bit values. `getNetworkAddress` returns a number, not a dotted string — pass it through `longToIp`.
 
-Input validation is the caller's responsibility. These functions do not throw on malformed strings (see [COMPATIBILITY.md](./COMPATIBILITY.md)). Python and Rust ports **do** validate.
+Input validation is the caller's responsibility. These functions do not throw on malformed strings, except `parseCidr` without a prefix (see [COMPATIBILITY.md](./COMPATIBILITY.md)). Python and Rust ports **do** validate.
 
 | Function                                      | Behavior                                                                                                                                                                                                                                                                     |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -123,7 +123,7 @@ Input validation is the caller's responsibility. These functions do not throw on
 | `getNetworkAddress(ip, mask)`                 | `ipToLong(ip) & cidrToLong(subnetMaskToCidr(mask))` as an unsigned 32-bit number.                                                                                                                                                                                            |
 | `ipToBinaryString(ip)`                        | 32-character `0`/`1` string, eight bits per octet.                                                                                                                                                                                                                           |
 | `isValidIp(ip)`                               | Four decimal octets `0`–`255`, **no leading zeros**, no whitespace. `"192.168.01.1"` is `false` even though TypeScript `ipToLong` accepts that string. Python / Rust `is_valid_ip` matches `ip_to_long` (both reject leading zeros).                                             |
-| `parseCidr(cidr)`                             | `"network/prefix"` → `{ networkAddress, prefixLength }` with host bits cleared (`"192.168.1.130/25"` → `"192.168.1.128"`). TypeScript does **not** validate. Python / Rust error on a bad address or prefix.                                                                   |
+| `parseCidr(cidr)`                             | `"network/prefix"` → `{ networkAddress, prefixLength }` with host bits cleared (`"192.168.1.130/25"` → `"192.168.1.128"`). A string without `/` throws a `TypeError`. TypeScript does **not** validate the rest. Python / Rust error on a bad address or prefix.                                                                   |
 
 ```ts
 import {

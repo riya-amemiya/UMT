@@ -4,6 +4,10 @@ Gets the IP address class (A, B, C, D, or E)
 @returns {string} IP class ('A', 'B', 'C', 'D', 'E', or empty string for invalid IP)
 */
 export const getIpClass = (ip: string): string => {
+  if (!ip) {
+    return "";
+  }
+
   // Validate IP format
   const parts = ip.split(".");
   if (parts.length !== 4) {

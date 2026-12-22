@@ -7,7 +7,7 @@ concurrency limit applied during execution.
 
 @template T - Resolved value type
 @param {Iterable<Promise<T> | (() => Promise<T>)>} tasks - Promises or thunks
-@param {number} [limit] - Maximum concurrent in-flight tasks; unlimited when omitted
+@param {number} [limit] - Maximum concurrent in-flight tasks; unlimited when omitted or not above 0
 @returns {Promise<SettledResult<T>[]>} Settled results in input order
 @example
 await pSettled([Promise.resolve(1), Promise.reject(new Error("x"))]);

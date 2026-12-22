@@ -12,4 +12,10 @@ describe("parseCidr", () => {
   ])("parses %s", (cidr, networkAddress, prefixLength) => {
     expect(parseCidr(cidr)).toEqual({ networkAddress, prefixLength });
   });
+
+  test.each(["192.168.1.1", ""])("throws for %j without a prefix", (cidr) => {
+    expect(() => parseCidr(cidr)).toThrow(
+      new TypeError("Invalid CIDR notation"),
+    );
+  });
 });
