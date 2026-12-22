@@ -48,40 +48,47 @@ export function applyFormatter(
 }
 
 /**
-Parses comma-separated arguments while preserving quoted strings
+Parses comma-separated arguments. Quoted text is taken as it is, while spaces
+around the rest are trimmed and an argument that is left empty becomes a space.
 @param argumentsString - String containing comma-separated arguments
 @returns Array of parsed arguments
 */
 function parseArguments(argumentsString: string): string[] {
   const arguments_: string[] = [];
-  const chars: string[] = [];
+  let argument = "";
   // The quote that opened the current quoted part, undefined outside of one
   let quoteChar: string | undefined;
+  // Where the last quoted part of the argument ends, undefined without one
+  let quotedEnd: number | undefined;
+
+  const finishArgument = () => {
+    arguments_.push(
+      quotedEnd === undefined
+        ? argument.trim() || " "
+        : argument.slice(0, quotedEnd) + argument.slice(quotedEnd).trimEnd(),
+    );
+    argument = "";
+    quotedEnd = undefined;
+  };
 
   for (const char of argumentsString) {
-    if (quoteChar === undefined && (char === '"' || char === "'")) {
-      quoteChar = char;
-      continue;
-    }
-
     if (char === quoteChar) {
       quoteChar = undefined;
-      continue;
+      quotedEnd = argument.length;
+    } else if (quoteChar !== undefined) {
+      argument += char;
+    } else if (char === '"' || char === "'") {
+      quoteChar = char;
+      if (quotedEnd === undefined) {
+        argument = argument.trimStart();
+      }
+    } else if (char === ",") {
+      finishArgument();
+    } else {
+      argument += char;
     }
-
-    if (quoteChar === undefined && char === ",") {
-      const trimmed = chars.join("").trim();
-      arguments_.push(trimmed === "" ? " " : trimmed);
-      chars.length = 0;
-      continue;
-    }
-
-    chars.push(char);
   }
-
-  // Handle last argument
-  const trimmed = chars.join("").trim();
-  arguments_.push(trimmed === "" ? " " : trimmed);
+  finishArgument();
 
   return arguments_;
 }

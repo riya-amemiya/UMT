@@ -70,6 +70,32 @@ describe("applyFormatter function", () => {
       );
     });
 
+    test("should keep spaces and the empty string of quoted arguments", () => {
+      const parse = (argumentsString: string) => {
+        const received: string[] = [];
+        applyFormatter("x", `list(${argumentsString})`, {
+          list: (_, ...arguments_) => {
+            received.push(...arguments_);
+            return "";
+          },
+        });
+        return received;
+      };
+
+      expect(parse(`" item"," items "`)).toEqual([" item", " items "]);
+      expect(parse(`"",'',a`)).toEqual(["", "", "a"]);
+      expect(parse(`" "`)).toEqual([" "]);
+      expect(parse(` " a " , ' b ' `)).toEqual([" a ", " b "]);
+      expect(parse(` a " b " c `)).toEqual(["a  b  c"]);
+      expect(parse(`" a "" b "`)).toEqual([" a  b "]);
+      expect(parse(`"a" , b , ,""`)).toEqual(["a", "b", " ", ""]);
+    });
+
+    test("should trim an argument with an unclosed quote", () => {
+      expect(applyFormatter(5, 'pad(3," x )', mockFormatters)).toBe("xx5");
+      expect(applyFormatter(5, 'pad(3,")', mockFormatters)).toBe("  5");
+    });
+
     test("should trim whitespace in arguments", () => {
       expect(applyFormatter(42, "pad( 4 , 0 )", mockFormatters)).toBe("0042");
       expect(applyFormatter(5, "multiply( 3 )", mockFormatters)).toBe("15");

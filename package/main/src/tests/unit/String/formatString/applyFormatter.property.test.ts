@@ -71,6 +71,28 @@ describe("applyFormatter properties", () => {
     );
   });
 
+  it("passes quoted text on unchanged, whatever spaces surround it", async () => {
+    const quotedText = string({ unit: "grapheme" }).map((text) =>
+      text.replaceAll(/["')]/g, ""),
+    );
+    await assert(
+      property(
+        array(quotedText, { minLength: 1 }),
+        constantFrom('"', "'"),
+        stringMatching(/^ {0,3}$/),
+        (expected, quote, padding) => {
+          expect(
+            applyFormatter(
+              "",
+              `show(${expected.map((item) => padding + quote + item + quote + padding).join(",")})`,
+              { show: showArguments },
+            ),
+          ).toBe(JSON.stringify(expected));
+        },
+      ),
+    );
+  });
+
   it("calls a formatter without arguments for a bare name or empty parentheses", async () => {
     await assert(
       property(

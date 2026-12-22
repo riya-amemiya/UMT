@@ -274,6 +274,18 @@ describe("formatString", () => {
         expect(result3).toBe("5 items");
       });
 
+      it("should keep spaces and the empty string of quoted arguments", () => {
+        const spaced = '{n}{n:plural(" item"," items")}';
+        expect(formatString(spaced, { n: 1 })).toBe("1 item");
+        expect(formatString(spaced, { n: 2 })).toBe("2 items");
+        const suffixed = 'item{n:plural("",s)}';
+        expect(formatString(suffixed, { n: 1 })).toBe("item");
+        expect(formatString(suffixed, { n: 2 })).toBe("items");
+        expect(formatString('{n:pad(4," ")}', { n: 5 })).toBe("   5");
+        expect(formatString('{n:pad(4,"")}', { n: 5 })).toBe("5");
+        expect(formatString('{n:number("en-US", "2")}', { n: 5 })).toBe("5.00");
+      });
+
       it("should pad numbers", () => {
         const template = "ID: {id:pad(4,0)}";
         const result = formatString(template, { id: 42 });

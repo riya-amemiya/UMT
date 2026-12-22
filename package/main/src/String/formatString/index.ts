@@ -47,6 +47,9 @@ Built-in formatters:
 - `plural(singular, plural)` - Pluralization (e.g., `{count:plural(item,items)}`)
 - `pad(length, char?)` - Pad string/number (e.g., `{id:pad(4,0)}`)
 
+Arguments are trimmed. Quote one to keep its spaces or to pass an empty string:
+`{count:plural(" item"," items")}`, `item{count:plural("",s)}`
+
 ### Escape Sequences
 Use double braces to escape: `{{name}}` renders as literal `{name}`
 
