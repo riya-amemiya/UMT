@@ -44,12 +44,16 @@ export const subtract = (...numbers: number[]): number => {
     return native;
   }
   // Stryker restore ConditionalExpression,BlockStatement,ArrowFunction
-  if (!numbers.every((n) => Number.isFinite(n))) {
+  if (numbers.some((n) => !Number.isFinite(n))) {
     return native;
   }
 
-  const scale = Math.max(...numbers.map((n) => getDecimalScale(n)));
-  const magnitude = addition(...numbers.map((n) => Math.abs(n)));
+  let scale = 0;
+  let magnitude = 0;
+  for (const number of numbers) {
+    scale = Math.max(scale, getDecimalScale(number));
+    magnitude += Math.abs(number);
+  }
   // Below 2 ** 51 units addition scales every number to its exact integer
   // Stryker disable next-line ConditionalExpression,EqualityOperator,BlockStatement: only skips the slower exact path
   if (magnitude * 10 ** scale < 2 ** 51) {
