@@ -202,4 +202,58 @@ describe("generateNumberArray", () => {
   it("should end at max for steps that print with an exponent", () => {
     expect(generateNumberArray(3, 0, 5e-7)).toEqual([0, 2.5e-7, 5e-7]);
   });
+
+  it("should end at max and round every value once", () => {
+    expect(generateNumberArray(4, 0, 7)).toEqual([0, 7 / 3, 14 / 3, 7]);
+    expect(generateNumberArray(6, -2.4, 2.6)).toEqual([
+      -2.4, -1.4, -0.4, 0.6, 1.6, 2.6,
+    ]);
+    expect(generateNumberArray(4, 7, 0)).toEqual([7, 14 / 3, 7 / 3, 0]);
+    expect(generateNumberArray(3, 0.5, -1.7)).toEqual([0.5, -0.6, -1.7]);
+  });
+
+  it("should be exact for numbers with many digits", () => {
+    expect(generateNumberArray(3, 0.123_456_789_012_345_68, 1)).toEqual([
+      0.123_456_789_012_345_68, 0.561_728_394_506_172_8, 1,
+    ]);
+    expect(
+      generateNumberArray(
+        4,
+        Number.MIN_SAFE_INTEGER,
+        Number.MAX_SAFE_INTEGER - 1,
+      ),
+    ).toEqual([
+      Number.MIN_SAFE_INTEGER,
+      -3_002_399_751_580_330.5,
+      3_002_399_751_580_329.5,
+      Number.MAX_SAFE_INTEGER - 1,
+    ]);
+    expect(generateNumberArray(4, 0, 9e-23)).toEqual([0, 3e-23, 6e-23, 9e-23]);
+    expect(generateNumberArray(3, -1e308, 1e308)).toEqual([-1e308, 0, 1e308]);
+  });
+
+  it("should accept infinite limits", () => {
+    const infinity = Number.POSITIVE_INFINITY;
+    expect(generateNumberArray(3, 0, infinity).at(-1)).toBe(infinity);
+    expect(generateNumberArray(3, -infinity, 0)).toHaveLength(3);
+  });
+
+  it("should scale the random number to the decimal limits", () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.9);
+    expect(generateNumberArray(2, 0.5, 3.5, true)).toEqual([3.5, 3.5]);
+    random.mockReturnValue(0.999);
+    expect(generateNumberArray(2, 0.5, 3, true)).toEqual([2.5, 2.5]);
+  });
+
+  it("should draw from the same range when min is larger than max", () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    expect(generateNumberArray(3, 5, 1, true)).toEqual([1, 1, 1]);
+    expect(generateNumberArray(2, 3.5, 0.5, true)).toEqual([0.5, 0.5]);
+    expect(generateNumberArray(2, 5, undefined, true)).toEqual([1, 1]);
+    random.mockReturnValue(1 - Number.EPSILON);
+    expect(generateNumberArray(3, 5, 1, true)).toEqual([5, 5, 5]);
+    expect(generateNumberArray(2, 3.5, 0.5, true)).toEqual([3.5, 3.5]);
+    expect(generateNumberArray(2, 3, 0.5, true)).toEqual([2.5, 2.5]);
+    expect(generateNumberArray(2, 5, undefined, true)).toEqual([5, 5]);
+  });
 });

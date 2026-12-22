@@ -17,13 +17,13 @@ export const unzip = <T extends unknown[]>(
 
   let width = array[0].length;
   for (let row = 1; row < rowCount; row += 1) {
-    if (array[row].length < width) {
-      width = array[row].length;
-    }
+    width = Math.min(width, array[row].length);
   }
 
+  // Stryker disable next-line ArrayDeclaration: the length only reserves memory
   const result: unknown[][] = new Array(width);
   for (let position = 0; position < width; position += 1) {
+    // Stryker disable next-line ArrayDeclaration: the length only reserves memory
     const column: unknown[] = new Array(rowCount);
     for (let row = 0; row < rowCount; row += 1) {
       column[row] = array[row][position];

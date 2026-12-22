@@ -18,13 +18,13 @@ export const zip = <T extends unknown[][]>(...arrays: T): ZipArrayType<T> => {
   // for a large number of arrays, and avoid intermediate array allocations.
   let minLength = arrays[0].length;
   for (let index = 1; index < arraysLength; index += 1) {
-    if (arrays[index].length < minLength) {
-      minLength = arrays[index].length;
-    }
+    minLength = Math.min(minLength, arrays[index].length);
   }
 
+  // Stryker disable next-line ArrayDeclaration: the length only reserves memory
   const result: unknown[][] = new Array(minLength);
   for (let index = 0; index < minLength; index += 1) {
+    // Stryker disable next-line ArrayDeclaration: the length only reserves memory
     const tuple: unknown[] = new Array(arraysLength);
     for (let arrayIndex = 0; arrayIndex < arraysLength; arrayIndex += 1) {
       tuple[arrayIndex] = arrays[arrayIndex][index];

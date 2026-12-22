@@ -1,6 +1,10 @@
 import { shuffle } from "@/Array/shuffle";
 
 describe("shuffle function", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should shuffle array elements", () => {
     const array = Array.from({ length: 20 }, (_, i) => i + 1);
     const shuffledArray = shuffle(array);
@@ -80,5 +84,23 @@ describe("shuffle function", () => {
     const originalArray = [...array];
     shuffle(array);
     expect(array).toEqual(originalArray);
+  });
+
+  it("should swap every element with the drawn index up to its own", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    expect(shuffle([1, 2, 3, 4])).toEqual([1, 4, 2, 3]);
+  });
+
+  it("should draw one random number less than there are elements", () => {
+    const random = vi.spyOn(Math, "random");
+    shuffle([1, 2, 3]);
+    expect(random).toHaveBeenCalledTimes(2);
+  });
+
+  it("should keep the hole of an element that draws its own index", () => {
+    vi.spyOn(Math, "random").mockReturnValue(1 - Number.EPSILON);
+    const array = new Array<number>(3);
+    array[0] = 1;
+    expect(shuffle(array)).toStrictEqual(array);
   });
 });
