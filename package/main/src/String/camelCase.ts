@@ -10,8 +10,5 @@ camelCase("a-ß"); // "a"
 */
 export const camelCase = (string_: string): string =>
   string_
-    // Stryker disable next-line Regex: without "+" the result is the same, a run of separators only takes longer
-    .replaceAll(/[^\dA-Za-z]+([a-z]?)/g, (_, char: string) =>
-      char.toUpperCase(),
-    )
+    .replaceAll(/[^\dA-Za-z]([a-z]?)/g, (_, char: string) => char.toUpperCase())
     .replace(/^[A-Z]/, (char) => char.toLowerCase());
