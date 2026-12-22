@@ -125,7 +125,7 @@ const countingSort = (array: number[], ascending: boolean): boolean => {
 
   const counts = new Uint32Array(range);
   for (let index = 0; index < length; index++) {
-    counts[(array[index] - min) | 0]++;
+    counts[array[index] - min]++;
   }
 
   let start = 0;
@@ -167,7 +167,7 @@ const float64RadixSort = (
   ascending: boolean,
 ): void => {
   const values = new Float64Array(count);
-  let source = new Uint32Array(values.buffer);
+  let source = new Uint32Array(values.buffer, values.byteOffset, count * 2);
   let destination = new Uint32Array(count * 2);
 
   // Eight 256-entry histograms (one per byte) packed into a single array.
@@ -235,7 +235,7 @@ const float64RadixSort = (
   }
 
   // Reverse the bit transformation and copy each value back in one pass
-  const sorted = new Float64Array(source.buffer);
+  const sorted = new Float64Array(source.buffer, source.byteOffset, count);
   for (let index = 0; index < count; index++) {
     const word = index * 2;
     const high = source[word + 1];
