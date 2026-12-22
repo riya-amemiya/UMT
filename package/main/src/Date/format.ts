@@ -12,8 +12,8 @@ format(new Date('2025-04-04T15:30:00'), 'HH:mm') // Returns "15:30"
 format(new Date('2025-04-04'), 'MM/DD/YYYY') // Returns "04/04/2025"
 
 Available format tokens:
-- YYYY: Full year (e.g., 2025)
-- YY: Short year (e.g., 25)
+- YYYY: Full year with at least four digits (e.g., 2025, 0005, -0005)
+- YY: Last two digits of the year (e.g., 25, 05), without a sign
 - MM: Month with leading zero (01-12)
 - M: Month without leading zero (1-12)
 - DD: Day with leading zero (01-31)
@@ -45,7 +45,8 @@ export const format = (
   }
 
   const hours = date.getHours();
-  const yearString = String(date.getFullYear());
+  const year = date.getFullYear();
+  const yearDigits = padStart(String(Math.abs(year)), 4, "0");
   const monthString = String(date.getMonth() + 1);
   const dateString = String(date.getDate());
   const hourString = String(hours);
@@ -57,8 +58,8 @@ export const format = (
   const timezoneOffsetString = getTimezoneOffsetString(date);
 
   const matches: Record<string, string> = {
-    YY: yearString.slice(-2),
-    YYYY: padStart(yearString, 4, "0"),
+    YY: yearDigits.slice(-2),
+    YYYY: year < 0 ? `-${yearDigits}` : yearDigits,
     M: monthString,
     MM: padStart(monthString, 2, "0"),
     D: dateString,

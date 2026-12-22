@@ -145,3 +145,71 @@ describe("businessDaysBetween", () => {
     ).toBe(0);
   });
 });
+
+describe("businessDaysBetween in other time zones", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("does not count a day that the local calendar skipped", () => {
+    vi.stubEnv("TZ", "Pacific/Apia");
+    // Friday, December 30, 2011 did not exist in Samoa.
+    const thursday = new Date(2011, 11, 29, 10);
+    const saturday = new Date(2011, 11, 31, 10);
+    const monday = new Date(2012, 0, 2, 10);
+    expect(businessDaysBetween(thursday, saturday)).toBe(0);
+    expect(businessDaysBetween(saturday, thursday)).toBe(-1);
+    expect(businessDaysBetween(thursday, monday)).toBe(1);
+    expect(businessDaysBetween(monday, thursday)).toBe(-1);
+    expect(businessDaysBetween(saturday, monday)).toBe(1);
+    expect(businessDaysBetween(monday, saturday)).toBe(0);
+    expect(businessDaysBetween(thursday, monday, [monday])).toBe(0);
+    expect(businessDaysBetween(saturday, thursday, [thursday])).toBe(0);
+    expect(
+      businessDaysBetween(new Date(2011, 11, 23), new Date(2012, 0, 13)),
+    ).toBe(14);
+  });
+
+  it("counts the day after a skipped day once", () => {
+    vi.stubEnv("TZ", "Asia/Manila");
+    // Tuesday, December 31, 1844 did not exist in the Philippines.
+    const monday = new Date(1844, 11, 30);
+    const wednesday = new Date(1845, 0, 1);
+    expect(businessDaysBetween(monday, wednesday)).toBe(1);
+    expect(businessDaysBetween(wednesday, monday)).toBe(-1);
+    expect(businessDaysBetween(new Date(1845, 0, 2), monday)).toBe(-2);
+  });
+
+  it("is the inverse of addBusinessDays around a skipped day", () => {
+    vi.stubEnv("TZ", "Pacific/Apia");
+    const holidays = [new Date(2012, 0, 3), new Date(2011, 11, 27)];
+    for (let day = 20; day < 45; day++) {
+      const start = new Date(2011, 11, day, 10);
+      for (let amount = -12; amount <= 12; amount++) {
+        const end = addBusinessDays(start, amount, holidays);
+        expect(businessDaysBetween(start, end, holidays)).toBe(amount);
+      }
+    }
+  });
+
+  it("counts a full week across a clock change", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const before = new Date(2025, 2, 7);
+    const after = new Date(2025, 2, 14);
+    expect(businessDaysBetween(before, after)).toBe(5);
+    expect(businessDaysBetween(after, before)).toBe(-5);
+  });
+
+  it("compares years before 100 by the calendar", () => {
+    const start = new Date(2000, 0, 3);
+    start.setFullYear(50, 0, 3);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 7);
+    expect(businessDaysBetween(start, end)).toBe(5);
+  });
+
+  it("returns NaN for an Invalid Date", () => {
+    const invalid = new Date(Number.NaN);
+    expect(businessDaysBetween(invalid, new Date(2025, 0, 1))).toBeNaN();
+  });
+});
