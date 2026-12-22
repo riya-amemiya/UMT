@@ -150,4 +150,9 @@ describe("templateLiteral validation", () => {
     // @ts-expect-error text before the first literal
     expect(validator("xid-1").validate).toBe(false);
   });
+
+  it("accepts an empty string for a string part", () => {
+    const validator = templateLiteral(["a", string(), "b"]);
+    expect(validator("ab").validate).toBe(true);
+  });
 });

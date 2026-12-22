@@ -48,6 +48,12 @@ describe("parseDate", () => {
     expect(parseDate("12:00 pm", "hh:mm a").getHours()).toBe(12);
   });
 
+  it("keeps the date when converting an afternoon hour", () => {
+    expect(parseDate("2025-04-04 03 PM", "YYYY-MM-DD hh A").getTime()).toBe(
+      new Date(2025, 3, 4, 15).getTime(),
+    );
+  });
+
   it("uses 12-hour values as written without a meridiem", () => {
     expect(parseDate("12", "hh").getHours()).toBe(12);
     expect(parseDate("7", "h").getHours()).toBe(7);

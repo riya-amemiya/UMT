@@ -62,6 +62,7 @@ jobs:
             | .htmlReporter.fileName = "reports/mutation/mutation-\($shard).html"
           ' stryker.config.json > stryker.shard.config.json
       - name: Draw fewer inputs
+        if: matrix.attempt > 3
         run: |
           sed -i 's/seed: 0/numRuns: 10/' vitest.stryker.setup.ts
           cat vitest.stryker.setup.ts

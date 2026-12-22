@@ -62,4 +62,14 @@ describe("dayOfWeekSimple", () => {
     const date = new Date("2022-01-08");
     expect(dayOfWeekSimple(date)).toBe(6);
   });
+
+  it("should read the date from every string format", () => {
+    // Two weekdays per format, so that today's weekday cannot match by chance.
+    expect(dayOfWeekSimple("2022-01-03")).toBe(1);
+    expect(dayOfWeekSimple("2022-01-04")).toBe(2);
+    expect(dayOfWeekSimple("2022/01/03")).toBe(1);
+    expect(dayOfWeekSimple("2022/01/04")).toBe(2);
+    expect(dayOfWeekSimple("2022:01:03")).toBe(1);
+    expect(dayOfWeekSimple("2022:01:04")).toBe(2);
+  });
 });

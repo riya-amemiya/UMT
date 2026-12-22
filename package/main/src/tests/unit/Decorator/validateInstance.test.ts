@@ -188,4 +188,21 @@ describe("validateInstance", () => {
       ]);
     }
   });
+
+  it("names the violated bound in the message", () => {
+    class Item {
+      @Min(1) low = 0;
+      @Max(1) high = 2;
+      @LengthBetween(1, 2) name = "";
+    }
+
+    expect(validateInstance(new Item())).toEqual({
+      type: "error",
+      error: [
+        { path: "low", message: "low must be at least 1" },
+        { path: "high", message: "high must be at most 1" },
+        { path: "name", message: "name length must be between 1 and 2" },
+      ],
+    });
+  });
 });

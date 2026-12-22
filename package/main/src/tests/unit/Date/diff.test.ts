@@ -97,4 +97,11 @@ describe("diff", () => {
     expect(diff(later, earlier, "M")).toBe(2);
     expect(diff(earlier, later, "M")).toBe(-2);
   });
+
+  it("returns zero months for two days of the same month", () => {
+    const earlier = new Date(2025, 0, 15);
+    const later = new Date(2025, 0, 20);
+    expect(diff(later, earlier, "M")).toBe(0);
+    expect(diff(earlier, later, "M")).toBe(0);
+  });
 });
