@@ -122,6 +122,16 @@ describe("calculator function", () => {
     }
   });
 
+  test("should keep a sum with an unmatched closing parenthesis unchanged", () => {
+    expect(calculator("5)-3")).toBe("5)-3");
+  });
+
+  test("should return incomplete equations unchanged", () => {
+    for (const equation of ["x=", "=x", "=xx", "2x=", "=5", "="]) {
+      expect(calculator(equation)).toBe(equation);
+    }
+  });
+
   test("should convert every amount of an expression", () => {
     expect(calculator("$1+$2", { $: 100 })).toBe("300");
     expect(calculator("$4/$2", { $: 100 })).toBe("2");
