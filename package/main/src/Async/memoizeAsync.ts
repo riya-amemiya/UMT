@@ -24,7 +24,7 @@ export const memoizeAsync = <A extends unknown[], R, K = unknown>(
   function_: (...arguments_: A) => Promise<R>,
   options: { maxSize?: number; resolver?: (...arguments_: A) => K } = {},
 ): ((...arguments_: A) => Promise<R>) & { cache: Map<K, R> } => {
-  const { maxSize, resolver } = options;
+  const { maxSize = Number.POSITIVE_INFINITY, resolver } = options;
   const cache = new Map<K, R>();
   const pending = new Map<K, Promise<R>>();
 
@@ -43,7 +43,7 @@ export const memoizeAsync = <A extends unknown[], R, K = unknown>(
       try {
         const value = await promise;
         pending.delete(key);
-        if (maxSize !== undefined && cache.size >= maxSize) {
+        if (cache.size >= maxSize) {
           cache.delete(cache.keys().next().value as K);
         }
         cache.set(key, value);

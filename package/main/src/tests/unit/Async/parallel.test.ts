@@ -60,6 +60,23 @@ describe("parallel", () => {
     expect(results).toEqual(["a-0", "b-1", "c-2"]);
   });
 
+  it.each([0, -1, Number.NaN])(
+    "treats a limit of %d as unlimited",
+    async (limit) => {
+      let running = 0;
+      let peak = 0;
+      const results = await parallel(limit, [1, 2, 3], async (n) => {
+        running += 1;
+        peak = Math.max(peak, running);
+        await Promise.resolve();
+        running -= 1;
+        return n * 2;
+      });
+      expect(results).toEqual([2, 4, 6]);
+      expect(peak).toBe(3);
+    },
+  );
+
   it("handles limit of 1 (sequential)", async () => {
     const order: number[] = [];
     const items = [1, 2, 3];

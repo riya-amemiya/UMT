@@ -12,6 +12,7 @@ export const mapSeries = async <T, U>(
   function_: (item: T, index: number) => Promise<U>,
 ): Promise<U[]> => {
   const length = items.length;
+  // Stryker disable next-line ArrayDeclaration: only preallocates, every element is assigned
   const results: U[] = new Array(length);
   for (let index = 0; index < length; index++) {
     // Sequential await is intentional: mapSeries must not overlap tasks.

@@ -7,21 +7,22 @@ concurrency limit applied during execution.
 
 @template T - Resolved value type
 @param {Iterable<Promise<T> | (() => Promise<T>)>} tasks - Promises or thunks
-@param {number} [limit] - Maximum concurrent in-flight tasks; unlimited when omitted
+@param {number} [limit] - Maximum concurrent in-flight tasks; unlimited when omitted or not above 0
 @returns {Promise<SettledResult<T>[]>} Settled results in input order
 @example
 await pSettled([Promise.resolve(1), Promise.reject(new Error("x"))]);
 */
 export const pSettled = <T>(
   tasks: Iterable<Promise<T> | (() => Promise<T>)>,
-  limit?: number,
+  limit = 0,
 ): Promise<SettledResult<T>[]> => {
   const items = [...tasks];
+  // Stryker disable next-line ArrayDeclaration: only preallocates, every element is assigned
   const results: SettledResult<T>[] = new Array(items.length);
   if (items.length === 0) {
     return Promise.resolve(results);
   }
-  const effectiveLimit = limit && limit > 0 ? limit : items.length;
+  const effectiveLimit = limit > 0 ? limit : items.length;
   let nextIndex = 0;
   let resolvedCount = 0;
 

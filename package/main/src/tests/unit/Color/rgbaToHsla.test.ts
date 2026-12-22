@@ -62,4 +62,21 @@ describe("rgbaToHsla", () => {
   ])("should convert RGB(%o) to HSLA", (input, expected) => {
     expect(rgbaToHsla(input)).toEqual(expected);
   });
+
+  it.each([
+    [
+      { r: 1, g: 123, b: 193 },
+      { h: 201.88, s: 98.97, l: 38.04, a: 1 },
+    ],
+    [
+      { r: 2, g: 194, b: 108 },
+      { h: 153.13, s: 97.96, l: 38.43, a: 1 },
+    ],
+    [
+      { r: 9, g: 40, b: 183 },
+      { h: 229.31, s: 90.63, l: 37.65, a: 1 },
+    ],
+  ])("should round exact halves of RGB(%o) up", (input, expected) => {
+    expect(rgbaToHsla(input)).toEqual(expected);
+  });
 });

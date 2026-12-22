@@ -1,5 +1,3 @@
-import { unwrap } from "@/Tool/unwrap";
-
 /**
 A priority queue implementation using a binary heap.
 Higher priority values are dequeued first by default. An optional
@@ -19,7 +17,7 @@ comparator replaces the ordering, which allows min-heaps and tie-breaking.
 
 ## Time Complexity
 - enqueue: O(log n)
-- enqueueBack: O(log n)
+- enqueueBack: O(log n), amortized with a comparator
 - dequeue: O(log n)
 - peek: O(1)
 - peekPriority: O(1)
@@ -57,6 +55,13 @@ export class PriorityQueue<T> {
   // Insertion order of back elements whose priority could not be lowered.
   private backOrders?: WeakMap<{ value: T; priority: number }, number>;
   private backCount = 0;
+  // The added and the removed priorities, lowest first, since the first call
+  // of enqueueBack with a comparator. Only a comparator can let the lowest
+  // priority leave the queue before the others.
+  private priorities?: {
+    added: PriorityQueue<number>;
+    removed: PriorityQueue<number>;
+  };
   private readonly comparator?: (
     a: { value: T; priority: number },
     b: { value: T; priority: number },
@@ -110,6 +115,7 @@ export class PriorityQueue<T> {
   @param priority - The priority being added
   */
   private updateMinPriorityOnAdd(priority: number): void {
+    // Stryker disable next-line EqualityOperator: an equal priority is the same minimum
     if (this.heap.length === 1 || priority < this.minPriority) {
       this.minPriority = priority;
     }
@@ -126,11 +132,57 @@ export class PriorityQueue<T> {
     // Single-pass minimum without intermediate array allocation
     let min = this.heap[0].priority;
     for (let index = 1; index < this.heap.length; index++) {
+      // Stryker disable next-line EqualityOperator: an equal priority is the same minimum
       if (this.heap[index].priority < min) {
         min = this.heap[index].priority;
       }
     }
     this.minPriority = min;
+  }
+
+  /**
+  Returns the lowest priority in the queue, or 0 for an empty queue.
+  @returns The lowest priority
+  */
+  private lowestPriority(): number {
+    if (this.heap.length === 0) {
+      return 0;
+    }
+    if (this.comparator === undefined) {
+      return this.minPriority;
+    }
+    this.priorities ??= {
+      added: new PriorityQueue(
+        this.heap.map(({ priority }) => ({
+          value: priority,
+          priority: -priority,
+        })),
+      ),
+      removed: new PriorityQueue(),
+    };
+    const { added, removed } = this.priorities;
+    while (removed.peekPriority() === added.peekPriority()) {
+      removed.dequeue();
+      added.dequeue();
+    }
+    // biome-ignore lint/style/noNonNullAssertion: the queue holds the priority of every element
+    return added.peek()!;
+  }
+
+  /**
+  Records that an element left the queue.
+  @param priority - The priority of the element
+  */
+  private updatePrioritiesOnRemove(priority: number): void {
+    if (this.priorities === undefined) {
+      return;
+    }
+    this.priorities.removed.enqueue(priority, -priority);
+    // Starting over from the heap bounds the memory for removed priorities.
+    // Stryker disable next-line EqualityOperator: one removal earlier is as good
+    if (this.priorities.removed.size > this.heap.length) {
+      this.priorities = undefined;
+    }
   }
 
   /**
@@ -163,6 +215,7 @@ export class PriorityQueue<T> {
     const other = this.heap[index_];
     return (
       element.priority === other.priority &&
+      // Stryker disable next-line EqualityOperator: only reorders equal elements that are not back elements, which is not promised
       (orders.get(element) ?? 0) < (orders.get(other) ?? 0)
     );
   }
@@ -172,6 +225,7 @@ export class PriorityQueue<T> {
   */
   private buildHeap(): void {
     for (
+      // Stryker disable next-line ArithmeticOperator: elements without children stay in place
       let index = Math.floor(this.heap.length / 2) - 1;
       index >= 0;
       index--
@@ -285,14 +339,16 @@ export class PriorityQueue<T> {
   enqueue(value: T, priority: number): void {
     this.heap.push({ value, priority });
     this.updateMinPriorityOnAdd(priority);
+    this.priorities?.added.enqueue(priority, -priority);
     this.heapifyUp(this.heap.length - 1);
   }
 
   /**
   Adds an element to the end of the queue with lowest priority.
   This element will be dequeued last (FIFO for equal lowest priority).
-  It is assigned a priority one below the current minimum, so with a custom
-  comparator its position follows how the comparator orders that priority.
+  It is assigned a priority one below the lowest one in the queue, or -1 in
+  an empty queue, so with a custom comparator its position follows how the
+  comparator orders that priority.
   A minimum that subtracting one does not change (such as -Infinity) is used
   as it is.
 
@@ -311,15 +367,18 @@ export class PriorityQueue<T> {
   ```
   */
   enqueueBack(value: T): void {
-    const newPriority = this.minPriority - 1;
+    const minPriority = this.lowestPriority();
+    const newPriority = minPriority - 1;
     const element = { value, priority: newPriority };
-    if (newPriority === this.minPriority) {
+    // Stryker disable next-line ConditionalExpression: only reorders back elements and other elements of equal priority, which is not promised
+    if (newPriority === minPriority) {
       this.backOrders ??= new WeakMap();
       this.backCount += 1;
       this.backOrders.set(element, this.backCount);
     }
     this.heap.push(element);
     this.minPriority = newPriority;
+    this.priorities?.added.enqueue(newPriority, -newPriority);
     this.heapifyUp(this.heap.length - 1);
   }
 
@@ -337,19 +396,17 @@ export class PriorityQueue<T> {
   ```
   */
   dequeue(): T | undefined {
-    if (this.heap.length === 0) {
+    const first = this.heap[0];
+    const last = this.heap.pop();
+    if (last === undefined) {
       return;
     }
-
-    if (this.heap.length === 1) {
-      return this.heap.pop()?.value;
+    if (this.heap.length > 0) {
+      this.heap[0] = last;
+      this.heapifyDown(0);
     }
-
-    const result = this.heap[0].value;
-    // pop() cannot return undefined when heap.length > 1
-    this.heap[0] = unwrap(this.heap.pop(), "panic: heap is empty");
-    this.heapifyDown(0);
-    return result;
+    this.updatePrioritiesOnRemove(first.priority);
+    return first.value;
   }
 
   /**
@@ -399,6 +456,7 @@ export class PriorityQueue<T> {
   clear(): void {
     this.heap = [];
     this.minPriority = 0;
+    this.priorities = undefined;
     this.backOrders = undefined;
   }
 

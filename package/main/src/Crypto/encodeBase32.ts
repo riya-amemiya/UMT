@@ -1,21 +1,10 @@
 import { BASE32_ALPHABET } from "./constants";
 
-import { unwrap } from "@/Tool/unwrap";
-
 const TEXT_ENCODER = new TextEncoder();
 const TEXT_DECODER = new TextDecoder();
-const BASE32_ALPHABET_CODES = new Uint8Array(32);
-const BASE32_PADDING_CHAR_CODE = unwrap(
-  "=".codePointAt(0),
-  "panic: invalid base32 padding",
-);
-
-for (let index = 0; index < BASE32_ALPHABET.length; index++) {
-  BASE32_ALPHABET_CODES[index] = unwrap(
-    BASE32_ALPHABET.codePointAt(index),
-    "panic: invalid base32 alphabet",
-  );
-}
+const BASE32_ALPHABET_CODES = TEXT_ENCODER.encode(BASE32_ALPHABET);
+// "="
+const BASE32_PADDING_CHAR_CODE = 0x3d;
 
 /**
 Encodes a string or Uint8Array to Base32 format
@@ -26,6 +15,7 @@ Encodes a string or Uint8Array to Base32 format
 export const encodeBase32 = (input: string | Uint8Array): string => {
   const bytes = typeof input === "string" ? TEXT_ENCODER.encode(input) : input;
 
+  // Stryker disable next-line ConditionalExpression,BlockStatement: only a fast path
   if (bytes.length === 0) {
     return "";
   }
@@ -41,12 +31,14 @@ export const encodeBase32 = (input: string | Uint8Array): string => {
     buffer = (buffer << 8) | byte;
     bufferLength += 8;
 
+    // Stryker disable next-line EqualityOperator: 5 remaining bits are written later
     while (bufferLength >= 5) {
       bufferLength -= 5;
       output[offset++] = BASE32_ALPHABET_CODES[(buffer >> bufferLength) & 0x1f];
     }
   }
 
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: without remaining bits the write is out of bounds and ignored
   if (bufferLength > 0) {
     output[offset++] =
       BASE32_ALPHABET_CODES[(buffer << (5 - bufferLength)) & 0x1f];

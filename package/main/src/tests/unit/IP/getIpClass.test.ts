@@ -33,5 +33,9 @@ describe("getIpClass", () => {
     ])("should return empty string for %s (%s)", (ip) => {
       expect(getIpClass(ip)).toBe("");
     });
+
+    test.each([null, undefined])("should return empty string for %s", (ip) => {
+      expect(getIpClass(ip as unknown as string)).toBe("");
+    });
   });
 });
