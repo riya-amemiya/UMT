@@ -13,12 +13,22 @@ import { words } from "@/String/words";
 const separator = string({
   minLength: 1,
   unit: string({ maxLength: 1, minLength: 1, unit: "binary" }).filter(
-    (char) => !/[\p{L}\p{N}]/u.test(char),
+    (char) => !/[\p{L}\p{M}\p{N}]/u.test(char),
   ),
 });
 const uncasedWord = string({
   minLength: 1,
-  unit: constantFrom("a", "é", "日", "あ", "ー", "한", "7", "\u{10428}"),
+  unit: constantFrom(
+    "a",
+    "é",
+    "e\u0301",
+    "日",
+    "か\u3099",
+    "ー",
+    "한",
+    "7",
+    "\u{10428}",
+  ),
 });
 const text = string({ unit: "grapheme" });
 
@@ -52,11 +62,11 @@ describe("words properties", () => {
     );
   });
 
-  it("keeps every letter and number in order and nothing else", async () => {
+  it("keeps every letter and number with its marks in order and nothing else", async () => {
     await assert(
       property(string({ unit: "binary" }), (value) => {
         expect(words(value).join("")).toBe(
-          [...value].filter((char) => /[\p{L}\p{N}]/u.test(char)).join(""),
+          (value.match(/[\p{L}\p{N}]\p{M}*/gu) ?? []).join(""),
         );
         expect(words(value)).not.toContain("");
       }),
@@ -71,6 +81,21 @@ describe("words properties", () => {
           ...words(right),
         ]);
       }),
+    );
+  });
+
+  it("splits composed and decomposed text alike", async () => {
+    await assert(
+      property(
+        string({
+          unit: constantFrom("a", "E", "é", "É", "が", "7", "-", " "),
+        }),
+        (value) => {
+          expect(words(value.normalize("NFD"))).toEqual(
+            words(value).map((word) => word.normalize("NFD")),
+          );
+        },
+      ),
     );
   });
 

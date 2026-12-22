@@ -1,5 +1,6 @@
 /**
-Converts a string to kebab-case
+Converts a string to kebab-case.
+Characters other than ASCII letters and digits are separators.
 @param str - The string to convert
 @returns The kebab-case string
 */

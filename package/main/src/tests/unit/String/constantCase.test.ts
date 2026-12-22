@@ -20,4 +20,8 @@ describe("constantCase", () => {
   it("should handle empty string", () => {
     expect(constantCase("")).toBe("");
   });
+
+  it("keeps combining marks", () => {
+    expect(constantCase("cafe\u0301Bar")).toBe("CAFE\u0301_BAR");
+  });
 });

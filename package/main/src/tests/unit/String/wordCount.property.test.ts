@@ -12,12 +12,12 @@ import { wordCount } from "@/String/wordCount";
 const separator = string({
   minLength: 1,
   unit: string({ maxLength: 1, minLength: 1, unit: "binary" }).filter(
-    (char) => !/[\p{L}\p{N}]/u.test(char),
+    (char) => !/[\p{L}\p{M}\p{N}]/u.test(char),
   ),
 });
 const word = string({
   minLength: 1,
-  unit: constantFrom("a", "é", "日", "あ", "7"),
+  unit: constantFrom("a", "é", "e\u0301", "日", "か\u3099", "7"),
 });
 const text = string({ unit: "grapheme" });
 
