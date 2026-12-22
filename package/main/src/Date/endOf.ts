@@ -1,6 +1,6 @@
-import { OneHourMs, OneMinuteMs, OneSecondMs } from "@/Consts/clock";
-
 import type { DateBoundaryUnit } from "./startOf";
+
+import { OneHourMs, OneMinuteMs, OneSecondMs } from "@/Consts/clock";
 
 // When a clock is turned back, some local times occur twice and the Date setters
 // pick the first pass, which is before a `date` in the second one.
