@@ -40,7 +40,7 @@ UMT (Utility Module Toolkit) is a TypeScript utility library organized into func
 
 ## Library Design Policy
 
-Input validation is the caller's responsibility. This library must not validate inputs or throw errors for invalid arguments — unnecessary validation degrades performance. Functions whose core behavior is to throw (e.g. `unwrap`, `filterStrict`) are exempt from this rule.
+Input validation is the caller's responsibility. This library must not validate inputs or throw errors for invalid arguments — unnecessary validation degrades performance. Functions whose core behavior is to throw (e.g. `unwrap`, `filterStrict`) are exempt from this rule, and so is `convertTime`, which throws for a value that is not a number.
 
 ## Code Style Guidelines
 

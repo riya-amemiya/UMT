@@ -183,4 +183,20 @@ describe("convertTime", () => {
   test("keeps the sign of negative zero", () => {
     expect(convertTime(-0, "h", "m")).toBe(-0);
   });
+
+  test.each(["abc", "", " ", "h2", "NaN", Number.NaN])(
+    "throws for %j, which holds no number",
+    (value) => {
+      expect(() => convertTime(value, "h", "m")).toThrow(
+        new Error("Invalid value in convertTime"),
+      );
+    },
+  );
+
+  test("converts infinity", () => {
+    expect(convertTime(Number.POSITIVE_INFINITY, "h", "m")).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+    expect(convertTime("-Infinity", "ms", "h")).toBe(Number.NEGATIVE_INFINITY);
+  });
 });

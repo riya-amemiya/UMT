@@ -16,11 +16,12 @@ const conversionRates: Record<TimeUnit, number> = {
 
 /**
 Converts time between different units
-@param value Value to convert (string or number)
+@param value Value to convert (string or number). A string is read up to the
+end of its leading number.
 @param fromUnit Source time unit
 @param toUnit Target time unit
 @returns Converted value (number)
-@throws {Error} If the input value is invalid
+@throws {Error} If the value is NaN or a string that starts with no number
 */
 export const convertTime = (
   value: string | number,
@@ -29,6 +30,9 @@ export const convertTime = (
 ): number => {
   const numericValue =
     typeof value === "string" ? Number.parseFloat(value) : value;
+  if (Number.isNaN(numericValue)) {
+    throw new Error("Invalid value in convertTime");
+  }
   const normalizedFromUnit = normalizeTimeUnit(fromUnit, "long");
   const normalizedToUnit = normalizeTimeUnit(toUnit, "long");
   const milliseconds = multiplication(
