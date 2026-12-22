@@ -1,0 +1,52 @@
+name: Temporary Stryker measurement
+on:
+  push:
+    branches:
+      - fix/main-query-string-division
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - key: run1
+            ref: fix/main-query-string-division
+            mutate: 'src/Math/division.ts,src/Math/helpers/*.ts,src/URL/parseQueryString.ts'
+          - key: run2
+            ref: fix/main-query-string-division
+            mutate: 'src/Math/division.ts,src/Math/helpers/*.ts,src/URL/parseQueryString.ts'
+    defaults:
+      run:
+        working-directory: ./package/main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ matrix.ref }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
+        with:
+          node-version: 24.x
+      - run: bun install --frozen-lockfile
+      - name: Mutation test
+        env:
+          MUTATE: ${{ matrix.mutate }}
+        run: |
+          time make test-mutation STRYKER_ARGS="--mutate '$MUTATE,!src/**/isBrowser.ts'"
+      - name: Summary
+        if: always()
+        run: |
+          cat > /tmp/s.mjs <<'S'
+          import { readFileSync } from "node:fs";
+          import { gzipSync } from "node:zlib";
+          const { files } = JSON.parse(readFileSync("reports/mutation/mutation.json", "utf8"));
+          const rows = Object.entries(files).flatMap(([f, { mutants }]) => mutants.map((m) => [f, m.location.start.line, m.location.start.column, m.location.end.line, m.location.end.column, m.mutatorName, m.replacement, m.status, m.static ?? false, m.duration ?? 0, m.coveredBy?.length ?? 0, (m.statusReason ?? "").slice(0, 160)]));
+          console.log(gzipSync(JSON.stringify(rows), { level: 9 }).toString("base64").replaceAll(/.{1,4000}/g, "R|$&\n"));
+          S
+          node /tmp/s.mjs
