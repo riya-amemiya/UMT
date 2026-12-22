@@ -1,5 +1,7 @@
 /**
-Ultra-fast sorting specifically optimized for number arrays
+Ultra-fast sorting specifically optimized for number arrays.
+NaN values are placed last in either direction. -0 counts as less than 0, as
+in the sort method of typed arrays.
 @param array Array of numbers to sort
 @param ascending Sort in ascending order if true, descending if false
 @returns Sorted array
@@ -8,101 +10,142 @@ export const ultraNumberSort = (
   array: number[],
   ascending = true,
 ): number[] => {
-  const length = array.length;
-
-  if (length <= 1) {
-    return array.slice();
-  }
-
   // slice() copies through V8's fast CopyElements path and preserves the
   // source element kind (PACKED_SMI / PACKED_DOUBLE). Spread ([...array])
   // goes through the iterator protocol and can transition the result to a
   // more general element kind, which makes every later element access slower.
   const result = array.slice();
 
-  // For small-medium arrays, skip integer/range analysis
-  if (length <= 128) {
-    for (let index = 0; index < length; index++) {
-      // biome-ignore lint/suspicious/noSelfCompare: NaN detection
-      if (result[index] !== result[index]) {
-        return handleNaNSort(result, ascending);
-      }
-    }
-
-    if (length === 2) {
-      if (result[0] > result[1] === ascending) {
-        const temporary = result[0];
-        result[0] = result[1];
-        result[1] = temporary;
-      }
-      return result;
-    }
-
-    if (length === 3) {
-      inlineSort3(result, ascending);
-      return result;
-    }
-
-    numericQuickSort(result, length - 1, ascending);
+  // Stryker disable next-line EqualityOperator: the exact limit only affects speed
+  if (result.length > 128 && countingSort(result, ascending)) {
     return result;
   }
 
-  // Check if all numbers are integers and find range.
-  // min/max are only needed by the counting-sort branch, which requires
-  // allIntegers, so stop tracking them once a non-integer is seen.
-  let isAllIntegers = true;
-  let min = result[0];
-  let max = result[0];
-  let hasNaN = false;
-
-  for (let index = 0; index < length; index++) {
-    const value = result[index];
-    // biome-ignore lint/suspicious/noSelfCompare: ignore
-    if (value !== value) {
-      hasNaN = true;
-      break;
-    }
-    if (isAllIntegers) {
-      if (value !== Math.floor(value)) {
-        isAllIntegers = false;
-      } else if (value < min) {
-        min = value;
-      } else if (value > max) {
-        max = value;
-      }
-    }
-  }
-
-  // For small integer ranges, use counting sort
-  if (
-    !hasNaN &&
-    isAllIntegers &&
-    max - min < length * 2 &&
-    max - min < 1_000_000
-  ) {
-    return countingSort(result, min, max, ascending);
-  }
+  const { numberCount, negativeZeroCount } = moveNaNToEnd(result);
 
   // Below the crossover, quicksort beats radix sort because the radix path
-  // pays a fixed cost regardless of input order: two typed-array buffer
-  // allocations plus eight LSD passes over every element. The measured
-  // crossover where that fixed cost is finally amortized sits around 4096
-  // elements for both integer and floating-point input. Quicksort wins below
-  // it not only on raw size but because it adapts to existing order — on
-  // nearly-sorted or reversed input the insertion-sort base case runs in
-  // near-linear time, while radix can never beat its fixed eight passes.
-  const radixThreshold = 4096;
-  if (length < radixThreshold) {
-    if (hasNaN) {
-      return handleNaNSort(result, ascending);
+  // pays a fixed cost regardless of input order: typed-array buffer
+  // allocations plus up to eight LSD passes over every element. The measured
+  // crossover sits around 4096 elements for both integer and floating-point
+  // input. Quicksort also adapts to existing order: on nearly-sorted input the
+  // insertion-sort base case runs in near-linear time.
+  // Stryker disable next-line EqualityOperator: the exact limit only affects speed
+  const isLong = numberCount >= 4096;
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: quicksort gives the same result, this only saves time
+  if (numberCount <= 3) {
+    orderPair(result, 0, 1, ascending);
+    orderPair(result, 1, 2, ascending);
+    orderPair(result, 0, 1, ascending);
+  } else if (isLong) {
+    float64RadixSort(result, numberCount, ascending);
+  } else {
+    quickSort(result, numberCount - 1, ascending);
+  }
+  orderZeros(result, negativeZeroCount, ascending);
+  return result;
+};
+
+/**
+Move NaN values behind the numbers
+@returns Count of the numbers, and how many of them are -0
+*/
+const moveNaNToEnd = (
+  array: number[],
+): { numberCount: number; negativeZeroCount: number } => {
+  let numberCount = array.length;
+  let negativeZeroCount = 0;
+  let index = 0;
+  while (index < numberCount) {
+    const value = array[index];
+    // biome-ignore lint/suspicious/noSelfCompare: NaN detection
+    if (value === value) {
+      if (Object.is(value, -0)) {
+        negativeZeroCount++;
+      }
+      index++;
+    } else {
+      numberCount--;
+      array[index] = array[numberCount];
+      array[numberCount] = Number.NaN;
     }
-    numericQuickSort(result, length - 1, ascending);
-    return result;
+  }
+  return { numberCount, negativeZeroCount };
+};
+
+/**
+Put -0 before 0, or behind it in descending order. The comparisons of the
+sorts treat both as equal, and counting sort turns -0 into 0.
+@param array Sorted array
+@param negativeZeroCount Count of -0 in the array before it was sorted
+@param ascending Direction in which the array is sorted
+*/
+const orderZeros = (
+  array: number[],
+  negativeZeroCount: number,
+  ascending: boolean,
+): void => {
+  if (negativeZeroCount === 0) {
+    return;
+  }
+  const start = array.indexOf(0);
+  const end = array.lastIndexOf(0) + 1;
+  const negativeStart = ascending ? start : end - negativeZeroCount;
+  array.fill(0, start, end);
+  array.fill(-0, negativeStart, negativeStart + negativeZeroCount);
+};
+
+/**
+Counting sort for integers in a small range
+@returns False if the array is left as it is because another algorithm fits
+better
+*/
+const countingSort = (array: number[], ascending: boolean): boolean => {
+  const length = array.length;
+  let min = array[0];
+  let max = array[0];
+  let negativeZeroCount = 0;
+  for (let index = 0; index < length; index++) {
+    const value = array[index];
+    if (value !== Math.floor(value)) {
+      return false;
+    }
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+    if (Object.is(value, -0)) {
+      negativeZeroCount++;
+    }
   }
 
-  // Use IEEE 754 Float64 radix sort for large arrays
-  return float64RadixSort(result, ascending, hasNaN);
+  const range = max - min + 1;
+  // Not `range > length * 2`, because the range of infinities is NaN
+  const isDense = range <= length * 2;
+  if (!isDense) {
+    return false;
+  }
+
+  const counts = new Uint32Array(range);
+  for (let index = 0; index < length; index++) {
+    counts[array[index] - min]++;
+  }
+
+  let start = 0;
+  for (let step = 0; start < length; step++) {
+    const offset = ascending ? step : range - 1 - step;
+    const value = offset + min;
+    const end = start + counts[offset];
+    // Writing the first copy unconditionally spares a branch that is hard to
+    // predict. The next value overwrites it when the count is 0.
+    array[start] = value;
+    for (let index = start + 1; index < end; index++) {
+      array[index] = value;
+    }
+    start = end;
+  }
+  orderZeros(array, negativeZeroCount, ascending);
+  return true;
 };
+
+const SIGN_BIT = 0x80_00_00_00;
 
 /**
 IEEE 754 Float64 radix sort
@@ -114,17 +157,18 @@ Bit transformation:
 - Negative numbers (sign bit 1): flip ALL 64 bits
 After this transformation, unsigned integer comparison matches
 the original floating-point numerical order.
+@param array Array whose first `count` elements are numbers
+@param count Count of the numbers to sort
+@param ascending Sort in ascending order if true, descending if false
 */
 const float64RadixSort = (
   array: number[],
+  count: number,
   ascending: boolean,
-  hasNaN: boolean,
-): number[] => {
-  const length = array.length;
-
-  const sourceBuffer = new ArrayBuffer(length * 8);
-  const sourceF64 = new Float64Array(sourceBuffer);
-  const sourceU32 = new Uint32Array(sourceBuffer);
+): void => {
+  const values = new Float64Array(count);
+  let source = new Uint32Array(values.buffer, values.byteOffset, count * 2);
+  let destination = new Uint32Array(count * 2);
 
   // Eight 256-entry histograms (one per byte) packed into a single array.
   // Histogram for pass p occupies the range [p << 8, (p << 8) + 256).
@@ -135,440 +179,212 @@ const float64RadixSort = (
   // histograms at once. The byte multiset at each position is invariant under
   // the stable reorderings the radix passes perform, so counting up front is
   // equivalent to counting per pass.
-  let validLength: number;
-
-  if (hasNaN) {
-    let writeIndex = 0;
-    for (let index = 0; index < length; index++) {
-      const v = array[index];
-      // biome-ignore lint/suspicious/noSelfCompare: NaN detection
-      if (v !== v) {
-        continue;
-      }
-      sourceF64[writeIndex] = v;
-      const loIndex = writeIndex * 2;
-      const hiIndex = loIndex + 1;
-      let lo = sourceU32[loIndex];
-      let hi = sourceU32[hiIndex];
-      if (hi & 0x80_00_00_00) {
-        hi = ~hi >>> 0;
-        lo = ~lo >>> 0;
-      } else {
-        hi = (hi ^ 0x80_00_00_00) >>> 0;
-      }
-      sourceU32[loIndex] = lo;
-      sourceU32[hiIndex] = hi;
-      histograms[lo & 0xff]++;
-      histograms[256 + ((lo >>> 8) & 0xff)]++;
-      histograms[512 + ((lo >>> 16) & 0xff)]++;
-      histograms[768 + ((lo >>> 24) & 0xff)]++;
-      histograms[1024 + (hi & 0xff)]++;
-      histograms[1280 + ((hi >>> 8) & 0xff)]++;
-      histograms[1536 + ((hi >>> 16) & 0xff)]++;
-      histograms[1792 + ((hi >>> 24) & 0xff)]++;
-      writeIndex++;
+  for (let index = 0; index < count; index++) {
+    values[index] = array[index];
+    const word = index * 2;
+    let low = source[word];
+    let high = source[word + 1];
+    if (high & SIGN_BIT) {
+      low = ~low;
+      high = ~high;
+    } else {
+      high ^= SIGN_BIT;
     }
-    validLength = writeIndex;
-  } else {
-    for (let index = 0; index < length; index++) {
-      sourceF64[index] = array[index];
-      const loIndex = index * 2;
-      const hiIndex = loIndex + 1;
-      let lo = sourceU32[loIndex];
-      let hi = sourceU32[hiIndex];
-      if (hi & 0x80_00_00_00) {
-        hi = ~hi >>> 0;
-        lo = ~lo >>> 0;
-      } else {
-        hi = (hi ^ 0x80_00_00_00) >>> 0;
-      }
-      sourceU32[loIndex] = lo;
-      sourceU32[hiIndex] = hi;
-      histograms[lo & 0xff]++;
-      histograms[256 + ((lo >>> 8) & 0xff)]++;
-      histograms[512 + ((lo >>> 16) & 0xff)]++;
-      histograms[768 + ((lo >>> 24) & 0xff)]++;
-      histograms[1024 + (hi & 0xff)]++;
-      histograms[1280 + ((hi >>> 8) & 0xff)]++;
-      histograms[1536 + ((hi >>> 16) & 0xff)]++;
-      histograms[1792 + ((hi >>> 24) & 0xff)]++;
-    }
-    validLength = length;
+    source[word] = low;
+    source[word + 1] = high;
+    histograms[byteAt(low, 0)]++;
+    histograms[256 + byteAt(low, 8)]++;
+    histograms[512 + byteAt(low, 16)]++;
+    histograms[768 + byteAt(low, 24)]++;
+    histograms[1024 + byteAt(high, 0)]++;
+    histograms[1280 + byteAt(high, 8)]++;
+    histograms[1536 + byteAt(high, 16)]++;
+    histograms[1792 + byteAt(high, 24)]++;
   }
-
-  if (validLength === 0) {
-    return array;
-  }
-
-  const destinationBuffer = new ArrayBuffer(validLength * 8);
-  const destinationU32 = new Uint32Array(destinationBuffer);
-
-  let currentSource = sourceU32;
-  let currentDestination = destinationU32;
-  let isResultInSource = true;
 
   // 8-pass LSD radix sort (8 bits per pass)
   // Passes 0-3: low 32-bit word (index i*2)
   // Passes 4-7: high 32-bit word (index i*2+1)
   for (let pass = 0; pass < 8; pass++) {
     const base = pass << 8;
-    const wordOffset = pass < 4 ? 0 : 1;
+    const wordOffset = pass >> 2;
     const shift = (pass & 3) << 3;
 
-    // Skip pass if all elements have the same byte value
-    let isSkipPass = false;
-    for (let index = 0; index < 256; index++) {
-      if (histograms[base + index] !== validLength) {
-        continue;
-      }
-
-      isSkipPass = true;
-      break;
-    }
-    if (isSkipPass) {
+    // Stryker disable next-line BlockStatement,ConditionalExpression: a stable pass over equal bytes changes nothing, skipping it saves time
+    if (histograms[base + byteAt(source[wordOffset], shift)] === count) {
       continue;
     }
 
-    // Prefix sum (reverse for descending sort)
-    if (ascending) {
-      for (let index = 1; index < 256; index++) {
-        histograms[base + index] += histograms[base + index - 1];
-      }
-    } else {
-      for (let index = 254; index >= 0; index--) {
-        histograms[base + index] += histograms[base + index + 1];
-      }
+    // Prefix sum
+    for (let index = base + 1; index < base + 256; index++) {
+      histograms[index] += histograms[index - 1];
     }
 
     // Scatter (backward for stability)
-    for (let index = validLength - 1; index >= 0; index--) {
-      const elementIndex = index * 2;
-      const byte = (currentSource[elementIndex + wordOffset] >>> shift) & 0xff;
-      const pos = --histograms[base + byte];
-      const destinationIndex = pos * 2;
-      currentDestination[destinationIndex] = currentSource[elementIndex];
-      currentDestination[destinationIndex + 1] =
-        currentSource[elementIndex + 1];
+    for (let from = source.length - 2; from >= 0; from -= 2) {
+      const byte = byteAt(source[from + wordOffset], shift);
+      const to = --histograms[base + byte] * 2;
+      destination[to] = source[from];
+      destination[to + 1] = source[from + 1];
     }
 
     // Ping-pong swap
-    const temporary = currentSource;
-    currentSource = currentDestination;
-    currentDestination = temporary;
-    isResultInSource = !isResultInSource;
+    const temporary = source;
+    source = destination;
+    destination = temporary;
   }
-
-  // Determine which buffer holds the result
-  const resultU32 = currentSource;
-  const resultBuffer = isResultInSource ? sourceBuffer : destinationBuffer;
-  const resultF64 = new Float64Array(resultBuffer);
 
   // Reverse the bit transformation and copy each value back in one pass
-  for (let index = 0; index < validLength; index++) {
-    const loIndex = index * 2;
-    const hiIndex = loIndex + 1;
-    const hi = resultU32[hiIndex];
-    if (hi & 0x80_00_00_00) {
-      resultU32[hiIndex] = hi ^ 0x80_00_00_00;
+  const sorted = new Float64Array(source.buffer, source.byteOffset, count);
+  for (let index = 0; index < count; index++) {
+    const word = index * 2;
+    const high = source[word + 1];
+    if (high & SIGN_BIT) {
+      source[word + 1] = high ^ SIGN_BIT;
     } else {
-      resultU32[hiIndex] = ~hi >>> 0;
-      resultU32[loIndex] = ~resultU32[loIndex] >>> 0;
+      source[word] = ~source[word];
+      source[word + 1] = ~high;
     }
-    array[index] = resultF64[index];
+    array[ascending ? index : count - 1 - index] = sorted[index];
   }
-
-  // Append NaN values at the end
-  for (let index = validLength; index < length; index++) {
-    array[index] = Number.NaN;
-  }
-
-  return array;
 };
 
 /**
-Inline sort for 3 elements
+Read the byte that starts at bit `shift` of a 32-bit word
 */
-const inlineSort3 = (array: number[], ascending: boolean): void => {
-  let a = array[0];
-  let b = array[1];
-  let c = array[2];
-  let temporary: number;
-
-  if (ascending) {
-    if (a > b) {
-      temporary = a;
-      a = b;
-      b = temporary;
-    }
-    if (b > c) {
-      temporary = b;
-      b = c;
-      c = temporary;
-      if (a > b) {
-        temporary = a;
-        a = b;
-        b = temporary;
-      }
-    }
-  } else {
-    if (a < b) {
-      temporary = a;
-      a = b;
-      b = temporary;
-    }
-    if (b < c) {
-      temporary = b;
-      b = c;
-      c = temporary;
-      if (a < b) {
-        temporary = a;
-        a = b;
-        b = temporary;
-      }
-    }
-  }
-
-  array[0] = a;
-  array[1] = b;
-  array[2] = c;
-};
-
-/**
-Handle arrays with NaN values
-*/
-const handleNaNSort = (array: number[], ascending: boolean): number[] => {
-  const valid: number[] = [];
-  let nanCount = 0;
-
-  let index = 0;
-  while (index < array.length) {
-    const element = array[index];
-    // biome-ignore lint/suspicious/noSelfCompare: ignore
-    if (element === element) {
-      valid.push(element);
-    } else {
-      nanCount++;
-    }
-    index++;
-  }
-
-  numericQuickSort(valid, valid.length - 1, ascending);
-
-  // NaN values go to the end
-  for (let index = 0; index < nanCount; index++) {
-    valid.push(Number.NaN);
-  }
-
-  // Copy back
-  for (let index = 0; index < array.length; index++) {
-    array[index] = valid[index];
-  }
-
-  return array;
-};
-
-/**
-Counting sort for small integer ranges
-*/
-const countingSort = (
-  array: number[],
-  min: number,
-  max: number,
-  ascending: boolean,
-): number[] => {
-  const range = max - min + 1;
-  const count = new Uint32Array(range);
-
-  // Count occurrences
-  let index_ = 0;
-  while (index_ < array.length) {
-    count[array[index_] - min]++;
-    index_++;
-  }
-
-  // Reconstruct array
-  let index = 0;
-  if (ascending) {
-    for (let index_ = 0; index_ < range; index_++) {
-      const cnt = count[index_];
-      const value = index_ + min;
-      for (let index__ = 0; index__ < cnt; index__++) {
-        array[index++] = value;
-      }
-    }
-  } else {
-    for (let index_ = range - 1; index_ >= 0; index_--) {
-      const cnt = count[index_];
-      const value = index_ + min;
-      for (let index__ = 0; index__ < cnt; index__++) {
-        array[index++] = value;
-      }
-    }
-  }
-
-  return array;
+const byteAt = (word: number, shift: number): number => {
+  // Stryker disable next-line BitwiseOperator: the mask drops the sign bits that >> would copy
+  const shifted = word >>> shift;
+  return shifted & 0xff;
 };
 
 /**
 Optimized quicksort for numbers
+@param array Array to sort in place
+@param last Index of the last element to sort
+@param ascending Sort in ascending order if true, descending if false
 */
-const numericQuickSort = (
-  array: number[],
-  high: number,
-  ascending: boolean,
-): number[] => {
-  const stack: number[] = [0, high];
+const quickSort = (array: number[], last: number, ascending: boolean): void => {
+  const stack = [0, last];
 
   while (stack.length > 0) {
-    const h = stack.pop();
-    const l = stack.pop();
+    // biome-ignore lint/style/noNonNullAssertion: bounds are pushed in pairs
+    const high = stack.pop()!;
+    // biome-ignore lint/style/noNonNullAssertion: bounds are pushed in pairs
+    const low = stack.pop()!;
 
-    if (h === undefined || l === undefined || h <= l) {
+    if (high - low < 16) {
+      insertionSort(array, low, high, ascending);
       continue;
     }
 
-    // For small subarrays, use insertion sort
-    if (h - l < 16) {
-      numericInsertionSort(array, l, h, ascending);
-      continue;
-    }
-
-    // Partition
-    const pivot = numericPartition(array, l, h, ascending);
-
-    // Push larger partition first to limit stack depth
-    if (pivot - l > h - pivot) {
-      stack.push(l, pivot - 1, pivot + 1, h);
-    } else {
-      stack.push(pivot + 1, h, l, pivot - 1);
-    }
+    const pivot = partition(array, low, high, ascending);
+    // Stryker disable next-line ArithmeticOperator: the right part is sorted first, so parts that overlap by one number still end up in order
+    stack.push(low, pivot - 1, pivot + 1, high);
   }
-
-  return array;
 };
 
 /**
 Numeric insertion sort
 */
-const numericInsertionSort = (
+const insertionSort = (
   array: number[],
   low: number,
   high: number,
   ascending: boolean,
 ): void => {
+  // One loop per direction, because this comparison is the hottest one
   if (ascending) {
     for (let index = low + 1; index <= high; index++) {
       const key = array[index];
-      let index_ = index - 1;
-      while (index_ >= low && array[index_] > key) {
-        array[index_ + 1] = array[index_];
-        index_--;
+      let hole = index - 1;
+      while (hole >= low && array[hole] > key) {
+        array[hole + 1] = array[hole];
+        hole--;
       }
-      array[index_ + 1] = key;
+      array[hole + 1] = key;
     }
   } else {
     for (let index = low + 1; index <= high; index++) {
       const key = array[index];
-      let index_ = index - 1;
-      while (index_ >= low && array[index_] < key) {
-        array[index_ + 1] = array[index_];
-        index_--;
+      let hole = index - 1;
+      while (hole >= low && array[hole] < key) {
+        array[hole + 1] = array[hole];
+        hole--;
       }
-      array[index_ + 1] = key;
+      array[hole + 1] = key;
     }
   }
 };
 
 /**
 Numeric partition with median-of-three pivot
+@returns Index of the pivot
 */
-const numericPartition = (
+const partition = (
   array: number[],
   low: number,
   high: number,
   ascending: boolean,
 ): number => {
-  // Median-of-three pivot selection
-  const mid = low + ((high - low) >> 1);
-  let temporary: number;
+  const middle = (low + high) >> 1;
+  orderPair(array, low, middle, ascending);
+  orderPair(array, low, high, ascending);
+  orderPair(array, middle, high, ascending);
 
-  if (ascending) {
-    if (array[mid] < array[low]) {
-      temporary = array[low];
-      array[low] = array[mid];
-      array[mid] = temporary;
+  // Keep the pivot out of the way. The ordered ends stop both scans below.
+  const pivotIndex = high - 1;
+  swap(array, middle, pivotIndex);
+  const pivot = array[pivotIndex];
+
+  let left = low;
+  let right = pivotIndex;
+  while (true) {
+    if (ascending) {
+      while (array[++left] < pivot) {
+        // Continue
+      }
+      while (array[--right] > pivot) {
+        // Continue
+      }
+    } else {
+      while (array[++left] > pivot) {
+        // Continue
+      }
+      while (array[--right] < pivot) {
+        // Continue
+      }
     }
-    if (array[high] < array[low]) {
-      temporary = array[low];
-      array[low] = array[high];
-      array[high] = temporary;
+    // Stryker disable next-line EqualityOperator: the scans only meet on a number equal to the pivot, which may go to either side
+    if (left >= right) {
+      break;
     }
-    if (array[high] < array[mid]) {
-      temporary = array[mid];
-      array[mid] = array[high];
-      array[high] = temporary;
-    }
-  } else {
-    if (array[mid] > array[low]) {
-      temporary = array[low];
-      array[low] = array[mid];
-      array[mid] = temporary;
-    }
-    if (array[high] > array[low]) {
-      temporary = array[low];
-      array[low] = array[high];
-      array[high] = temporary;
-    }
-    if (array[high] > array[mid]) {
-      temporary = array[mid];
-      array[mid] = array[high];
-      array[high] = temporary;
-    }
+    swap(array, left, right);
   }
 
-  // Move pivot to end-1
-  temporary = array[mid];
-  array[mid] = array[high - 1];
-  array[high - 1] = temporary;
-  const pivot = array[high - 1];
+  swap(array, left, pivotIndex);
+  return left;
+};
 
-  let index = low;
-  let index_ = high - 1;
-
-  if (ascending) {
-    while (true) {
-      while (array[++index] < pivot) {
-        // Continue
-      }
-      while (array[--index_] > pivot) {
-        // Continue
-      }
-      if (index >= index_) {
-        break;
-      }
-      temporary = array[index];
-      array[index] = array[index_];
-      array[index_] = temporary;
-    }
-  } else {
-    while (true) {
-      while (array[++index] > pivot) {
-        // Continue
-      }
-      while (array[--index_] < pivot) {
-        // Continue
-      }
-      if (index >= index_) {
-        break;
-      }
-      temporary = array[index];
-      array[index] = array[index_];
-      array[index_] = temporary;
-    }
+/**
+Swap two elements that are in the wrong order
+*/
+const orderPair = (
+  array: number[],
+  first: number,
+  second: number,
+  ascending: boolean,
+): void => {
+  const a = array[first];
+  const b = array[second];
+  // Stryker disable next-line EqualityOperator: swapping equal numbers only affects the order of 0 and -0, which orderZeros sets
+  if (ascending ? a > b : a < b) {
+    swap(array, first, second);
   }
+};
 
-  temporary = array[index];
-  array[index] = array[high - 1];
-  array[high - 1] = temporary;
-  return index;
+const swap = (array: number[], first: number, second: number): void => {
+  const temporary = array[first];
+  array[first] = array[second];
+  array[second] = temporary;
 };
