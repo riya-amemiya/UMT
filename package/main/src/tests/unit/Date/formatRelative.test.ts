@@ -60,12 +60,12 @@ describe("formatRelative", () => {
     const base = new Date("2025-04-15T12:00:00.000Z");
     const target = new Date(base.getTime() - 5000);
     formatRelative(target, base, "en-CA");
-    const constructor = vi.spyOn(Intl, "RelativeTimeFormat");
+    const relativeTimeFormat = vi.spyOn(Intl, "RelativeTimeFormat");
     try {
       expect(formatRelative(target, base, "en-CA")).toBe("5 seconds ago");
-      expect(constructor).not.toHaveBeenCalled();
+      expect(relativeTimeFormat).not.toHaveBeenCalled();
     } finally {
-      constructor.mockRestore();
+      relativeTimeFormat.mockRestore();
     }
   });
 });
