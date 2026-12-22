@@ -124,4 +124,9 @@ describe("bigint validation", () => {
     const wrong: Schema = { id: 1, name: "John" };
     expect(wrong.name).toBe("John");
   });
+
+  it("returns an empty message on failure by default", () => {
+    // @ts-expect-error number is not bigint
+    expect(bigint()(1).message).toBe("");
+  });
 });

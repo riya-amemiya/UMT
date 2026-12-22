@@ -95,4 +95,9 @@ describe("date validation", () => {
     expect(validator(valid).validate).toBe(true);
     expect(validator(validWithDate).validate).toBe(true);
   });
+
+  it("returns an empty message on failure by default", () => {
+    // @ts-expect-error number is not Date
+    expect(date()(1).message).toBe("");
+  });
 });

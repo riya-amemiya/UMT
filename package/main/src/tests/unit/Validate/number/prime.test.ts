@@ -23,4 +23,8 @@ describe("prime", () => {
     expect(validatePrime.validate(4)).toBe(false);
     expect(validatePrime.message).toBe(customMessage);
   });
+
+  it("should be a rule for numbers", () => {
+    expect(prime().type).toBe("number");
+  });
 });

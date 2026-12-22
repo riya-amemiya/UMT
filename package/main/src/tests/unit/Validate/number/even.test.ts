@@ -60,4 +60,8 @@ describe("even", () => {
     expect(validateEven.validate(Number.MAX_SAFE_INTEGER - 1)).toBe(true);
     expect(validateEven.validate(Number.MAX_SAFE_INTEGER)).toBe(false);
   });
+
+  it("should be a rule for numbers", () => {
+    expect(even().type).toBe("number");
+  });
 });

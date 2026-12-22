@@ -10,7 +10,11 @@ export interface IsDeepEqualOptions {
 }
 
 /**
-Performs a deep equality comparison between two values
+Performs a deep equality comparison between two values. Objects are compared by
+their enumerable own properties, symbol keys included. Errors also need the same
+name, message and cause, but not the same stack. Built-ins are compared by the
+value they stand for: two invalid dates are equal, and so are two boxed
+primitives with the same value.
 
 @param a - First value to compare
 @param b - Second value to compare
@@ -24,6 +28,7 @@ isDeepEqual([1, 2, 3], [3, 2, 1]); // false
 isDeepEqual([1, 2, 3], [3, 2, 1], { strictOrder: false }); // true
 isDeepEqual(new Set([1, 2]), new Set([2, 1])); // true
 isDeepEqual(new Map([['a', 1]]), new Map([['a', 1]])); // true
+isDeepEqual(new Error("a"), new Error("b")); // false
 ```
 */
 export function isDeepEqual(
@@ -40,7 +45,8 @@ export function isDeepEqual(
   // later, and flat objects need no record at all.
   return (
     a === b ||
-    compareObjects(a, b, { isStrictOrder, parents: new Map(), assumed: [] })
+    // Stryker disable next-line ArrayDeclaration: only entries added later are read
+    compareObjects(a, b, { isStrictOrder, parents: undefined, assumed: [] })
   );
 }
 
@@ -49,11 +55,11 @@ State of one isDeepEqual call. Objects that are assumed equal form a tree: each
 one points towards the object that stands for its group. A pair is assumed
 equal as soon as its comparison starts, which ends cycles, and stays so unless
 it turns out to differ, which keeps shared references from being compared over
-and over.
+and over. The map is created for the first pair, because flat objects need none.
 */
 interface ComparisonContext {
   isStrictOrder: boolean;
-  parents: Map<object, object>;
+  parents: Map<object, object> | undefined;
   assumed: object[];
 }
 
@@ -83,6 +89,7 @@ function compare(x: unknown, y: unknown, context: ComparisonContext): boolean {
     return false;
   }
 
+  context.parents ??= new Map();
   const { parents, assumed } = context;
   const representativeX = findRepresentative(x, parents);
   const representativeY = findRepresentative(y, parents);
@@ -110,14 +117,6 @@ function compareObjects(
     return false;
   }
 
-  if (x instanceof Date && y instanceof Date) {
-    return x.getTime() === y.getTime();
-  }
-
-  if (x instanceof RegExp && y instanceof RegExp) {
-    return x.toString() === y.toString();
-  }
-
   if (Array.isArray(x) && Array.isArray(y)) {
     if (x.length !== y.length) {
       return false;
@@ -133,6 +132,19 @@ function compareObjects(
       }
     }
     return true;
+  }
+
+  // Performance: plain objects need none of the checks for built-ins.
+  if (prototypeX === Object.prototype) {
+    return compareProperties(x, y, context);
+  }
+
+  if (x instanceof Date && y instanceof Date) {
+    return Object.is(x.getTime(), y.getTime());
+  }
+
+  if (x instanceof RegExp && y instanceof RegExp) {
+    return x.toString() === y.toString();
   }
 
   if (x instanceof Set && y instanceof Set) {
@@ -164,6 +176,37 @@ function compareObjects(
     );
   }
 
+  if (x instanceof URL && y instanceof URL) {
+    return x.href === y.href;
+  }
+
+  if (x instanceof URLSearchParams && y instanceof URLSearchParams) {
+    return x.toString() === y.toString();
+  }
+
+  if (
+    // eslint-disable-next-line unicorn/prefer-error-is-error -- Error.isError is not baseline-widely-available
+    (x instanceof Error || y instanceof Error) &&
+    !hasSameErrorFields(x as AggregateError, y as AggregateError, context)
+  ) {
+    return false;
+  }
+
+  return Object.is(unbox(x), unbox(y)) && compareProperties(x, y, context);
+}
+
+/**
+Compares the enumerable own properties of two objects, symbol keys included
+@param x - First object
+@param y - Second object
+@param context - State of the current isDeepEqual call
+@returns true if both have the same keys with equal values, false otherwise
+*/
+function compareProperties(
+  x: object,
+  y: object,
+  context: ComparisonContext,
+): boolean {
   const keysX = Object.keys(x);
   const keysY = Object.keys(y);
 
@@ -171,10 +214,13 @@ function compareObjects(
     return false;
   }
 
+  // Performance: objects built alike list their keys in the same order.
+  let index = 0;
   for (const key of keysX) {
-    if (!Object.hasOwn(y, key)) {
+    if (keysY[index] !== key && !Object.hasOwn(y, key)) {
       return false;
     }
+    index++;
   }
 
   for (const key of keysX) {
@@ -189,7 +235,75 @@ function compareObjects(
     }
   }
 
-  return true;
+  return compareSymbolProperties(x, y, context);
+}
+
+function compareSymbolProperties(
+  x: object,
+  y: object,
+  context: ComparisonContext,
+): boolean {
+  const symbolsX = Object.getOwnPropertySymbols(x);
+  const symbolsY = Object.getOwnPropertySymbols(y);
+  // Stryker disable next-line ConditionalExpression,BlockStatement: only saves two filters
+  if (symbolsX.length === 0 && symbolsY.length === 0) {
+    return true;
+  }
+
+  const keysX = symbolsX.filter((key) => isEnumerable(x, key));
+  const keysY = symbolsY.filter((key) => isEnumerable(y, key));
+  return (
+    keysX.length === keysY.length &&
+    keysX.every(
+      (key) =>
+        keysY.includes(key) &&
+        compare(
+          (x as Record<symbol, unknown>)[key],
+          (y as Record<symbol, unknown>)[key],
+          context,
+        ),
+    )
+  );
+}
+
+function isEnumerable(value: object, key: symbol): boolean {
+  return Object.prototype.propertyIsEnumerable.call(value, key);
+}
+
+/**
+Compares what an error keeps out of its enumerable properties. The stack is
+ignored, because it depends on where the error was created.
+@param x - First error
+@param y - Second error
+@param context - State of the current isDeepEqual call
+@returns true if name, message, cause and the errors of an AggregateError are
+equal, false otherwise
+*/
+function hasSameErrorFields(
+  x: AggregateError,
+  y: AggregateError,
+  context: ComparisonContext,
+): boolean {
+  return (
+    x.name === y.name &&
+    x.message === y.message &&
+    compare(x.cause, y.cause, context) &&
+    compare(x.errors, y.errors, context)
+  );
+}
+
+const BOXED_TYPES = [Number, Boolean, BigInt, Symbol];
+
+/**
+Reads the value of a boxed primitive. A boxed string needs no such step,
+because its characters are enumerable properties.
+@param value - Object to read
+@returns The boxed number, boolean, bigint or symbol, otherwise undefined
+*/
+function unbox(value: object): unknown {
+  return BOXED_TYPES.some((type) => value instanceof type)
+    ? value.valueOf()
+    : undefined;
 }
 
 function compareMaps(
@@ -208,6 +322,7 @@ function compareMaps(
   }
   return matchAll(
     objectKeyEntries,
+    // Stryker disable next-line MethodExpression: primitive keys match no object
     [...y].filter(([key]) => isObject(key)),
     compareEntries,
     context,
@@ -280,26 +395,45 @@ function compareCandidates<T>(
   compareItems: (x: T, y: T, context: ComparisonContext) => boolean,
   context: ComparisonContext,
 ): boolean {
-  const { parents, assumed } = context;
-  const assumedCount = assumed.length;
+  const assumedCount = context.assumed.length;
   const isEqual = compareItems(x, y, context);
   if (!isEqual) {
-    for (const value of assumed.splice(assumedCount)) {
-      parents.delete(value);
+    for (const value of context.assumed.splice(assumedCount)) {
+      // Stryker disable next-line OptionalChaining: assumed pairs are in the map
+      context.parents?.delete(value);
     }
   }
   return isEqual;
 }
 
 /**
-Checks for ArrayBuffer and SharedArrayBuffer. The tag is used because browsers
-define SharedArrayBuffer only for cross-origin isolated pages.
+Checks for ArrayBuffer and SharedArrayBuffer, also from another realm. The tag
+only selects the check, because any object can carry it. The getter and the
+DataView throw for everything but a real buffer.
 @param value - Object to check
 @returns true if the object is a buffer
 */
 function isBuffer(value: object): value is ArrayBufferLike {
   const tag = (value as { [Symbol.toStringTag]?: unknown })[Symbol.toStringTag];
-  return tag === "ArrayBuffer" || tag === "SharedArrayBuffer";
+  try {
+    if (tag === "ArrayBuffer") {
+      // A DataView would reject a detached buffer.
+      return (
+        value instanceof ArrayBuffer ||
+        typeof Reflect.get(ArrayBuffer.prototype, "byteLength", value) ===
+          "number"
+      );
+    }
+    // Browsers define the constructor SharedArrayBuffer only for cross-origin
+    // isolated pages, but a DataView accepts such a buffer everywhere.
+    // Stryker disable next-line ConditionalExpression: the tag only saves time
+    if (tag === "SharedArrayBuffer") {
+      return new DataView(value as SharedArrayBuffer).buffer === value;
+    }
+  } catch {
+    // The tag belongs to an object that is no buffer.
+  }
+  return false;
 }
 
 /**

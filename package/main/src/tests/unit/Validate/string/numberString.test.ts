@@ -18,4 +18,8 @@ describe("numberString", () => {
     expect(validateNumberString.validate("abc")).toBe(false);
     expect(validateNumberString.message).toBe(customMessage);
   });
+
+  it("should be a rule for strings", () => {
+    expect(numberString().type).toBe("string");
+  });
 });

@@ -137,4 +137,8 @@ describe("uuid", () => {
       true,
     );
   });
+
+  it("should be a rule for strings", () => {
+    expect(uuid().type).toBe("string");
+  });
 });
