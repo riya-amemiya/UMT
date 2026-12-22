@@ -188,7 +188,7 @@ describe("convertTime", () => {
     "throws for %j, which holds no number",
     (value) => {
       expect(() => convertTime(value, "h", "m")).toThrow(
-        new Error("Invalid value in convertTime"),
+        new TypeError("Invalid value in convertTime"),
       );
     },
   );

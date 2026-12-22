@@ -21,7 +21,7 @@ end of its leading number.
 @param fromUnit Source time unit
 @param toUnit Target time unit
 @returns Converted value (number)
-@throws {Error} If the value is NaN or a string that starts with no number
+@throws {TypeError} If the value is NaN or a string that starts with no number
 */
 export const convertTime = (
   value: string | number,
@@ -31,7 +31,7 @@ export const convertTime = (
   const numericValue =
     typeof value === "string" ? Number.parseFloat(value) : value;
   if (Number.isNaN(numericValue)) {
-    throw new Error("Invalid value in convertTime");
+    throw new TypeError("Invalid value in convertTime");
   }
   const normalizedFromUnit = normalizeTimeUnit(fromUnit, "long");
   const normalizedToUnit = normalizeTimeUnit(toUnit, "long");
