@@ -423,8 +423,6 @@ escapeRegExp("foo-bar"); // "foo-bar"
 escapeRegExp("path/to/file.txt"); // "path/to/file\\.txt"
 ```
 
-`calculator` builds its currency-symbol regex with this helper at call time (the symbol is caller input).
-
 `pipe` / `createPipeline` (`umt/Tool`) and the data-first operators (`umt/Pipe`) are documented under [Pipe helpers](#pipe-helpers).
 
 ## Pipe helpers
