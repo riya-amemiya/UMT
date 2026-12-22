@@ -175,4 +175,12 @@ describe("convertTime", () => {
       1_000_000_000 / (60 * 60 * 1000),
     );
   });
+
+  test("reads the leading number of a string", () => {
+    expect(convertTime("2h", "h", "m")).toBe(120);
+  });
+
+  test("keeps the sign of negative zero", () => {
+    expect(convertTime(-0, "h", "m")).toBe(-0);
+  });
 });
