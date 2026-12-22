@@ -14,8 +14,7 @@ import {
 import { throttle } from "@/Function/throttle";
 
 type Operation =
-  | { type: "call" | "cancel" | "flush" }
-  | { type: "advance"; ms: number };
+  { type: "call" | "cancel" | "flush" } | { type: "advance"; ms: number };
 
 interface Invocation {
   time: number;
