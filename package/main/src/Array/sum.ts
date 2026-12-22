@@ -37,7 +37,7 @@ export const sum = (x: number[]): number => {
     const number = x[index];
     native += number;
     magnitude += Math.abs(number);
-    // Stryker disable next-line ConditionalExpression: integers have no decimals and are finite
+    // Stryker disable next-line ConditionalExpression,BlockStatement: integers have no decimals and are finite
     if (Number.isInteger(number)) {
       continue;
     }

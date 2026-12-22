@@ -133,6 +133,18 @@ describe("PriorityQueue", () => {
       ]);
     });
 
+    it("should come out before a later element of lower priority", () => {
+      const queue = new PriorityQueue<string>([
+        { value: "first", priority: -1e300 },
+      ]);
+      queue.enqueueBack("back");
+      expect(queue.dequeue()).toBe("first");
+
+      queue.enqueue("lowest", Number.NEGATIVE_INFINITY);
+      expect(queue.dequeue()).toBe("back");
+      expect(queue.dequeue()).toBe("lowest");
+    });
+
     it("should not look at every element", () => {
       let reads = 0;
       const createElements = () =>

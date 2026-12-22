@@ -124,6 +124,7 @@ const countingSort = (array: number[], ascending: boolean): boolean => {
   }
 
   const counts = new Uint32Array(range);
+  // Stryker disable next-line EqualityOperator: a missing number adds to no count
   for (let index = 0; index < length; index++) {
     counts[array[index] - min]++;
   }
