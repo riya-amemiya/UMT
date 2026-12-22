@@ -143,4 +143,14 @@ describe("Deque", () => {
     }
     expect(deque.size).toBe(40);
   });
+
+  it("should accept elements at both ends after clear", () => {
+    const deque = new Deque<number>();
+    deque.clear();
+    deque.pushFront(2);
+    deque.pushBack(3);
+    deque.pushBack(4);
+    deque.pushFront(1);
+    expect([...deque]).toEqual([1, 2, 3, 4]);
+  });
 });

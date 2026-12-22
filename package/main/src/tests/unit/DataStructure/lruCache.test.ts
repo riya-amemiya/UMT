@@ -226,4 +226,13 @@ describe("LRUCache", () => {
     expect(cache.has("a")).toBe(true);
     expect(cache.has("b")).toBe(false);
   });
+
+  it("should not evict an entry when updating a key at capacity", () => {
+    const cache = new LRUCache<string, number>(2);
+    cache.set("a", 1);
+    cache.set("b", 2);
+    cache.set("b", 3);
+    expect(cache.get("a")).toBe(1);
+    expect(cache.get("b")).toBe(3);
+  });
 });

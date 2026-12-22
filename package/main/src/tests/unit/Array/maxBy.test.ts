@@ -31,4 +31,9 @@ describe("maxBy", () => {
     expect(maxBy([1, Number.NaN, 2], (n) => n)).toBe(2);
     expect(maxBy([Number.NaN, 1], (n) => n)).toBeNaN();
   });
+
+  test("does not call the selector for an empty array", () => {
+    const array: { n: number }[] = [];
+    expect(maxBy(array, (item) => item.n)).toBeUndefined();
+  });
 });

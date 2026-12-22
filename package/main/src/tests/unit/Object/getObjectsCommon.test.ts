@@ -235,4 +235,12 @@ describe("getObjectsCommon", () => {
     expect(result).toEqual(source);
     expect(result).not.toBe(source);
   });
+
+  test("should exclude an undefined value when the key is missing in the other object", () => {
+    expect(Object.keys(getObjectsCommon({ a: undefined }, {}))).toEqual([]);
+  });
+
+  test("should not look for common entries between a plain object and an array", () => {
+    expect(getObjectsCommon({ a: { "0": "x" } }, { a: ["x"] })).toEqual({});
+  });
 });

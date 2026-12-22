@@ -181,4 +181,17 @@ describe("retry", () => {
     ).rejects.toThrow("nope");
     expect(timer.mock.calls.map(([, delay]) => delay)).toEqual([...expected]);
   });
+
+  it("multiplies the delay by a random factor with jitter", async () => {
+    const timer = vi.spyOn(globalThis, "setTimeout");
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    await expect(
+      retry(() => Promise.reject(new Error("nope")), {
+        retries: 2,
+        delay: 8,
+        jitter: true,
+      }),
+    ).rejects.toThrow("nope");
+    expect(timer.mock.calls.map(([, delay]) => delay)).toEqual([4, 4]);
+  });
 });

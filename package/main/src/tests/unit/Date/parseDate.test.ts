@@ -48,6 +48,12 @@ describe("parseDate", () => {
     expect(parseDate("12:00 pm", "hh:mm a").getHours()).toBe(12);
   });
 
+  it("keeps the date when converting an afternoon hour", () => {
+    expect(parseDate("2025-04-04 03 PM", "YYYY-MM-DD hh A").getTime()).toBe(
+      new Date(2025, 3, 4, 15).getTime(),
+    );
+  });
+
   it("uses 12-hour values as written without a meridiem", () => {
     expect(parseDate("12", "hh").getHours()).toBe(12);
     expect(parseDate("7", "h").getHours()).toBe(7);
@@ -136,6 +142,19 @@ describe("parseDate", () => {
     expect(isInvalid(parseDate("13 PM", "hh A"))).toBe(true);
     expect(isInvalid(parseDate("10:00 +24:00", "HH:mm Z"))).toBe(true);
     expect(isInvalid(parseDate("10:00 +0960", "HH:mm ZZ"))).toBe(true);
+  });
+
+  it("accepts the smallest hour of a 12-hour clock", () => {
+    expect(parseDate("01 AM", "hh A").getHours()).toBe(1);
+  });
+
+  it("accepts the largest value of every field", () => {
+    expect(
+      parseDate(
+        "2025-12-31 23:59:59.999 +23:59",
+        "YYYY-MM-DD HH:mm:ss.SSS Z",
+      ).getTime(),
+    ).toBe(Date.UTC(2025, 11, 31, 0, 0, 59, 999));
   });
 
   it("accepts February 29 in a leap year", () => {

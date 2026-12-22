@@ -87,4 +87,9 @@ describe("unset", () => {
   it("does not take an empty path for the key undefined", () => {
     expect(unset({ undefined: 1 }, [])).toEqual({ undefined: 1 });
   });
+
+  it("removes an element at an index with several digits", () => {
+    const array = Array.from({ length: 12 }, (_, index) => index);
+    expect(unset(array, "10")).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11]);
+  });
 });

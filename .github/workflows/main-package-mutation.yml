@@ -1,0 +1,66 @@
+name: Main Package Mutation Test
+on:
+  schedule:
+    - cron: '17 18 * * *' # 03:17 JST
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mutation:
+    name: Run Mutation Test (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # "Others" takes every folder that has no job of its own, new ones included.
+        include:
+          - {shard: Array, skip: 'src/!(Array)/**'}
+          - {shard: Date, skip: 'src/!(Date)/**'}
+          - {shard: Math, skip: 'src/!(Math)/**'}
+          - {shard: String, skip: 'src/!(String)/**'}
+          - {shard: Validate, skip: 'src/!(Validate)/**'}
+          - {shard: Others, skip: 'src/@(Array|Date|Math|String|Validate)/**'}
+    defaults:
+      run:
+        working-directory: ./package/main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
+        with:
+          node-version: 24.x
+      - name: Restore Dependencies Cache
+        id: cache-restore-dev-depends
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: '**/node_modules'
+          key: dev-depends-ubuntu-latest-bun-${{ hashFiles('package/main/bun.lock') }}
+      - name: Install Dependencies
+        if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
+        run: bun i
+      - name: Write Shard Config
+        env:
+          SHARD: ${{ matrix.shard }}
+          SKIP: ${{ matrix.skip }}
+        run: |
+          jq --arg shard "$SHARD" --arg skip "$SKIP" '
+            .mutate += ["!" + $skip]
+            | .thresholds.break = 100
+            | .clearTextReporter.reportMutants = true
+            | .htmlReporter.fileName = "reports/mutation/mutation-\($shard).html"
+          ' stryker.config.json > stryker.shard.config.json
+      - name: Run Mutation Test
+        run: make test-mutation STRYKER_ARGS=stryker.shard.config.json
+      - name: Upload Mutation Report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: package/main/reports/mutation/mutation-${{ matrix.shard }}.html
+          archive: false
