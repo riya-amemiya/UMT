@@ -1,6 +1,11 @@
 import { division } from "@/Math/division";
+import { multiplication } from "@/Math/multiplication";
 import { roundOf } from "@/Math/roundOf";
 import { subtract } from "@/Math/subtract";
+
+// Multiplying before the only division rounds exact halves correctly.
+const toPercentage = (numerator: number, denominator: number): number =>
+  roundOf(division(multiplication(numerator, 10_000), denominator)) / 100;
 
 /**
 Convert RGBA color to CMYK color model
@@ -19,20 +24,16 @@ export const rgbaToCmyk = ({
   b: number;
   a?: number;
 }): { c: number; m: number; y: number; k: number; a: number } => {
-  const rPrime = division(r, 255);
-  const gPrime = division(g, 255);
-  const bPrime = division(b, 255);
-
-  const k = subtract(1, Math.max(rPrime, gPrime, bPrime));
-  const c = division(subtract(subtract(1, rPrime), k), subtract(1, k)) || 0;
-  const m = division(subtract(subtract(1, gPrime), k), subtract(1, k)) || 0;
-  const y = division(subtract(subtract(1, bPrime), k), subtract(1, k)) || 0;
+  const brightest = Math.max(r, g, b);
+  // Black has no brightest channel to compare with and uses no ink.
+  const toInk = (channel: number): number =>
+    toPercentage(subtract(brightest, channel), brightest) || 0;
 
   return {
-    c: roundOf(c * 100, 2),
-    m: roundOf(m * 100, 2),
-    y: roundOf(y * 100, 2),
-    k: roundOf(k * 100, 2),
+    c: toInk(r),
+    m: toInk(g),
+    y: toInk(b),
+    k: toPercentage(subtract(255, brightest), 255),
     a,
   };
 };

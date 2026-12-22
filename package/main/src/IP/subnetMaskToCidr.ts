@@ -9,6 +9,7 @@ export const subnetMaskToCidr = (subnetMask: string): number => {
   // the loop always terminates.
   let cidr = 0;
   for (const part of subnetMask.split(".")) {
+    // Stryker disable next-line BitwiseOperator: signed and unsigned have the same bits
     let octet = Number.parseInt(part, 10) >>> 0;
     while (octet) {
       octet &= octet - 1;

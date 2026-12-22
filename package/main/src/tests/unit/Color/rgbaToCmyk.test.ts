@@ -29,4 +29,21 @@ describe("rgbaToCmyk", () => {
   ])("should convert RGBA(%o) to CMYK", (input, expected) => {
     expect(rgbaToCmyk(input)).toEqual(expected);
   });
+
+  it.each([
+    [
+      { r: 0, g: 4, b: 128 },
+      { c: 100, m: 96.88, y: 0, k: 49.8, a: 1 },
+    ],
+    [
+      { r: 1, g: 32, b: 0 },
+      { c: 96.88, m: 0, y: 100, k: 87.45, a: 1 },
+    ],
+    [
+      { r: 160, g: 32, b: 1 },
+      { c: 0, m: 80, y: 99.38, k: 37.25, a: 1 },
+    ],
+  ])("should round exact halves of RGBA(%o) up", (input, expected) => {
+    expect(rgbaToCmyk(input)).toEqual(expected);
+  });
 });

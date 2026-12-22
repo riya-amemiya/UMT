@@ -42,7 +42,7 @@ cache.get("a"); // undefined (expired)
 */
 export class TTLCache<K, V> {
   private defaultTTL: number;
-  private maxSize: number | undefined;
+  private maxSize: number;
   private map = new Map<K, { value: V; expiresAt: number }>();
 
   /**
@@ -59,7 +59,7 @@ export class TTLCache<K, V> {
   */
   constructor(options: TTLCacheOptions) {
     this.defaultTTL = options.defaultTTL;
-    this.maxSize = options.maxSize;
+    this.maxSize = options.maxSize ?? Number.POSITIVE_INFINITY;
   }
 
   /**
@@ -126,7 +126,7 @@ export class TTLCache<K, V> {
       return;
     }
 
-    if (this.maxSize !== undefined && this.map.size >= this.maxSize) {
+    if (this.map.size >= this.maxSize) {
       const firstKey = this.map.keys().next().value as K;
       this.map.delete(firstKey);
     }

@@ -34,8 +34,7 @@ export const decodeBase58 = (input: string): Uint8Array => {
     leadingOnes++;
   }
 
-  return new Uint8Array([
-    ...Array.from({ length: leadingOnes }, () => 0),
-    ...bytes,
-  ]);
+  const output = new Uint8Array(leadingOnes + bytes.length);
+  output.set(bytes, leadingOnes);
+  return output;
 };
