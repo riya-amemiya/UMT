@@ -9,6 +9,7 @@ export default mergeConfig(
   defineConfig({
     test: {
       isolate: true,
+      setupFiles: ["./vitest.stryker.setup.ts"],
     },
   }),
 );

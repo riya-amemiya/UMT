@@ -138,6 +138,15 @@ describe("parseDate", () => {
     expect(isInvalid(parseDate("10:00 +0960", "HH:mm ZZ"))).toBe(true);
   });
 
+  it("accepts the largest value of every field", () => {
+    expect(
+      parseDate(
+        "2025-12-31 23:59:59.999 +23:59",
+        "YYYY-MM-DD HH:mm:ss.SSS Z",
+      ).getTime(),
+    ).toBe(Date.UTC(2025, 11, 31, 0, 0, 59, 999));
+  });
+
   it("accepts February 29 in a leap year", () => {
     expect(parseDate("2024-02-29", "YYYY-MM-DD").getTime()).toBe(
       new Date(2024, 1, 29).getTime(),

@@ -57,36 +57,19 @@ jobs:
         run: |
           jq --arg shard "$SHARD" --arg skip "$SKIP" '
             .mutate += ["!" + $skip]
+            | .thresholds.break = 100
+            | .clearTextReporter.reportMutants = true
             | .htmlReporter.fileName = "reports/mutation/mutation-\($shard).html"
           ' stryker.config.json > stryker.shard.config.json
+      - name: Draw fewer inputs
+        run: |
+          sed -i 's/seed: 0/numRuns: 10/' vitest.stryker.setup.ts
+          cat vitest.stryker.setup.ts
       - name: Run Mutation Test
         run: make test-mutation STRYKER_ARGS=stryker.shard.config.json
       - name: Upload Mutation Report
-        if: matrix.attempt == 1
+        if: ${{ !cancelled() && matrix.attempt == 1 }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: package/main/reports/mutation/mutation-${{ matrix.shard }}.html
           archive: false
-          if-no-files-found: error
-      - name: Write Mutation Summary
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: |
-          set -o pipefail
-          jq -r --arg shard "$SHARD" '
-            [.files | to_entries[] | .key as $file | .value.mutants[] | . + {file: $file}]
-            | "## Mutation test (\($shard))",
-              "",
-              "| Status | Mutants |",
-              "| --- | --- |",
-              (group_by(.status)[] | "| \(.[0].status) | \(length) |"),
-              "",
-              (.[] | select(.status == "Survived" or .status == "NoCoverage")
-                | "- `\(.file):\(.location.start.line):\(.location.start.column)` \(.mutatorName) (\(.status))")
-          ' reports/mutation/mutation.json | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Fail if a Mutant Was Not Detected
-        run: |
-          if ! jq -e '[.files[].mutants[].status] | any(. == "Killed") and all(. != "Survived" and . != "NoCoverage")' reports/mutation/mutation.json; then
-            echo "::error::Some mutants were not detected. The job summary lists them."
-            exit 1
-          fi

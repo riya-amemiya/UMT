@@ -42,10 +42,52 @@ describe("getDay", () => {
     expect(getDay(100)).toBe("日");
   });
 
-  it("should handle all days in English", () => {
-    const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    days.forEach((day, index) => {
-      expect(getDay(index, "en")).toBe(day);
-    });
+  it("should return every weekday in every language", () => {
+    const days = [0, 1, 2, 3, 4, 5, 6];
+    expect(days.map((day) => getDay(day, "de"))).toEqual([
+      "So",
+      "Mo",
+      "Di",
+      "Mi",
+      "Do",
+      "Fr",
+      "Sa",
+    ]);
+    expect(days.map((day) => getDay(day, "ko"))).toEqual([
+      "일",
+      "월",
+      "화",
+      "수",
+      "목",
+      "금",
+      "토",
+    ]);
+    expect(days.map((day) => getDay(day, "en"))).toEqual([
+      "Sun",
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+    ]);
+    expect(days.map((day) => getDay(day, "ja"))).toEqual([
+      "日",
+      "月",
+      "火",
+      "水",
+      "木",
+      "金",
+      "土",
+    ]);
+    expect(days.map((day) => getDay(day, "fr"))).toEqual([
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven",
+      "Sam",
+    ]);
   });
 });
