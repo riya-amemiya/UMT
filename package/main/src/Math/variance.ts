@@ -20,9 +20,6 @@ export const variance = (values: number[], sample = false): number => {
   if (values.length === 0) {
     return 0;
   }
-  if (sample && values.length === 1) {
-    return Number.NaN;
-  }
 
   const avg = average(values);
   let sumSquareDiffs = 0;

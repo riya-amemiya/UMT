@@ -44,4 +44,8 @@ describe("reduce function", () => {
     expect(reduce(4, Number.NaN)).toEqual(expected);
     expect(reduce(Number.POSITIVE_INFINITY, 4)).toEqual(expected);
   });
+
+  it("should return a positive zero for a negative denominator", () => {
+    expect(reduce(0, -5)).toEqual({ x: 0, y: 1, gcd: 5 });
+  });
 });

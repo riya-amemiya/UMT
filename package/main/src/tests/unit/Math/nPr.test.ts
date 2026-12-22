@@ -43,4 +43,9 @@ describe("nPr function", () => {
       expect(nPr(5, 5)).toBe(120); // 5P5 = 120
     });
   });
+
+  it("should return NaN for NaN", () => {
+    expect(nPr(5, Number.NaN)).toBeNaN();
+    expect(nPr(Number.NaN, 2)).toBeNaN();
+  });
 });

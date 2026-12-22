@@ -19,9 +19,8 @@ export const reduce = (x: number, y: number) => {
     return { x: 0, y: 1, gcd: Math.abs(y) };
   }
   const gcdValue = gcd(Math.abs(x), Math.abs(y));
-  const sign = y < 0 ? -1 : 1;
   return {
-    x: (x / gcdValue) * sign,
+    x: (Math.sign(y) * x) / gcdValue,
     y: Math.abs(y / gcdValue),
     gcd: gcdValue,
   };

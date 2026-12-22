@@ -87,4 +87,9 @@ describe("lcm function", () => {
     expect(lcm(4, 6, Number.NaN)).toBeNaN();
     expect(lcm(4, Number.POSITIVE_INFINITY)).toBeNaN();
   });
+
+  test("should return 0 for zero and a non-finite number", () => {
+    expect(lcm(0, Number.POSITIVE_INFINITY)).toBe(0);
+    expect(lcm(Number.POSITIVE_INFINITY, 0)).toBe(0);
+  });
 });

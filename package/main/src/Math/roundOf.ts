@@ -8,6 +8,7 @@ Rounds a number to specified decimal places
 @example roundOf(-1.234, 2); // -1.23
 */
 export const roundOf = (value: number, precision = 0) => {
+  // Stryker disable next-line EqualityOperator: both branches agree for a precision of 0
   if (precision < 0) {
     // 10 ** precision is not exact for a negative precision
     const step = 10 ** -precision;

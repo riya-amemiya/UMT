@@ -32,6 +32,10 @@ describe("quotient function", () => {
       expect(quotient(-5, -2)).toEqual([2, -1]);
     });
 
+    it("should return a remainder of 0 instead of -0", () => {
+      expect(quotient(-6, 3)[1]).toBe(0);
+    });
+
     it("should handle large numbers", () => {
       expect(quotient(1000, 3)).toEqual([333, 1]);
       expect(quotient(9999, 10)).toEqual([999, 9]);

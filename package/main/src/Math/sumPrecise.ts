@@ -18,6 +18,7 @@ export const sumPrecise = (numbers: number[]): number => {
   for (const number_ of numbers) {
     const t = sum + number_;
     compensation +=
+      // Stryker disable next-line EqualityOperator: numbers of equal magnitude lose no digits
       Math.abs(sum) >= Math.abs(number_)
         ? sum - t + number_
         : number_ - t + sum;

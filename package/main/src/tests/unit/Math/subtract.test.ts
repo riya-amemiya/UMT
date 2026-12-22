@@ -62,4 +62,30 @@ describe("subtract function", () => {
       14,
     );
   });
+
+  it("should round the exact difference once for numbers with many digits", () => {
+    expect(subtract(1.1, 0.123_456_789_012_345_68)).toBe(
+      0.976_543_210_987_654_3,
+    );
+    expect(subtract(0.6, 273_550_967, -3, 12, 5e-8)).toBe(
+      -273_550_975.400_000_04,
+    );
+    expect(subtract(3, -68.471, 12, 1e-300)).toBe(59.471);
+    expect(subtract(1e-300, 35.9)).toBe(-35.9);
+    expect(subtract(2 ** 52, 0.3, 0.3)).toBe(4_503_599_627_370_495.5);
+  });
+
+  it("should not lose integers beyond 2 ** 53", () => {
+    expect(subtract(2 ** 53, -1, -1)).toBe(2 ** 53 + 2);
+  });
+
+  it("should follow the native rules for non-finite numbers", () => {
+    expect(subtract(9.5, Number.NEGATIVE_INFINITY)).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+    expect(subtract(9.5, Number.POSITIVE_INFINITY)).toBe(
+      Number.NEGATIVE_INFINITY,
+    );
+    expect(subtract(Number.NaN, 0.5)).toBeNaN();
+  });
 });

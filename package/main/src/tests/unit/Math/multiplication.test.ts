@@ -38,6 +38,7 @@ describe("multiplication function", () => {
       expect(multiplication(0, 5)).toBe(0);
       expect(multiplication(5, 0)).toBe(0);
       expect(multiplication(0, 0)).toBe(0);
+      expect(multiplication(-0, 5)).toBe(-0);
     });
 
     it("should handle multiplication by one", () => {
@@ -57,23 +58,28 @@ describe("multiplication function", () => {
       expect(multiplication(1.5e-7, 2)).toBe(3e-7);
       expect(multiplication(1.5e21, 0.5)).toBe(7.5e20);
       expect(multiplication(1.5e-20, 1.5e-20)).toBe(2.25e-40);
-      expect(multiplication(1e-30, 1e25)).toBe(1e-30 * 1e25);
+      expect(multiplication(1e-30, 1e25)).toBe(0.000_01);
     });
 
-    it("should match the native result when the scaled values leave the finite range", () => {
+    it("should round the exact decimal product once when the scaled values are not safe integers", () => {
       expect(multiplication(1e-200, 1e-200)).toBe(0);
-      expect(multiplication(1.5e300, 1.5e-300, 1e300)).toBe(
-        1.5e300 * 1.5e-300 * 1e300,
-      );
-      expect(multiplication(1.7e308, 0.5)).toBe(1.7e308 * 0.5);
+      expect(multiplication(1.5e300, 1.5e-300, 1e300)).toBe(2.25e300);
+      expect(multiplication(1.7e308, 0.5)).toBe(8.5e307);
+      expect(multiplication(23.5, 1e150)).toBe(2.35e151);
+      expect(multiplication(1e150, 1.5)).toBe(1.5e150);
 
-      // 310 decimal places, but a product of coefficients that is finite
+      // 310 decimal places
       const factors = new Array<number>(31).fill(0.000_012_345_6);
-      let native = 1;
-      for (const factor of factors) {
-        native *= factor;
-      }
-      expect(multiplication(...factors)).toBe(native);
+      expect(multiplication(...factors)).toBe(
+        Number(`${123_456n ** 31n}e-310`),
+      );
+    });
+
+    it("should follow the native rules for non-finite numbers", () => {
+      expect(multiplication(1.5, Number.NEGATIVE_INFINITY)).toBe(
+        Number.NEGATIVE_INFINITY,
+      );
+      expect(multiplication(1.5, Number.NaN)).toBeNaN();
     });
   });
 

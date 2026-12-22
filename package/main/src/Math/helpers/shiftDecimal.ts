@@ -12,6 +12,6 @@ export const shiftDecimal = (value: number, exponent: number): number => {
   if (value === 0 || !Number.isFinite(value)) {
     return value;
   }
-  const [mantissa, ownExponent = "0"] = String(value).split("e", 2);
+  const [mantissa, ownExponent = 0] = String(value).split("e", 2);
   return Number(`${mantissa}e${Number(ownExponent) + exponent}`);
 };

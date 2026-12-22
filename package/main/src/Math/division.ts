@@ -3,8 +3,8 @@ import { getDecimalScale } from "./helpers/getDecimalScale";
 import { scaleByPowerOfTen } from "./helpers/scaleByPowerOfTen";
 
 const divideScaled = (xInt: number, yInt: number, shift: number): number => {
-  const numerator = shift > 0 ? xInt * 10 ** shift : xInt;
-  const denominator = shift < 0 ? yInt * 10 ** -shift : yInt;
+  const numerator = xInt * 10 ** Math.max(shift, 0);
+  const denominator = yInt * 10 ** Math.max(-shift, 0);
   // Exact integers are divided with a single rounding
   return Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator)
     ? numerator / denominator
@@ -30,11 +30,13 @@ export const division = <T extends boolean = true>(
     return isFloor ? (Number.NaN as any) : ([Number.NaN, Number.NaN] as any);
   }
 
+  // Stryker disable next-line ConditionalExpression,BlockStatement: only skips the decimal conversion
   if (isFloor && Number.isInteger(x) && Number.isInteger(y)) {
     // biome-ignore lint/suspicious/noExplicitAny: ignore
     return (x / y) as any;
   }
 
+  // Stryker disable next-line ArithmeticOperator: dividing by 1 or -1 equals multiplying
   const sign = Math.sign(x) * Math.sign(y);
   const absX = Math.abs(x);
   const absY = Math.abs(y);

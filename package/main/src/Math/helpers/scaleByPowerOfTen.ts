@@ -13,5 +13,6 @@ export const scaleByPowerOfTen = (value: number, exponent: number): number => {
   if (Math.abs(exponent) > 22) {
     return shiftDecimal(value, exponent);
   }
+  // Stryker disable next-line EqualityOperator: dividing and multiplying by 1 are the same
   return exponent < 0 ? value / 10 ** -exponent : value * 10 ** exponent;
 };

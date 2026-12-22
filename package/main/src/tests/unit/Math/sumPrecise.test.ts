@@ -45,4 +45,8 @@ describe("sumPrecise", () => {
       sumPrecise([Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]),
     ).toBeNaN();
   });
+
+  test("keeps small numbers that come before a large one", () => {
+    expect(sumPrecise([1, 1e100, 1, -1e100])).toBe(2);
+  });
 });

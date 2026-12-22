@@ -58,4 +58,9 @@ describe("nCr function", () => {
       expect(nCr(1e10, 5e9)).toBe(Number.POSITIVE_INFINITY);
     });
   });
+
+  it("should return NaN for NaN", () => {
+    expect(nCr(5, Number.NaN)).toBeNaN();
+    expect(nCr(Number.NaN, 2)).toBeNaN();
+  });
 });

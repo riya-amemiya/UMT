@@ -12,11 +12,8 @@ nCr = (n - k + 1) / 1 * (n - k + 2) / 2 * ... * n / k with k = min(r, n - r),
 so the result stays finite whenever it fits in a double.
 */
 export const nCr = (n: number, r: number): number => {
-  if (n < r || n < 0 || r < 0) {
+  if (!(n >= r && r >= 0)) {
     return Number.NaN;
-  }
-  if (r === 0 || n === r) {
-    return 1;
   }
 
   const effectiveR = Math.min(r, n - r);
@@ -25,10 +22,10 @@ export const nCr = (n: number, r: number): number => {
   let result = 1;
   for (let index = 1; index <= effectiveR; index++) {
     const factor = base + index;
-    result =
-      result > Number.MAX_VALUE / factor
-        ? (result / index) * factor
-        : (result * factor) / index;
+    const product = result * factor;
+    result = Number.isFinite(product)
+      ? product / index
+      : (result / index) * factor;
     if (result === Number.POSITIVE_INFINITY) {
       return result;
     }
