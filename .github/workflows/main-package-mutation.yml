@@ -1,0 +1,64 @@
+name: Main Package Mutation Test
+on:
+  schedule:
+    - cron: '17 18 * * *' # 03:17 JST
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mutation:
+    name: Run Mutation Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: ./package/main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
+        with:
+          node-version: 24.x
+      - name: Restore Dependencies Cache
+        id: cache-restore-dev-depends
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: '**/node_modules'
+          key: dev-depends-ubuntu-latest-bun-${{ hashFiles('package/main/bun.lock') }}
+      - name: Install Dependencies
+        if: steps.cache-restore-dev-depends.outputs.cache-hit != 'true'
+        run: bun i
+      - name: Run Mutation Test
+        run: bun run test:mutation
+      - name: Upload Mutation Report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: package/main/reports/mutation/mutation.html
+          archive: false
+          if-no-files-found: error
+      - name: Write Mutation Summary
+        run: |
+          set -o pipefail
+          jq -r '
+            [.files | to_entries[] | .key as $file | .value.mutants[] | . + {file: $file}]
+            | "## Mutation test",
+              "",
+              "| Status | Mutants |",
+              "| --- | --- |",
+              (group_by(.status)[] | "| \(.[0].status) | \(length) |"),
+              "",
+              (.[] | select(.status == "Survived" or .status == "NoCoverage")
+                | "- `\(.file):\(.location.start.line):\(.location.start.column)` \(.mutatorName) (\(.status))")
+          ' reports/mutation/mutation.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Fail if a Mutant Was Not Detected
+        run: |
+          if ! jq -e '[.files[].mutants[].status] | any(. == "Killed") and all(. != "Survived" and . != "NoCoverage")' reports/mutation/mutation.json; then
+            echo "::error::Some mutants were not detected. The job summary lists them."
+            exit 1
+          fi
