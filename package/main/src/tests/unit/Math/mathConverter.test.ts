@@ -58,4 +58,13 @@ describe("mathConverter function", () => {
   test("should keep a remainder of 100 as a square", () => {
     expect(mathConverter("1100*1100")).toBe("1200*1000+100*100");
   });
+
+  test("should find a square after a space", () => {
+    expect(mathConverter(" 1250^2")).toBe(mathConverter("1250^2"));
+  });
+
+  test("should stay fast for long digit sequences without an operator", () => {
+    const digits = "0".repeat(100_000);
+    expect(mathConverter(digits)).toBe(digits);
+  });
 });

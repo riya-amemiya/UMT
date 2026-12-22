@@ -11,9 +11,8 @@ using the distributive property. For example, 1250² is converted to
 (1000 + 200 + 50)² = 1500*1000 + 400*100 + 200*100 + 50*50.
 */
 export const mathConverter = (equation: string): string => {
-  const multiplicationOrExponentiation = /\d+\.?(\d+)?(\*|\^)\d+\.?(\d+)?/.exec(
-    equation,
-  );
+  const multiplicationOrExponentiation =
+    /(?<=\d)\d+(?:\.\d*)?[*^]\d+(?:\.\d*)?/.exec(equation);
 
   if (!multiplicationOrExponentiation) {
     return equation;
