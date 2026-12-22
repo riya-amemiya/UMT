@@ -12,7 +12,7 @@ using the distributive property. For example, 1250² is converted to
 */
 export const mathConverter = (equation: string): string => {
   const multiplicationOrExponentiation =
-    /(?<=\d)\d+(?:\.\d*)?[*^]\d+(?:\.\d*)?/.exec(equation);
+    /(?<!\d)\d+(?:\.\d*)?[*^]\d+(?:\.\d*)?/.exec(equation);
 
   if (!multiplicationOrExponentiation) {
     return equation;
