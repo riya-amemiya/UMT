@@ -1,6 +1,7 @@
 /**
 Ultra-fast sorting specifically optimized for number arrays.
-NaN values are placed last in either direction.
+NaN values are placed last in either direction. -0 counts as less than 0, as
+in the sort method of typed arrays.
 @param array Array of numbers to sort
 @param ascending Sort in ascending order if true, descending if false
 @returns Sorted array
@@ -20,15 +21,7 @@ export const ultraNumberSort = (
     return result;
   }
 
-  const numberCount = moveNaNToEnd(result);
-
-  // Stryker disable next-line BlockStatement,ConditionalExpression,EqualityOperator: quicksort gives the same result, this only saves time
-  if (numberCount <= 3) {
-    orderPair(result, 0, 1, ascending);
-    orderPair(result, 1, 2, ascending);
-    orderPair(result, 0, 1, ascending);
-    return result;
-  }
+  const { numberCount, negativeZeroCount } = moveNaNToEnd(result);
 
   // Below the crossover, quicksort beats radix sort because the radix path
   // pays a fixed cost regardless of input order: typed-array buffer
@@ -36,34 +29,69 @@ export const ultraNumberSort = (
   // crossover sits around 4096 elements for both integer and floating-point
   // input. Quicksort also adapts to existing order: on nearly-sorted input the
   // insertion-sort base case runs in near-linear time.
-  const radixThreshold = 4096;
   // Stryker disable next-line EqualityOperator: the exact limit only affects speed
-  if (numberCount < radixThreshold) {
-    quickSort(result, numberCount - 1, ascending);
-  } else {
+  const isLong = numberCount >= 4096;
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: quicksort gives the same result, this only saves time
+  if (numberCount <= 3) {
+    orderPair(result, 0, 1, ascending);
+    orderPair(result, 1, 2, ascending);
+    orderPair(result, 0, 1, ascending);
+  } else if (isLong) {
     float64RadixSort(result, numberCount, ascending);
+  } else {
+    quickSort(result, numberCount - 1, ascending);
   }
+  orderZeros(result, negativeZeroCount, ascending);
   return result;
 };
 
 /**
 Move NaN values behind the numbers
-@returns Count of the numbers
+@returns Count of the numbers, and how many of them are -0
 */
-const moveNaNToEnd = (array: number[]): number => {
-  let count = array.length;
+const moveNaNToEnd = (
+  array: number[],
+): { numberCount: number; negativeZeroCount: number } => {
+  let numberCount = array.length;
+  let negativeZeroCount = 0;
   let index = 0;
-  while (index < count) {
+  while (index < numberCount) {
+    const value = array[index];
     // biome-ignore lint/suspicious/noSelfCompare: NaN detection
-    if (array[index] === array[index]) {
+    if (value === value) {
+      if (Object.is(value, -0)) {
+        negativeZeroCount++;
+      }
       index++;
     } else {
-      count--;
-      array[index] = array[count];
-      array[count] = Number.NaN;
+      numberCount--;
+      array[index] = array[numberCount];
+      array[numberCount] = Number.NaN;
     }
   }
-  return count;
+  return { numberCount, negativeZeroCount };
+};
+
+/**
+Put -0 before 0, or behind it in descending order. The comparisons of the
+sorts treat both as equal, and counting sort turns -0 into 0.
+@param array Sorted array
+@param negativeZeroCount Count of -0 in the array before it was sorted
+@param ascending Direction in which the array is sorted
+*/
+const orderZeros = (
+  array: number[],
+  negativeZeroCount: number,
+  ascending: boolean,
+): void => {
+  if (negativeZeroCount === 0) {
+    return;
+  }
+  const start = array.indexOf(0);
+  const end = array.lastIndexOf(0) + 1;
+  const negativeStart = ascending ? start : end - negativeZeroCount;
+  array.fill(0, start, end);
+  array.fill(-0, negativeStart, negativeStart + negativeZeroCount);
 };
 
 /**
@@ -75,6 +103,7 @@ const countingSort = (array: number[], ascending: boolean): boolean => {
   const length = array.length;
   let min = array[0];
   let max = array[0];
+  let negativeZeroCount = 0;
   for (let index = 0; index < length; index++) {
     const value = array[index];
     if (value !== Math.floor(value)) {
@@ -82,6 +111,9 @@ const countingSort = (array: number[], ascending: boolean): boolean => {
     }
     min = Math.min(min, value);
     max = Math.max(max, value);
+    if (Object.is(value, -0)) {
+      negativeZeroCount++;
+    }
   }
 
   const range = max - min + 1;
@@ -109,6 +141,7 @@ const countingSort = (array: number[], ascending: boolean): boolean => {
     }
     start = end;
   }
+  orderZeros(array, negativeZeroCount, ascending);
   return true;
 };
 
@@ -344,7 +377,7 @@ const orderPair = (
 ): void => {
   const a = array[first];
   const b = array[second];
-  // Stryker disable next-line EqualityOperator: swapping equal numbers only affects the order of 0 and -0, which is not promised
+  // Stryker disable next-line EqualityOperator: swapping equal numbers only affects the order of 0 and -0, which orderZeros sets
   if (ascending ? a > b : a < b) {
     swap(array, first, second);
   }

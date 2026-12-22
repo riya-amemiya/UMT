@@ -646,10 +646,11 @@ describe("ultraNumberSort", () => {
 
   it("should read dense integers and long arrays only a few times", () => {
     for (const ascending of [true, false]) {
-      // The largest range that counts as dense is twice the length
+      // The largest range that counts as dense is twice the length. No zero is
+      // included, because a search for one would stop there.
       for (const length of [200, 5000]) {
-        const arr = Array.from({ length }, (_, i) => (i * 7) % length);
-        arr[1] = length * 2 - 1;
+        const arr = Array.from({ length }, (_, i) => ((i * 7) % length) + 1);
+        arr[1] = length * 2;
         const { sorted, reads } = sortCountingReads(arr, ascending);
         expect(sorted).toEqual(arr.toSorted(byDirection(ascending)));
         expect(reads).toBeLessThan(length * 3);
@@ -660,7 +661,7 @@ describe("ultraNumberSort", () => {
       );
       const { sorted, reads } = sortCountingReads(fractions, ascending);
       expect(sorted).toEqual(fractions.toSorted(byDirection(ascending)));
-      expect(reads).toBeLessThan(fractions.length * 4);
+      expect(reads).toBeLessThan(fractions.length * 3);
     }
   });
 
@@ -683,6 +684,54 @@ describe("ultraNumberSort", () => {
         expect(ultraNumberSort(last, ascending)).toEqual(
           last.toSorted(byDirection(ascending)),
         );
+      }
+    }
+  });
+
+  it("should put -0 before 0, and behind it in descending order", () => {
+    const { NaN: nan, POSITIVE_INFINITY: infinity } = Number;
+    for (const values of [
+      [-0],
+      [0, -0],
+      [-0, 0],
+      [-0, 0, -0],
+      [0, -0, 1],
+      [-1, 0, -0],
+      [0, nan, -0],
+      [0, -0, 0, -0, 2, -2, 0.5],
+      [infinity, 0, nan, -0, 0, -infinity, -0, -0, 3],
+    ]) {
+      const numbers = Float64Array.from(
+        values.filter((value) => !Number.isNaN(value)),
+      ).sort();
+      const nans = values.filter((value) => Number.isNaN(value));
+      expect(ultraNumberSort(values)).toEqual([...numbers, ...nans]);
+      expect(ultraNumberSort(values, false)).toEqual([
+        ...numbers.toReversed(),
+        ...nans,
+      ]);
+    }
+  });
+
+  it("should keep every -0 in long arrays", () => {
+    // Dense integers are counted, the other arrays are compared or, from 4096
+    // numbers on, ordered by their bytes
+    for (const length of [20, 200, 5000]) {
+      for (const [low, high] of [
+        [-3, 2],
+        [0, 2],
+        [-2, 0],
+        [0, 0],
+        [-(2 ** 40), 2 ** 40],
+        [-0.5, 0.5],
+      ]) {
+        const arr = Array.from(
+          { length },
+          (_, i) => [0, -0, low, -0, high][(i * 7) % 5],
+        );
+        const sorted = Float64Array.from(arr).sort();
+        expect(ultraNumberSort(arr)).toEqual([...sorted]);
+        expect(ultraNumberSort(arr, false)).toEqual([...sorted.toReversed()]);
       }
     }
   });
