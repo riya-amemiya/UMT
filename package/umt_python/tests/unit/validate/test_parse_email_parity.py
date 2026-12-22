@@ -1,3 +1,4 @@
+import time
 import unittest
 
 from src.validate import ParseEmailOptions, parse_email
@@ -103,6 +104,45 @@ class TestParseEmailParity(unittest.TestCase):
         for level in ("rfc2822", "rfc5321"):
             result = parse_email("a..b@example.com", ParseEmailOptions(level=level))
             self.assertFalse(result.valid, level)
+
+    def test_runs_in_linear_time_on_long_local_parts_with_many_atoms(self):
+        for count in (16, 24, 28, 64, 159):
+            email = '""' + ".a" * count
+            for level in LEVELS:
+                start = time.perf_counter()
+                result = parse_email(email, ParseEmailOptions(level=level))
+                elapsed = time.perf_counter() - start
+                self.assertFalse(result.valid, level)
+                self.assertLess(elapsed, 1, level)
+
+    def test_rfc5322_handles_a_quoted_word_followed_by_atoms(self):
+        options = ParseEmailOptions(level="rfc5322")
+        for local in (
+            '"a".b',
+            '"".a.b.c',
+            '"a b".c-d.e+f',
+            '"a".' + "b" * 64,
+            '""' + ".a" * 150,
+        ):
+            result = parse_email(f"{local}@example.com", options)
+            self.assertTrue(result.valid, local)
+            assert result.parts is not None
+            self.assertEqual(result.parts.local, local)
+            self.assertEqual(result.parts.domain, "example.com")
+
+        for email in (
+            '"a"b@example.com',
+            '"a".@example.com',
+            '"a"..b@example.com',
+            '"a".b.@example.com',
+            '"a".b c@example.com',
+            '"a".b.c',
+            '"a".' + "b" * 65 + "@example.com",
+            '""' + ".a" * 20 + "@example",
+        ):
+            result = parse_email(email, options)
+            self.assertFalse(result.valid, email)
+            self.assertIsNone(result.parts)
 
 
 if __name__ == "__main__":
