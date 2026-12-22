@@ -152,13 +152,12 @@ describe("debounce", () => {
   });
 
   it("should schedule the timer with the full wait period", () => {
-    const setTimeoutSpy = vi.spyOn(globalThis, "setTimeout");
-    try {
-      debounce(vi.fn(), 100)();
-      expect(setTimeoutSpy.mock.calls.map(([, delay]) => delay)).toEqual([100]);
-    } finally {
-      setTimeoutSpy.mockRestore();
-    }
+    const start = Date.now();
+
+    debounce(vi.fn(), 100)();
+    vi.advanceTimersToNextTimer();
+
+    expect(Date.now() - start).toBe(100);
   });
 
   it("should leave no timer behind after cancel and flush", () => {
