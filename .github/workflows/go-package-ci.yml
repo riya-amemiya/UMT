@@ -1,0 +1,68 @@
+name: Go Package CI
+permissions:
+  contents: read
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+      - feature/*
+    paths:
+      - 'package/umt_go/**'
+      - '.github/workflows/go-package-ci.yml'
+  workflow_dispatch:
+jobs:
+  format:
+    name: Check Format
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./package/umt_go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: package/umt_go/go.mod
+      - name: Format Code
+        run: make fmt
+      - name: Verify no drift
+        run: git diff --exit-code .
+  vet:
+    name: Run Vet
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./package/umt_go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: package/umt_go/go.mod
+      - name: Run Vet
+        run: make check
+  build:
+    name: Build Package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./package/umt_go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: package/umt_go/go.mod
+      - name: Build Package
+        run: make build
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./package/umt_go
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: package/umt_go/go.mod
+      - name: Run Tests
+        run: make test

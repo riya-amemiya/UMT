@@ -106,7 +106,7 @@ Located in `package/umt_wasm`. Auto-generated wasm-bindgen wrappers over `umt_ru
 
 ## Package: umt_go (Go)
 
-Located in `package/umt_go`. Partial port. Module path `github.com/riya-amemiya/umt-go`; import `github.com/riya-amemiya/umt-go/src/<pkg>` (for example `src/math`, `src/ip`). Go 1.24.1. No GitHub Actions workflow — run Makefile targets locally.
+Located in `package/umt_go`. Partial port. Module path `github.com/riya-amemiya/umt-go`; import `github.com/riya-amemiya/umt-go/src/<pkg>` (for example `src/math`, `src/ip`). Go 1.24.1. CI is `.github/workflows/go-package-ci.yml` (Makefile targets).
 
 * `make test`: `go test -v -race ./...`
 * `make fmt` / `make check` / `make build`
