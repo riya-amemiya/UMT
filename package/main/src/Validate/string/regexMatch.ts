@@ -20,6 +20,7 @@ export const regexMatch = (
     message,
     // search ignores and restores lastIndex, which test would advance for
     // global and sticky patterns.
+    // eslint-disable-next-line unicorn/prefer-regexp-test
     validate: (value: string) => value.search(pattern) !== -1,
   };
 };

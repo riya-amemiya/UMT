@@ -10,7 +10,7 @@ Multiplies a number by a power of ten with a single rounding. Powers up to
 @example scaleByPowerOfTen(15, -31); // 1.5e-30
 */
 export const scaleByPowerOfTen = (value: number, exponent: number): number => {
-  if (exponent < -22 || exponent > 22) {
+  if (Math.abs(exponent) > 22) {
     return shiftDecimal(value, exponent);
   }
   return exponent < 0 ? value / 10 ** -exponent : value * 10 ** exponent;

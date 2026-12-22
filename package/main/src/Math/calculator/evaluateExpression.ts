@@ -45,7 +45,7 @@ const findNumberEnd = (text: string, start: number): number => {
   }
   if (end > start && (text[end] === "e" || text[end] === "E")) {
     const sign = text[end + 1];
-    const exponentStart = sign === "+" || sign === "-" ? end + 2 : end + 1;
+    const exponentStart = end + (sign === "+" || sign === "-" ? 2 : 1);
     const exponentEnd = skipDigits(text, exponentStart);
     return exponentEnd > exponentStart ? exponentEnd : end;
   }

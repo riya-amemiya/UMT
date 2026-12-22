@@ -241,7 +241,6 @@ function matchAll<T>(
   compareItems: (x: T, y: T, context: ComparisonContext) => boolean,
   context: ComparisonContext,
 ): boolean {
-  const { parents, assumed } = context;
   // Performance: Use Set<number> to track matched indices instead of
   // splice(), avoiding O(n) array shifts per removal (O(n²) → O(n)).
   const usedIndices = new Set<number>();
@@ -252,17 +251,10 @@ function matchAll<T>(
         continue;
       }
 
-      const assumedCount = assumed.length;
-      if (compareItems(itemX, itemY, context)) {
+      if (compareCandidates(itemX, itemY, compareItems, context)) {
         usedIndices.add(index);
         isFound = true;
         break;
-      }
-
-      // Only this candidate is ruled out, so what was assumed on the way is
-      // withdrawn. Any other mismatch ends the whole comparison.
-      for (const value of assumed.splice(assumedCount)) {
-        parents.delete(value);
       }
     }
     if (!isFound) {
@@ -270,6 +262,33 @@ function matchAll<T>(
     }
   }
   return true;
+}
+
+/**
+Compares two items that may still find other partners. A mismatch rules out
+only this pair, so what was assumed on the way is withdrawn. Any other mismatch
+ends the whole comparison.
+@param x - Item that needs a partner
+@param y - Candidate
+@param compareItems - Comparison of two items
+@param context - State of the current isDeepEqual call
+@returns true if the items are equal, false otherwise
+*/
+function compareCandidates<T>(
+  x: T,
+  y: T,
+  compareItems: (x: T, y: T, context: ComparisonContext) => boolean,
+  context: ComparisonContext,
+): boolean {
+  const { parents, assumed } = context;
+  const assumedCount = assumed.length;
+  const isEqual = compareItems(x, y, context);
+  if (!isEqual) {
+    for (const value of assumed.splice(assumedCount)) {
+      parents.delete(value);
+    }
+  }
+  return isEqual;
 }
 
 /**
@@ -288,29 +307,21 @@ Gives access to the elements of a typed array or to the bytes of a DataView
 @param view - Typed array or DataView
 @returns The typed array itself, or the bytes that the DataView covers
 */
-function toElements(view: ArrayBufferView): ArrayLike<unknown> {
+function toElements(view: ArrayBufferView): Uint8Array {
   return view instanceof DataView
     ? new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
     : (view as Uint8Array);
 }
 
 /**
-Compares two array-like values element by element with Object.is
-@param x - First list of primitives
-@param y - Second list of primitives
+Compares two typed arrays element by element with Object.is
+@param x - First typed array
+@param y - Second typed array
 @returns true if both have the same length and the same elements
 */
-function hasSameElements(
-  x: ArrayLike<unknown>,
-  y: ArrayLike<unknown>,
-): boolean {
-  if (x.length !== y.length) {
-    return false;
-  }
-  for (let index = 0; index < x.length; index++) {
-    if (!Object.is(x[index], y[index])) {
-      return false;
-    }
-  }
-  return true;
+function hasSameElements(x: Uint8Array, y: Uint8Array): boolean {
+  return (
+    x.length === y.length &&
+    x.every((element, index) => Object.is(element, y[index]))
+  );
 }

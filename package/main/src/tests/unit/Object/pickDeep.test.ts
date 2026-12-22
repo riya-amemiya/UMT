@@ -233,7 +233,7 @@ describe("pickDeep function", () => {
   });
 
   test("should pick array elements into an object", () => {
-    const object = { a: ["x", "y"] };
+    const object: Record<string, unknown> = { a: ["x", "y"] };
 
     const result = pickDeep(object, "a.1");
 

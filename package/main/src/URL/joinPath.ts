@@ -33,8 +33,8 @@ export const joinPath = (...segments: string[]): string => {
 
   const lastIndex = segments.length - 1;
   const normalized: string[] = [];
-  for (let index = 0; index < segments.length; index++) {
-    let segment = segments[index];
+  for (const [index, originalSegment] of segments.entries()) {
+    let segment = originalSegment;
     if (index > 0) {
       segment = segment.replace(/^\/+/, "");
     }
