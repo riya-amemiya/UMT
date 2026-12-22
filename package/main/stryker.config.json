@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": {
+    "pool": "forks"
+  },
+  "mutate": [
+    "src/**/*.ts",
+    "!src/**/{isBrowser,isNode,isNodeWebkit,isBun}.ts",
+    "!src/tests/**",
+    "!src/types/**"
+  ],
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "clearTextReporter": {
+    "logTests": false,
+    "reportTests": false,
+    "reportMutants": false
+  }
+}

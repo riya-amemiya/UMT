@@ -1,0 +1,54 @@
+name: Temporary Stryker measurement
+on:
+  push:
+    branches:
+      - test/main-stryker
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./package/main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - run: bun install --lockfile-only
+      - run: git diff --stat
+      - run: echo "LOCK-BEGIN"; git diff --binary bun.lock | gzip -9 | base64 -w 200 | sed 's/^/L|/'; echo "LOCK-END"
+  measure:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        isolate: [false, true]
+    defaults:
+      run:
+        working-directory: ./package/main
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
+        with:
+          node-version: 24.x
+      - run: nproc; free -g; bun install
+      - run: bun pm untrusted || true
+      - run: sed -i 's/isolate. false/isolate:${{ matrix.isolate }}/' vitest.config.ts; git diff vitest.config.ts
+      - name: Dry run over everything
+        run: time make test-mutation STRYKER_ARGS="--dryRunOnly"
+      - name: Math only
+        run: time make test-mutation STRYKER_ARGS="--mutate 'src/Math/*.ts'"
+      - name: Summary
+        if: always()
+        run: |
+          jq -r '[.files[].mutants[]] | group_by(.status) | map("\(.[0].status) \(length)") | .[]' reports/mutation/mutation.json
+          jq -r '.files | to_entries[] | .key as $f | .value.mutants[] | select(.status=="Survived" or .status=="Timeout" or .status=="NoCoverage" or .status=="RuntimeError") | "M|\(.status)|\($f)|\(.location.start.line)|\(.mutatorName)|\(.static)|\(.replacement // "" | gsub("\n";" ") | .[0:80])"' reports/mutation/mutation.json

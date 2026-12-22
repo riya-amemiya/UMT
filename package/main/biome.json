@@ -8,7 +8,15 @@
     }
   },
   "files": {
-    "includes": ["**", "!**/module", "!**/*.json", "!**/doc", "!**/coverage"]
+    "includes": [
+      "**",
+      "!**/module",
+      "!**/*.json",
+      "!**/doc",
+      "!**/coverage",
+      "!**/reports",
+      "!**/.stryker-tmp"
+    ]
   },
   "formatter": {
     "indentStyle": "space"
