@@ -102,6 +102,12 @@ describe("getArraysCommon", () => {
     expect(getArraysCommon([])).toEqual([]);
   });
 
+  it("should copy a single array with its duplicates", () => {
+    const array = [2, 1, 2];
+    expect(getArraysCommon(array)).toEqual([2, 1, 2]);
+    expect(getArraysCommon(array)).not.toBe(array);
+  });
+
   it("should handle large arrays efficiently", () => {
     const array1 = Array.from({ length: 10_000 }, (_, i) => i);
     const array2 = Array.from({ length: 10_000 }, (_, i) => i + 5000);

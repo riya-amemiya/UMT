@@ -1,6 +1,10 @@
 import { shuffle2DArray } from "@/Array/shuffle2DArray";
 
 describe("shuffle2DArray function", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should handle single-element 2D array", () => {
     const array = [[1]];
     const shuffledArray = shuffle2DArray(array);
@@ -108,5 +112,16 @@ describe("shuffle2DArray function", () => {
       return counts;
     };
     expect(countElements(shuffledArray)).toEqual(countElements(array));
+  });
+
+  it("should draw one random number less than there are elements", () => {
+    const random = vi.spyOn(Math, "random");
+    shuffle2DArray([[1, 2], [3]]);
+    expect(random).toHaveBeenCalledTimes(2);
+  });
+
+  it("should move elements between rows", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+    expect(shuffle2DArray([[1, 2], [], [3, 4]])).toEqual([[1, 4], [], [2, 3]]);
   });
 });

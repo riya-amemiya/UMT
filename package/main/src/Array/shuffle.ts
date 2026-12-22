@@ -8,6 +8,7 @@ export const shuffle = <T>(array: T[]): T[] => {
   const shuffledArray = array.slice();
   for (let index = shuffledArray.length - 1; index > 0; index--) {
     const index_ = Math.floor(Math.random() * (index + 1));
+    // The swap would turn a hole in the array into undefined
     if (index === index_) {
       continue;
     }

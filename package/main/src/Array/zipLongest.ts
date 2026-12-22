@@ -23,13 +23,13 @@ export const zipLongest = <T extends unknown[][]>(
   // for a large number of arrays, and avoid intermediate array allocations.
   let maxLength = arrays[0].length;
   for (let index = 1; index < arraysLength; index += 1) {
-    if (arrays[index].length > maxLength) {
-      maxLength = arrays[index].length;
-    }
+    maxLength = Math.max(maxLength, arrays[index].length);
   }
 
+  // Stryker disable next-line ArrayDeclaration: the length only reserves memory
   const result: unknown[][] = new Array(maxLength);
   for (let index = 0; index < maxLength; index += 1) {
+    // Stryker disable next-line ArrayDeclaration: the length only reserves memory
     const tuple: unknown[] = new Array(arraysLength);
     for (let arrayIndex = 0; arrayIndex < arraysLength; arrayIndex += 1) {
       tuple[arrayIndex] = arrays[arrayIndex][index];

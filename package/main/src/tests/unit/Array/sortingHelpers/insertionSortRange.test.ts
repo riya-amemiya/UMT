@@ -105,4 +105,21 @@ describe("insertionSortRange function", () => {
       expect(array).toEqual([4, 3, 2, 1]);
     });
   });
+
+  test("should not touch the index before the range", () => {
+    const array = [2, 1];
+    insertionSortRange(array, numberCompare, 0, 1);
+    expect(Object.keys(array)).toEqual(["0", "1"]);
+  });
+
+  test("should keep the order of equal elements", () => {
+    const array = [
+      { key: 1, id: 0 },
+      { key: 0, id: 1 },
+      { key: 1, id: 2 },
+      { key: 0, id: 3 },
+    ];
+    insertionSortRange(array, (a, b) => a.key - b.key, 0, 3);
+    expect(array.map((item) => item.id)).toEqual([1, 3, 0, 2]);
+  });
 });
