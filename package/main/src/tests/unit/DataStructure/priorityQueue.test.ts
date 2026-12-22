@@ -39,6 +39,35 @@ describe("PriorityQueue", () => {
     });
   });
 
+  describe("comparisons", () => {
+    const createComparator = () =>
+      vi.fn(
+        (a: { priority: number }, b: { priority: number }) =>
+          b.priority - a.priority,
+      );
+
+    it("should not move initial elements of equal priority", () => {
+      const comparator = createComparator();
+      const elements = Array.from({ length: 63 }, (_, value) => ({
+        value,
+        priority: 1,
+      }));
+      const queue = new PriorityQueue<number>(elements, comparator);
+      expect(queue.size).toBe(63);
+      // One comparison for every element that has a parent
+      expect(comparator).toHaveBeenCalledTimes(62);
+    });
+
+    it("should compare a new element of equal priority only once", () => {
+      const comparator = createComparator();
+      const queue = new PriorityQueue<number>(undefined, comparator);
+      for (let index = 0; index < 64; index++) {
+        queue.enqueue(index, 1);
+      }
+      expect(comparator).toHaveBeenCalledTimes(63);
+    });
+  });
+
   describe("enqueue", () => {
     it("should add elements to the queue", () => {
       const queue = new PriorityQueue<string>();
@@ -61,6 +90,23 @@ describe("PriorityQueue", () => {
   });
 
   describe("enqueueBack", () => {
+    it("should use a priority below negative initial priorities", () => {
+      const queue = new PriorityQueue<string>([{ value: "a", priority: -5 }]);
+      queue.enqueueBack("b");
+      expect(queue.dequeue()).toBe("a");
+      expect(queue.dequeue()).toBe("b");
+    });
+
+    it("should use a priority one below the only element", () => {
+      const queue = new PriorityQueue<string>();
+      queue.enqueue("a", 5);
+      queue.enqueueBack("b");
+      expect(queue.toArrayWithPriorities()).toEqual([
+        { value: "a", priority: 5 },
+        { value: "b", priority: 4 },
+      ]);
+    });
+
     it("should add elements to the back of the queue", () => {
       const queue = new PriorityQueue<string>();
       queue.enqueue("high", 10);
@@ -216,6 +262,13 @@ describe("PriorityQueue", () => {
   });
 
   describe("toArrayWithPriorities", () => {
+    it("should return a copy", () => {
+      const queue = new PriorityQueue<string>();
+      queue.enqueue("a", 1);
+      queue.toArrayWithPriorities().pop();
+      expect(queue.size).toBe(1);
+    });
+
     it("should return empty array for empty queue", () => {
       const queue = new PriorityQueue<string>();
       expect(queue.toArrayWithPriorities()).toEqual([]);

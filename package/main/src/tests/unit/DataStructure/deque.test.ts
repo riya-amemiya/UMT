@@ -10,6 +10,7 @@ describe("Deque", () => {
     expect(deque.peekFront()).toBeUndefined();
     expect(deque.peekBack()).toBeUndefined();
     expect([...deque]).toEqual([]);
+    expect(deque.size).toBe(0);
   });
 
   it("should push and pop at the back like a stack", () => {
@@ -121,5 +122,25 @@ describe("Deque", () => {
       values.push(value);
     }
     expect(values).toEqual(["a", "b"]);
+  });
+
+  it("should grow when pushing to the front of a full deque", () => {
+    const deque = new Deque<number>();
+    for (let index = 0; index < 16; index++) {
+      deque.pushBack(index);
+    }
+    deque.pushFront(-1);
+    expect([...deque]).toEqual(
+      Array.from({ length: 17 }, (_, index) => index - 1),
+    );
+  });
+
+  it("should not grow on every push to the front", () => {
+    const deque = new Deque<number>();
+    // Doubling the capacity 40 times exceeds the maximum array length.
+    for (let index = 0; index < 40; index++) {
+      deque.pushFront(index);
+    }
+    expect(deque.size).toBe(40);
   });
 });

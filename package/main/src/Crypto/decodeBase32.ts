@@ -1,17 +1,10 @@
 import { BASE32_ALPHABET } from "./constants";
 
-import { unwrap } from "@/Tool/unwrap";
-
 const BASE32_DECODE_TABLE = new Uint8Array(256);
-const BASE32_PADDING_CHAR_CODE = unwrap(
-  "=".codePointAt(0),
-  "panic: invalid base32 padding",
-);
+const BASE32_PADDING_CHAR_CODE = "=".charCodeAt(0);
 
-for (let index = 0; index < BASE32_ALPHABET.length; index++) {
-  BASE32_DECODE_TABLE[
-    unwrap(BASE32_ALPHABET.codePointAt(index), "panic: invalid base32 alphabet")
-  ] = index;
+for (const [value, digit] of [...BASE32_ALPHABET].entries()) {
+  BASE32_DECODE_TABLE[digit.charCodeAt(0)] = value;
 }
 
 /**
@@ -24,16 +17,14 @@ export const decodeBase32 = (input: string): Uint8Array => {
   // Write into a pre-sized Uint8Array instead of pushing boxed numbers and
   // copying at the end. Capacity is ceil(len/8)*5, the RFC 4648 maximum for
   // this input; unused padding capacity is trimmed with subarray.
+  // Stryker disable next-line ArithmeticOperator: a larger capacity is trimmed
   const result = new Uint8Array(Math.ceil(input.length / 8) * 5);
   let offset = 0;
   let buffer = 0;
   let bufferLength = 0;
 
   for (let index = 0; index < input.length; index++) {
-    const code = unwrap(
-      input.codePointAt(index),
-      "panic: invalid base32 string",
-    );
+    const code = input.codePointAt(index) as number;
     if (code === BASE32_PADDING_CHAR_CODE) {
       continue;
     }
@@ -53,5 +44,6 @@ export const decodeBase32 = (input: string): Uint8Array => {
     result[offset++] = (buffer >> bufferLength) & 0xff;
   }
 
+  // Stryker disable next-line ConditionalExpression: only avoids a second view
   return offset === result.length ? result : result.subarray(0, offset);
 };

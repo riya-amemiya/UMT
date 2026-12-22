@@ -1,18 +1,12 @@
-import { unwrap } from "@/Tool/unwrap";
-
 const HEX_LOWER = "0123456789abcdef";
 const HEX_UPPER = "ABCDEF";
 const HEX_DECODE_TABLE = new Uint8Array(256);
 
-for (let index = 0; index < HEX_LOWER.length; index++) {
-  HEX_DECODE_TABLE[
-    unwrap(HEX_LOWER.codePointAt(index), "panic: invalid hex alphabet")
-  ] = index;
+for (const [value, digit] of [...HEX_LOWER].entries()) {
+  HEX_DECODE_TABLE[digit.charCodeAt(0)] = value;
 }
-for (let index = 0; index < HEX_UPPER.length; index++) {
-  HEX_DECODE_TABLE[
-    unwrap(HEX_UPPER.codePointAt(index), "panic: invalid hex alphabet")
-  ] = index + 10;
+for (const [index, digit] of [...HEX_UPPER].entries()) {
+  HEX_DECODE_TABLE[digit.charCodeAt(0)] = index + 10;
 }
 
 /**
@@ -25,15 +19,10 @@ export const decodeHex = (input: string): Uint8Array => {
   const byteLength = input.length >> 1;
   const output = new Uint8Array(byteLength);
 
+  // Stryker disable next-line EqualityOperator: a write past the end is ignored
   for (let index = 0; index < byteLength; index++) {
-    const high = unwrap(
-      input.codePointAt(index * 2),
-      "panic: invalid hex string",
-    );
-    const low = unwrap(
-      input.codePointAt(index * 2 + 1),
-      "panic: invalid hex string",
-    );
+    const high = input.charCodeAt(index * 2);
+    const low = input.charCodeAt(index * 2 + 1);
     output[index] =
       ((HEX_DECODE_TABLE[high] ?? 0) << 4) | (HEX_DECODE_TABLE[low] ?? 0);
   }

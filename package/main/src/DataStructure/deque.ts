@@ -49,6 +49,7 @@ export class Deque<T> {
   private grow(): void {
     const capacity = this.buffer.length;
     const next = new Array<T | undefined>(capacity * 2);
+    // Stryker disable next-line EqualityOperator: the extra copy lands in an unused slot
     for (let index = 0; index < this.length; index++) {
       next[index] = this.buffer[(this.head + index) & (capacity - 1)];
     }
@@ -100,7 +101,7 @@ export class Deque<T> {
     if (this.length === this.buffer.length) {
       this.grow();
     }
-    this.head = (this.head - 1 + this.buffer.length) & (this.buffer.length - 1);
+    this.head = (this.head - 1) & (this.buffer.length - 1);
     this.buffer[this.head] = value;
     this.length += 1;
   }
@@ -185,6 +186,7 @@ export class Deque<T> {
   ```
   */
   peekFront(): T | undefined {
+    // Stryker disable next-line ConditionalExpression: only a fast path, the slots of an empty deque are undefined
     return this.length === 0 ? undefined : this.buffer[this.head];
   }
 
@@ -201,6 +203,7 @@ export class Deque<T> {
   ```
   */
   peekBack(): T | undefined {
+    // Stryker disable next-line ConditionalExpression: only a fast path, the slots of an empty deque are undefined
     return this.length === 0
       ? undefined
       : this.buffer[(this.head + this.length - 1) & (this.buffer.length - 1)];

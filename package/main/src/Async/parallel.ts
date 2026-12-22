@@ -12,6 +12,7 @@ export const parallel = <T, U>(
   items: T[],
   function_: (item: T, index: number) => Promise<U>,
 ): Promise<U[]> => {
+  // Stryker disable next-line ArrayDeclaration: only preallocates, every element is assigned
   const results: U[] = new Array(items.length);
   let nextIndex = 0;
   let resolvedCount = 0;

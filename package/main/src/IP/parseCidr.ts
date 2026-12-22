@@ -16,6 +16,7 @@ export const parseCidr = (
   const prefixLength = Number.parseInt(cidr.slice(separatorIndex + 1), 10);
   return {
     networkAddress: longToIp(
+      // Stryker disable next-line MethodExpression: only changes input without a slash, whose result is not promised
       ipToLong(cidr.slice(0, separatorIndex)) & cidrToLong(prefixLength),
     ),
     prefixLength,

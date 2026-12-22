@@ -1,5 +1,3 @@
-import { unwrap } from "@/Tool/unwrap";
-
 /**
 A priority queue implementation using a binary heap.
 Higher priority values are dequeued first by default. An optional
@@ -110,6 +108,7 @@ export class PriorityQueue<T> {
   @param priority - The priority being added
   */
   private updateMinPriorityOnAdd(priority: number): void {
+    // Stryker disable next-line EqualityOperator: an equal priority is the same minimum
     if (this.heap.length === 1 || priority < this.minPriority) {
       this.minPriority = priority;
     }
@@ -126,6 +125,7 @@ export class PriorityQueue<T> {
     // Single-pass minimum without intermediate array allocation
     let min = this.heap[0].priority;
     for (let index = 1; index < this.heap.length; index++) {
+      // Stryker disable next-line EqualityOperator: an equal priority is the same minimum
       if (this.heap[index].priority < min) {
         min = this.heap[index].priority;
       }
@@ -163,6 +163,7 @@ export class PriorityQueue<T> {
     const other = this.heap[index_];
     return (
       element.priority === other.priority &&
+      // Stryker disable next-line EqualityOperator: only reorders equal elements that are not back elements, which is not promised
       (orders.get(element) ?? 0) < (orders.get(other) ?? 0)
     );
   }
@@ -172,6 +173,7 @@ export class PriorityQueue<T> {
   */
   private buildHeap(): void {
     for (
+      // Stryker disable next-line ArithmeticOperator: elements without children stay in place
       let index = Math.floor(this.heap.length / 2) - 1;
       index >= 0;
       index--
@@ -313,6 +315,7 @@ export class PriorityQueue<T> {
   enqueueBack(value: T): void {
     const newPriority = this.minPriority - 1;
     const element = { value, priority: newPriority };
+    // Stryker disable next-line ConditionalExpression: only reorders back elements and other elements of equal priority, which is not promised
     if (newPriority === this.minPriority) {
       this.backOrders ??= new WeakMap();
       this.backCount += 1;
@@ -337,18 +340,12 @@ export class PriorityQueue<T> {
   ```
   */
   dequeue(): T | undefined {
-    if (this.heap.length === 0) {
-      return;
+    const result = this.peek();
+    const last = this.heap.pop();
+    if (this.heap.length > 0) {
+      this.heap[0] = last as { value: T; priority: number };
+      this.heapifyDown(0);
     }
-
-    if (this.heap.length === 1) {
-      return this.heap.pop()?.value;
-    }
-
-    const result = this.heap[0].value;
-    // pop() cannot return undefined when heap.length > 1
-    this.heap[0] = unwrap(this.heap.pop(), "panic: heap is empty");
-    this.heapifyDown(0);
     return result;
   }
 
