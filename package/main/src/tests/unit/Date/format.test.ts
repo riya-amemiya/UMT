@@ -118,4 +118,8 @@ describe("format", () => {
       );
     }
   });
+
+  it("should start escaped text at the last opening bracket, like parseDate", () => {
+    expect(format(new Date(2025, 3, 21), "[D[D]")).toBe("[21D");
+  });
 });

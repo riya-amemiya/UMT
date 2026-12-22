@@ -81,7 +81,7 @@ export const format = (
   };
 
   return formatString.replaceAll(
-    /\[([^\]]+)]|(YYYY|YY|M{1,2}|D{1,2}|d|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS)/g,
+    /\[([^[\]]+)]|(YYYY|YY|M{1,2}|D{1,2}|d|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS)/g,
     (_match, $1, $2) => $1 ?? matches[$2],
   );
 };
