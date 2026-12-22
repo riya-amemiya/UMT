@@ -40,6 +40,7 @@ export function isDeepEqual(
   // later, and flat objects need no record at all.
   return (
     a === b ||
+    // Stryker disable next-line ArrayDeclaration: only entries added later are read
     compareObjects(a, b, { isStrictOrder, parents: new Map(), assumed: [] })
   );
 }
@@ -208,6 +209,7 @@ function compareMaps(
   }
   return matchAll(
     objectKeyEntries,
+    // Stryker disable next-line MethodExpression: primitive keys match no object
     [...y].filter(([key]) => isObject(key)),
     compareEntries,
     context,
@@ -292,14 +294,33 @@ function compareCandidates<T>(
 }
 
 /**
-Checks for ArrayBuffer and SharedArrayBuffer. The tag is used because browsers
-define SharedArrayBuffer only for cross-origin isolated pages.
+Checks for ArrayBuffer and SharedArrayBuffer, also from another realm. The tag
+only selects the check, because any object can carry it. The getter and the
+DataView throw for everything but a real buffer.
 @param value - Object to check
 @returns true if the object is a buffer
 */
 function isBuffer(value: object): value is ArrayBufferLike {
   const tag = (value as { [Symbol.toStringTag]?: unknown })[Symbol.toStringTag];
-  return tag === "ArrayBuffer" || tag === "SharedArrayBuffer";
+  try {
+    if (tag === "ArrayBuffer") {
+      // A DataView would reject a detached buffer.
+      return (
+        value instanceof ArrayBuffer ||
+        typeof Reflect.get(ArrayBuffer.prototype, "byteLength", value) ===
+          "number"
+      );
+    }
+    // Browsers define the constructor SharedArrayBuffer only for cross-origin
+    // isolated pages, but a DataView accepts such a buffer everywhere.
+    // Stryker disable next-line ConditionalExpression: the tag only saves time
+    if (tag === "SharedArrayBuffer") {
+      return new DataView(value as SharedArrayBuffer).buffer === value;
+    }
+  } catch {
+    // The tag belongs to an object that is no buffer.
+  }
+  return false;
 }
 
 /**

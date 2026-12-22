@@ -1,3 +1,5 @@
+import { createContext, runInContext } from "node:vm";
+
 import { isDeepEqual } from "@/Validate/isDeepEqual";
 
 describe("isDeepEqual", () => {
@@ -238,6 +240,11 @@ describe("isDeepEqual", () => {
       expect(isDeepEqual(new A(1), new B(1))).toBe(false);
     });
 
+    it("should tell a missing key from an undefined value", () => {
+      expect(isDeepEqual({ a: undefined }, { b: 1 })).toBe(false);
+      expect(isDeepEqual({ a: undefined }, { b: undefined })).toBe(false);
+    });
+
     it("should handle object with missing keys", () => {
       const obj1 = { a: 1, b: 2 };
       const obj2 = { a: 1, c: 2 };
@@ -261,6 +268,97 @@ describe("isDeepEqual", () => {
     });
   });
 
+  describe("same reference", () => {
+    it("should not read the properties of a shared object", () => {
+      let reads = 0;
+      const shared = {
+        get value() {
+          reads++;
+          return reads;
+        },
+      };
+      expect(isDeepEqual(shared, shared)).toBe(true);
+      expect(reads).toBe(0);
+    });
+
+    it("should compare a repeated pair only once", () => {
+      let reads = 0;
+      const nest = () => {
+        let value: unknown = {
+          get leaf() {
+            reads++;
+            return 1;
+          },
+        };
+        for (let depth = 0; depth < 12; depth++) {
+          value = [value, value];
+        }
+        return value;
+      };
+      expect(isDeepEqual(nest(), nest(), { strictOrder: false })).toBe(true);
+      expect(reads).toBe(2);
+    });
+  });
+
+  describe("objects that look like a built-in", () => {
+    it.each([
+      "ArrayBuffer",
+      "SharedArrayBuffer",
+      "DataView",
+      "Uint8Array",
+      "Map",
+      "Set",
+      "Date",
+      "RegExp",
+      "Array",
+    ])("should compare the contents of objects tagged %s", (tag) => {
+      const own = (a: number) => ({ a, [Symbol.toStringTag]: tag });
+      class Tagged {
+        constructor(public a: number) {}
+
+        get [Symbol.toStringTag]() {
+          return tag;
+        }
+      }
+      expect(isDeepEqual(own(1), own(1))).toBe(true);
+      expect(isDeepEqual(own(1), own(2))).toBe(false);
+      expect(isDeepEqual(new Tagged(1), new Tagged(1))).toBe(true);
+      expect(isDeepEqual(new Tagged(1), new Tagged(2))).toBe(false);
+    });
+
+    it("should compare tagged objects that have a length", () => {
+      const tagged = (length: number, value: unknown) => ({
+        0: value,
+        byteLength: 1,
+        length,
+        [Symbol.toStringTag]: "ArrayBuffer",
+      });
+      expect(isDeepEqual(tagged(1, 1), tagged(1, "1"))).toBe(false);
+      expect(isDeepEqual(tagged(1, BigInt(1)), tagged(1, BigInt(1)))).toBe(
+        true,
+      );
+      expect(isDeepEqual(tagged(1e12, 1), tagged(1e12, 1))).toBe(true);
+    });
+
+    // The same constructor gets a pair past the comparison of prototypes.
+    it.each<[string, object, object]>([
+      ["Date", new Date(0), { a: 1 }],
+      ["RegExp", /a/, { toString: () => "/a/" }],
+      ["Array", [1], { 0: 1, length: 1 }],
+      ["Set", new Set([1]), { size: 1 }],
+      ["Map", new Map([[1, 2]]), { size: 1 }],
+      ["Uint8Array", new Uint8Array([5]), { 0: 5, length: 1 }],
+      ["ArrayBuffer", new ArrayBuffer(1), { byteLength: 1, length: 1 }],
+    ])("should tell a real %s from an imitation", (_name, real, data) => {
+      const imitation = Object.assign(
+        Object.create({ constructor: real.constructor }),
+        data,
+      );
+      expect(isDeepEqual(real, imitation)).toBe(false);
+      expect(isDeepEqual(imitation, real)).toBe(false);
+    });
+  });
+
   describe("prototypes", () => {
     it("should compare the constructor inherited from the prototype", () => {
       const prototype = { constructor: Object };
@@ -271,6 +369,13 @@ describe("isDeepEqual", () => {
     });
   });
 
+  it("should accept a shared prototype whatever its constructor is", () => {
+    const prototype = { constructor: Number.NaN };
+    expect(
+      isDeepEqual(Object.create(prototype), Object.create(prototype)),
+    ).toBe(true);
+  });
+
   describe("buffers", () => {
     it("should compare a detached buffer as empty", () => {
       const detached = new ArrayBuffer(4);
@@ -278,6 +383,38 @@ describe("isDeepEqual", () => {
       expect(isDeepEqual(detached, new ArrayBuffer(0))).toBe(true);
       expect(isDeepEqual(detached, new ArrayBuffer(4))).toBe(false);
     });
+
+    it.each([
+      ["ArrayBuffer", ArrayBuffer],
+      ["SharedArrayBuffer", SharedArrayBuffer],
+    ])("should compare the bytes of an %s", (_name, BufferConstructor) => {
+      const filled = (...bytes: number[]) => {
+        const buffer = new BufferConstructor(bytes.length);
+        new Uint8Array(buffer).set(bytes);
+        return buffer;
+      };
+      expect(isDeepEqual(filled(1, 2), filled(1, 2))).toBe(true);
+      expect(isDeepEqual(filled(1, 2), filled(1, 3))).toBe(false);
+      expect(isDeepEqual(filled(0), filled(0, 0))).toBe(false);
+    });
+
+    it.each(["ArrayBuffer", "SharedArrayBuffer"])(
+      "should compare the bytes of an %s from another realm",
+      (name) => {
+        const context = createContext({});
+        const filled = (byte: number): unknown =>
+          runInContext(
+            `{
+              const buffer = new ${name}(1);
+              new Uint8Array(buffer)[0] = ${byte};
+              buffer;
+            }`,
+            context,
+          );
+        expect(isDeepEqual(filled(1), filled(1))).toBe(true);
+        expect(isDeepEqual(filled(1), filled(2))).toBe(false);
+      },
+    );
 
     it("should tell an ArrayBuffer from a SharedArrayBuffer", () => {
       expect(isDeepEqual(new ArrayBuffer(2), new SharedArrayBuffer(2))).toBe(
@@ -295,6 +432,13 @@ describe("isDeepEqual", () => {
         isDeepEqual(new Map([["a", { b: 1 }]]), new Map([["a", { b: 2 }]])),
       ).toBe(false);
       expect(isDeepEqual(new Map([["a", 1]]), new Map([["b", 1]]))).toBe(false);
+    });
+
+    it("should not match an item that both Sets contain a second time", () => {
+      const shared = { a: 1 };
+      expect(
+        isDeepEqual(new Set([shared, { a: 1 }]), new Set([shared, { a: 2 }])),
+      ).toBe(false);
     });
 
     it("should tell object keys from primitive keys", () => {
@@ -333,6 +477,24 @@ describe("isDeepEqual", () => {
           [[1], 2],
           [[2], 1],
         ]),
+      ),
+    ).toBe(false);
+  });
+
+  it("should withdraw the assumption that two different objects are equal", () => {
+    const first = { a: 1 };
+    const second = { a: 2 };
+    expect(
+      isDeepEqual(
+        [
+          [first, 0],
+          [first, 1],
+        ],
+        [
+          [second, 1],
+          [second, 0],
+        ],
+        { strictOrder: false },
       ),
     ).toBe(false);
   });
