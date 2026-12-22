@@ -40,7 +40,7 @@ export const mathConverter = (equation: string): string => {
   const [primary, remainder] = mathSeparator(operand1);
   const before = equation.slice(0, match.index);
   const after = equation.slice(match.index + square.length);
-  if (!primary || !isAddedTerm(before, after)) {
+  if (!(primary && isAddedTerm(before, after))) {
     return equation;
   }
 
