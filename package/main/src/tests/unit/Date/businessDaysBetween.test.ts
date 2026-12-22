@@ -132,5 +132,16 @@ describe("businessDaysBetween", () => {
         new Date(2025, 3, 23),
       ]),
     ).toBe(-3);
+    expect(
+      businessDaysBetween(new Date(2025, 3, 25), new Date(2025, 3, 21), [
+        new Date(2025, 3, 21),
+        new Date(2025, 3, 25),
+      ]),
+    ).toBe(-3);
+    expect(
+      businessDaysBetween(new Date(2025, 3, 20), new Date(2025, 3, 19), [
+        new Date(2025, 3, 19),
+      ]),
+    ).toBe(0);
   });
 });

@@ -1,3 +1,5 @@
+import { OneDayMs } from "@/Consts/clock";
+
 import { isBusinessDay } from "./isBusinessDay";
 import { isWeekend } from "./isWeekend";
 
@@ -20,8 +22,7 @@ const countWeekdayHolidays = (
       continue;
     }
     seen.add(key);
-    const inRange =
-      step > 0 ? key > fromKey && key <= toKey : key < fromKey && key >= toKey;
+    const inRange = step * (key - fromKey) > 0 && step * (toKey - key) >= 0;
     if (inRange && !isWeekend(holiday)) {
       count++;
     }
@@ -50,34 +51,41 @@ export const addBusinessDays = (
   if (amount === 0) {
     return result;
   }
-  const step = amount > 0 ? 1 : -1;
-  let remaining = Math.abs(amount);
-  const fullWeeks = Math.trunc(remaining / 5);
+  const step = Math.sign(amount);
+  const total = Math.abs(amount);
+  // At least one day is left to walk, so that the walk ends on a weekday.
+  const fullWeeks = Math.floor((total - 1) / 5);
+  let remaining = total - fullWeeks * 5;
+  let offset = step * fullWeeks * 7;
+  let weekday = date.getDay();
+  while (remaining > 0) {
+    offset += step;
+    weekday = (weekday + step + 7) % 7;
+    if (weekday !== 0 && weekday !== 6) {
+      remaining -= 1;
+    }
+  }
 
-  if (fullWeeks !== 0 || holidays.length === 0) {
-    if (fullWeeks !== 0) {
-      result.setDate(result.getDate() + step * fullWeeks * 7);
-      remaining -= fullWeeks * 5;
-      if (remaining === 0) {
-        const landed = result.getDay();
-        if (landed === 0 || landed === 6) {
-          let adjust: number;
-          if (step > 0) {
-            adjust = landed === 0 ? -2 : -1;
-          } else {
-            adjust = landed === 6 ? 2 : 1;
-          }
-          result.setDate(result.getDate() + adjust);
-        }
-      }
-    }
-    while (remaining > 0) {
-      result.setDate(result.getDate() + step);
-      const day = result.getDay();
-      if (day !== 0 && day !== 6) {
-        remaining -= 1;
-      }
-    }
+  // Every move starts from `date`, because the clock changes of a day on the way
+  // can change the time of day.
+  const startDay = date.getDate();
+  result.setDate(startDay + offset);
+  let previous = result.getTime();
+  const elapsedDays = (previous - date.getTime()) / OneDayMs;
+  // The local calendar skipped a day on the way, as Samoa did with 2011-12-30.
+  const isDaySkipped =
+    // Stryker disable next-line EqualityOperator: clock changes are far from half a day
+    Math.abs(elapsedDays - offset) > 0.5 || isWeekend(result);
+  if (
+    isDaySkipped ||
+    // Stryker disable next-line ConditionalExpression,EqualityOperator,LogicalOperator: walking a few days only is faster than reading all holidays
+    (total < 5 && holidays.length > 0)
+  ) {
+    offset = 0;
+    previous = date.getTime();
+    remaining = total;
+  } else {
+    // Stryker disable next-line ConditionalExpression,BlockStatement: only avoids an empty Set
     if (holidays.length === 0) {
       return result;
     }
@@ -85,10 +93,14 @@ export const addBusinessDays = (
   }
 
   while (remaining > 0) {
-    result.setDate(result.getDate() + step);
-    if (isBusinessDay(result, holidays)) {
+    offset += step;
+    result.setTime(date.getTime());
+    result.setDate(startDay + offset);
+    // Going back to a day that does not exist gives the day after it again.
+    if (result.getTime() !== previous && isBusinessDay(result, holidays)) {
       remaining -= 1;
     }
+    previous = result.getTime();
   }
   return result;
 };

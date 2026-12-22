@@ -32,6 +32,9 @@ Available format tokens:
 - a: am/pm
 - Z: Timezone offset (+09:00)
 - ZZ: Timezone offset without colon (+0900)
+
+A longer run is split from the left into the longest tokens, as in `parseDate`:
+"dd" is "d" twice. A letter that is left over, such as a single "Y", is copied.
 */
 export const format = (
   date: Date,
@@ -77,7 +80,7 @@ export const format = (
   };
 
   return formatString.replaceAll(
-    /\[([^\]]+)]|(Y{1,4}|M{1,2}|D{1,2}|d{1,2}|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS)/g,
+    /\[([^\]]+)]|(YYYY|YY|M{1,2}|D{1,2}|d|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS)/g,
     (_match, $1, $2) => $1 ?? matches[$2],
   );
 };

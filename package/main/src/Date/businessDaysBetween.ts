@@ -33,10 +33,11 @@ export const businessDaysBetween = (
   const from = startOf(start, "day");
   const to = startOf(end, "day");
   const days = Math.round((to.getTime() - from.getTime()) / OneDayMs);
+  // Stryker disable next-line ConditionalExpression,BlockStatement: only skips the walk over the holidays
   if (days === 0) {
     return 0;
   }
-  const step = days < 0 ? -1 : 1;
+  const step = Math.sign(days);
   const absDays = Math.abs(days);
   let weekdays = Math.trunc(absDays / 7) * 5;
   const remaining = absDays % 7;
@@ -48,6 +49,7 @@ export const businessDaysBetween = (
     }
   }
 
+  // Stryker disable next-line ConditionalExpression,BlockStatement: only avoids an empty Set
   if (holidays.length === 0) {
     return step * weekdays + 0;
   }
@@ -61,8 +63,7 @@ export const businessDaysBetween = (
       continue;
     }
     seen.add(key);
-    const inRange =
-      step > 0 ? key > fromKey && key <= toKey : key < fromKey && key >= toKey;
+    const inRange = step * (key - fromKey) > 0 && step * (toKey - key) >= 0;
     if (inRange && !isWeekend(holiday)) {
       weekdays--;
     }

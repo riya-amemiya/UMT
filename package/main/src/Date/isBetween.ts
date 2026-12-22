@@ -23,13 +23,21 @@ export const isBetween = (
   start: Date,
   end: Date,
   unit?: DateBoundaryUnit,
+  // Stryker disable next-line StringLiteral: any text without square brackets excludes both bounds
   inclusivity: DateInclusivity = "()",
 ): boolean => {
-  const value =
-    unit === undefined ? date.getTime() : startOf(date, unit).getTime();
-  const from =
-    unit === undefined ? start.getTime() : startOf(start, unit).getTime();
-  const to = unit === undefined ? end.getTime() : startOf(end, unit).getTime();
+  if (unit !== undefined) {
+    return isBetween(
+      startOf(date, unit),
+      startOf(start, unit),
+      startOf(end, unit),
+      undefined,
+      inclusivity,
+    );
+  }
+  const value = date.getTime();
+  const from = start.getTime();
+  const to = end.getTime();
   const includeStart = inclusivity.startsWith("[");
   const includeEnd = inclusivity.endsWith("]");
   const afterStart = includeStart ? value >= from : value > from;
