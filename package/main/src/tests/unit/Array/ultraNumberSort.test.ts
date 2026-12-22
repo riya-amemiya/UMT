@@ -1,5 +1,45 @@
 import { ultraNumberSort } from "@/Array/ultraNumberSort";
 
+const byDirection = (ascending: boolean) => (a: number, b: number) =>
+  ascending ? a - b : b - a;
+
+// Every comparison converts both operands to a number
+const sortCountingComparisons = (values: number[], ascending: boolean) => {
+  let conversions = 0;
+  const items = values.map((value) => ({
+    valueOf: () => {
+      conversions++;
+      return value;
+    },
+  }));
+  const result = ultraNumberSort(items as unknown as number[], ascending);
+  const comparisons = conversions / 2;
+  return { sorted: result.map(Number), comparisons };
+};
+
+// slice() creates its result through Symbol.species, so the array that is
+// sorted in place can be replaced by one that counts how often it is read
+const sortCountingReads = (values: number[], ascending: boolean) => {
+  let reads = 0;
+  function createCountingArray(length: number) {
+    return new Proxy(new Array<number>(length), {
+      get: (target, key, receiver) => {
+        if (key !== "length") {
+          reads++;
+        }
+        return Reflect.get(target, key, receiver);
+      },
+    });
+  }
+  const input = values.slice();
+  Object.defineProperty(input, "constructor", {
+    value: { [Symbol.species]: createCountingArray },
+  });
+  const result = ultraNumberSort(input, ascending);
+  const readsWhileSorting = reads;
+  return { sorted: Array.from(result), reads: readsWhileSorting };
+};
+
 describe("ultraNumberSort", () => {
   it("should sort an array of numbers in ascending order by default", () => {
     const arr = [3, 1, 4, 1, 5, 9, 2, 6];
@@ -533,6 +573,190 @@ describe("ultraNumberSort", () => {
     expect(sorted.length).toBe(4096);
     for (const v of sorted) {
       expect(Number.isNaN(v)).toBe(true);
+    }
+  });
+
+  it("should return a new array for every length", () => {
+    for (const length of [0, 1, 2, 3, 4, 200]) {
+      const arr = Array.from({ length }, (_, i) => i);
+      const sorted = ultraNumberSort(arr);
+      expect(sorted).not.toBe(arr);
+      expect(sorted).toEqual(arr);
+    }
+  });
+
+  it("should add no properties to the result", () => {
+    for (const ascending of [true, false]) {
+      for (const length of [2, 3, 4, 20, 200, 5000]) {
+        const arr = Array.from({ length }, (_, i) => (i * 7) % length);
+        const sorted = ultraNumberSort(arr, ascending);
+        expect(Object.keys(sorted)).toEqual(Object.keys(arr));
+      }
+    }
+  });
+
+  it("should compare every pair at most once for four numbers", () => {
+    for (const [values, ascending] of [
+      [[4, 3, 2, 1], true],
+      [[1, 2, 3, 4], false],
+    ] as const) {
+      const { sorted, comparisons } = sortCountingComparisons(
+        [...values],
+        ascending,
+      );
+      expect(sorted).toEqual(values.toReversed());
+      expect(comparisons).toBe(6);
+    }
+  });
+
+  it("should need few comparisons for ordered and for equal numbers", () => {
+    const increasing = Array.from({ length: 128 }, (_, i) => i);
+    const equal = increasing.map(() => 7);
+    // An insertion sort alone needs up to 8128 and 136 comparisons
+    for (const [length, limit] of [
+      [128, 1000],
+      [17, 80],
+    ]) {
+      for (const ascending of [true, false]) {
+        for (const values of [
+          increasing.slice(0, length),
+          increasing.slice(0, length).toReversed(),
+          equal.slice(0, length),
+        ]) {
+          const { sorted, comparisons } = sortCountingComparisons(
+            values,
+            ascending,
+          );
+          expect(sorted).toEqual(values.toSorted(byDirection(ascending)));
+          expect(comparisons).toBeLessThan(limit);
+        }
+      }
+    }
+  });
+
+  it("should compare equal numbers only with their neighbor", () => {
+    const values = new Array(16).fill(7);
+    for (const ascending of [true, false]) {
+      expect(sortCountingComparisons(values, ascending)).toEqual({
+        sorted: values,
+        comparisons: 15,
+      });
+    }
+  });
+
+  it("should read dense integers and long arrays only a few times", () => {
+    for (const ascending of [true, false]) {
+      // The largest range that counts as dense is twice the length
+      for (const length of [200, 5000]) {
+        const arr = Array.from({ length }, (_, i) => (i * 7) % length);
+        arr[1] = length * 2 - 1;
+        const { sorted, reads } = sortCountingReads(arr, ascending);
+        expect(sorted).toEqual(arr.toSorted(byDirection(ascending)));
+        expect(reads).toBeLessThan(length * 3);
+      }
+      const fractions = Array.from(
+        { length: 5000 },
+        (_, i) => ((i * 7) % 5000) + 0.5,
+      );
+      const { sorted, reads } = sortCountingReads(fractions, ascending);
+      expect(sorted).toEqual(fractions.toSorted(byDirection(ascending)));
+      expect(reads).toBeLessThan(fractions.length * 4);
+    }
+  });
+
+  it("should sort when integers are too far apart to be counted", () => {
+    // One number is a fraction, or makes the range exceed the memory
+    const integers = Array.from({ length: 200 }, (_, i) => (i * 7) % 200);
+    for (const ascending of [true, false]) {
+      for (const first of [
+        0.5,
+        -0.5,
+        2 ** 53,
+        -(2 ** 53),
+        Number.POSITIVE_INFINITY,
+      ]) {
+        const arr = [first, ...integers];
+        expect(ultraNumberSort(arr, ascending)).toEqual(
+          arr.toSorted(byDirection(ascending)),
+        );
+        const last = [...integers, first];
+        expect(ultraNumberSort(last, ascending)).toEqual(
+          last.toSorted(byDirection(ascending)),
+        );
+      }
+    }
+  });
+
+  it("should sort a long array of infinities only", () => {
+    const arr = new Array(200).fill(Number.POSITIVE_INFINITY);
+    expect(ultraNumberSort(arr)).toEqual(arr);
+    expect(ultraNumberSort(arr, false)).toEqual(arr);
+  });
+
+  it("should sort dense integers that start far from zero", () => {
+    for (const ascending of [true, false]) {
+      for (const offset of [-1000, 1000, 2 ** 53, -(2 ** 53) - 400]) {
+        const arr = Array.from(
+          { length: 200 },
+          (_, i) => offset + 2 * ((i * 7) % 150),
+        );
+        expect(ultraNumberSort(arr, ascending)).toEqual(
+          arr.toSorted(byDirection(ascending)),
+        );
+      }
+    }
+  });
+
+  it("should keep NaN last in long arrays in both directions", () => {
+    for (const ascending of [true, false]) {
+      for (const length of [200, 4200]) {
+        const numbers = Array.from(
+          { length },
+          (_, i) => ((i * 7) % 501) - 250.5,
+        );
+        const arr = [Number.NaN, ...numbers, Number.NaN];
+        arr[7] = Number.NaN;
+        const expected = arr
+          .filter((value) => !Number.isNaN(value))
+          .sort(byDirection(ascending));
+        expect(ultraNumberSort(arr, ascending)).toEqual([
+          ...expected,
+          Number.NaN,
+          Number.NaN,
+          Number.NaN,
+        ]);
+      }
+    }
+  });
+
+  it("should order long arrays by every byte of the 64-bit pattern", () => {
+    // Each round varies one byte only, so the other passes cannot hide it
+    const length = 4096;
+    for (let byte = 0; byte < 8; byte++) {
+      const view = new DataView(new ArrayBuffer(8));
+      const arr = Array.from({ length }, (_, i) => {
+        view.setFloat64(0, i % 2 === 0 ? 1.1 : -1.1, true);
+        // 0x7f in the highest byte would produce NaN
+        view.setUint8(byte, ((i >> 1) * 37) % (byte === 7 ? 127 : 256));
+        return view.getFloat64(0, true);
+      });
+      for (const ascending of [true, false]) {
+        expect(ultraNumberSort(arr, ascending)).toEqual(
+          arr.toSorted(byDirection(ascending)),
+        );
+      }
+    }
+  });
+
+  it("should order long arrays whose two lowest bytes are all small", () => {
+    const arr = Array.from({ length: 4096 }, (_, i) => {
+      const lowBytes = (i % 100) + 256 * (((i * 37) % 100) + 1);
+      return 1 + lowBytes * Number.EPSILON;
+    });
+    for (const ascending of [true, false]) {
+      expect(ultraNumberSort(arr, ascending)).toEqual(
+        arr.toSorted(byDirection(ascending)),
+      );
     }
   });
 });
