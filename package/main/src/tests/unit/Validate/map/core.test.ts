@@ -113,4 +113,9 @@ describe("map validation", () => {
     };
     expect(validator(value).validate).toBe(true);
   });
+
+  it("returns an empty message on failure by default", () => {
+    // @ts-expect-error number is not Map
+    expect(map()(1).message).toBe("");
+  });
 });

@@ -19,4 +19,8 @@ describe("maxLength", () => {
     expect(validateStringWithoutMessage("abc").message).toEqual("");
     expect(validateStringWithoutMessage("abcd").validate).toBeFalsy();
   });
+
+  it("should be a rule for strings", () => {
+    expect(maxLength(1).type).toBe("string");
+  });
 });

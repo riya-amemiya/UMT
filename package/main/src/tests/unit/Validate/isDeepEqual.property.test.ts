@@ -2,6 +2,7 @@ import {
   array,
   assert,
   bigInt,
+  boolean,
   constantFrom,
   date,
   dictionary,
@@ -52,7 +53,7 @@ const cloneableValue = () =>
     jsonTree(),
     double(),
     bigInt(),
-    date({ noInvalidDate: true }),
+    date(),
     stringMatching(/^[a-z]{1,5}$/).map((source) => new RegExp(source, "gi")),
     uint8Array(),
     float64Array(),
@@ -61,7 +62,9 @@ const cloneableValue = () =>
     set(double()),
     set(jsonTree()),
     map(string(), jsonTree()),
-    array(date({ noInvalidDate: true })),
+    array(date()),
+    string().map((message) => new RangeError(message)),
+    oneof(double(), boolean(), bigInt()).map((value) => new Object(value)),
   );
 
 const canonicalText = (value: unknown): string => {
@@ -95,6 +98,17 @@ describe("isDeepEqual properties", () => {
         expect(isDeepEqual(value, clone)).toBe(true);
         expect(isDeepEqual(clone, value)).toBe(true);
         expect(isDeepEqual([value], [clone, clone])).toBe(false);
+      }),
+    );
+  });
+
+  it("compares symbol keys like string keys", async () => {
+    const key = Symbol("key");
+    await assert(
+      property(jsonTree(), jsonTree(), (first, second) => {
+        const isEqual = isDeepEqual({ key: first }, { key: second });
+        expect(isDeepEqual({ [key]: first }, { [key]: second })).toBe(isEqual);
+        expect(isDeepEqual({ [key]: first }, { key: first })).toBe(false);
       }),
     );
   });

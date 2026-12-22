@@ -18,9 +18,8 @@ export const regexMatch = (
   return {
     type: "string",
     message,
-    // search ignores and restores lastIndex, which test would advance for
-    // global and sticky patterns.
-    // eslint-disable-next-line unicorn/prefer-regexp-test
-    validate: (value: string) => value.search(pattern) !== -1,
+    // A search ignores and restores lastIndex, which test would advance for
+    // global and sticky patterns. Like test, it accepts values of any type.
+    validate: (value: string) => pattern[Symbol.search](value) !== -1,
   };
 };
