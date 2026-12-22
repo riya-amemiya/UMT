@@ -132,4 +132,15 @@ describe("templateLiteral validation", () => {
     const wrong: Schema = "wrong";
     expect(typeof wrong).toBe("string");
   });
+
+  it("returns an empty message on failure by default", () => {
+    // @ts-expect-error number is not assignable to the literal type
+    expect(templateLiteral(["a"])(1).message).toBe("");
+  });
+
+  it("accepts any text for a validator without a result", () => {
+    // @ts-expect-error a validator must return an object with a type
+    const validator = templateLiteral([() => undefined]);
+    expect(validator("x" as never).validate).toBe(true);
+  });
 });

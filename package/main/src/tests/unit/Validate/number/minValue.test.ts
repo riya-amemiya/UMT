@@ -18,4 +18,8 @@ describe("minValue", () => {
     expect(validateMinValue.validate(9)).toBe(false);
     expect(validateMinValue.message).toBe(customMessage);
   });
+
+  it("should be a rule for numbers", () => {
+    expect(minValue(1).type).toBe("number");
+  });
 });

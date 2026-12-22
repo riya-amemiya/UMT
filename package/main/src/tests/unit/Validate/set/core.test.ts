@@ -96,4 +96,9 @@ describe("set validation", () => {
     const value: Schema = { name: "John", tags: new Set(["a"]) };
     expect(validator(value).validate).toBe(true);
   });
+
+  it("returns an empty message on failure by default", () => {
+    // @ts-expect-error number is not Set
+    expect(setOf()(1).message).toBe("");
+  });
 });

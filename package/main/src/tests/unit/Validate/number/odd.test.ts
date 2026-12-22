@@ -60,4 +60,8 @@ describe("odd", () => {
     expect(validateOdd.validate(Number.MAX_SAFE_INTEGER)).toBe(true);
     expect(validateOdd.validate(Number.MAX_SAFE_INTEGER - 1)).toBe(false);
   });
+
+  it("should be a rule for numbers", () => {
+    expect(odd().type).toBe("number");
+  });
 });

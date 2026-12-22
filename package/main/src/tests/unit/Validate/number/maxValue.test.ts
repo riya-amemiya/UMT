@@ -18,4 +18,8 @@ describe("maxValue", () => {
     expect(validateMaxValue.validate(11)).toBe(false);
     expect(validateMaxValue.message).toBe(customMessage);
   });
+
+  it("should be a rule for numbers", () => {
+    expect(maxValue(1).type).toBe("number");
+  });
 });

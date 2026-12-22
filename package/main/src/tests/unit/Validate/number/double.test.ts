@@ -21,4 +21,8 @@ describe("double", () => {
     expect(validateDouble.validate(1)).toBe(false);
     expect(validateDouble.message).toBe(customMessage);
   });
+
+  it("should be a rule for numbers", () => {
+    expect(double().type).toBe("number");
+  });
 });

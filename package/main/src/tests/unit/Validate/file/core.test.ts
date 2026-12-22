@@ -74,4 +74,20 @@ describe("file validation", () => {
     const value: Schema = new File(["hello"], "hello.txt");
     expect(validator(value).validate).toBe(true);
   });
+
+  it("returns an empty message on failure by default", () => {
+    // @ts-expect-error number is not a File
+    expect(file()(1).message).toBe("");
+  });
+
+  it("rejects every value in runtimes without Blob", () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, "Blob");
+    Reflect.deleteProperty(globalThis, "Blob");
+    try {
+      // @ts-expect-error string is not a File
+      expect(file()("text").validate).toBe(false);
+    } finally {
+      Object.defineProperty(globalThis, "Blob", descriptor ?? {});
+    }
+  });
 });
