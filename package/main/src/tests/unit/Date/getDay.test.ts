@@ -18,6 +18,14 @@ describe("getDay", () => {
     expect(getDay(3, "fr")).toBe("Mer");
   });
 
+  it("should return Saturday in different languages", () => {
+    expect(getDay(6, "en")).toBe("Sat");
+    expect(getDay(6, "ja")).toBe("土");
+    expect(getDay(6, "ko")).toBe("토");
+    expect(getDay(6, "de")).toBe("Sa");
+    expect(getDay(6, "fr")).toBe("Sam");
+  });
+
   it("should use Japanese as default language", () => {
     expect(getDay(0)).toBe("日");
     expect(getDay(1)).toBe("月");

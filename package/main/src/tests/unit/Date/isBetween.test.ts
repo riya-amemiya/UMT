@@ -103,3 +103,20 @@ describe("isBetween", () => {
     ).toBe(false);
   });
 });
+
+describe("isBetween where a clock is turned back", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("orders the two passes of a repeated hour", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    const before = new Date("2025-11-02T04:30:00Z");
+    const first = new Date("2025-11-02T05:30:00Z");
+    const second = new Date("2025-11-02T06:30:00Z");
+    for (const unit of ["hour", "minute", "second"] as const) {
+      expect(isBetween(first, before, second, unit)).toBe(true);
+      expect(isBetween(second, before, first, unit, "[]")).toBe(false);
+    }
+  });
+});

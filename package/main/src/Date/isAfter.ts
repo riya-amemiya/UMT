@@ -20,6 +20,7 @@ export const isAfter = (
   compare: Date,
   unit?: DateBoundaryUnit,
 ): boolean => {
+  // Stryker disable next-line ConditionalExpression: startOf without a unit gives the same time, only slower
   return unit === undefined
     ? date.getTime() > compare.getTime()
     : startOf(date, unit).getTime() > startOf(compare, unit).getTime();

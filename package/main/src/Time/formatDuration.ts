@@ -37,5 +37,6 @@ export const formatDuration = (milliseconds: number): string => {
   if (parts.length === 0) {
     return "0s";
   }
+  // Stryker disable next-line EqualityOperator: zero has returned "0s" above
   return `${milliseconds < 0 ? "-" : ""}${parts.join(" ")}`;
 };
