@@ -1,5 +1,6 @@
 /**
-Converts a string to kebab-case
+Converts a string to kebab-case.
+Characters other than ASCII letters and digits are separators.
 @param str - The string to convert
 @returns The kebab-case string
 */
@@ -10,12 +11,8 @@ export const kebabCase = (string_: string): string => {
       .replaceAll(/([a-z])([A-Z])/g, "$1-$2")
       // Insert dash between sequences of uppercase letters and following lowercase
       .replaceAll(/([A-Z])([A-Z][a-z])/g, "$1-$2")
-      // Replace spaces and underscores with dashes
-      .replaceAll(/[\s_]+/g, "-")
-      // Remove special characters except alphanumeric and dashes
-      .replaceAll(/[^\dA-Za-z-]/g, "-")
-      // Remove multiple consecutive dashes
-      .replaceAll(/-+/g, "-")
+      // Replace each run of other characters, including dashes, with one dash
+      .replaceAll(/[^\dA-Za-z]+/g, "-")
       // Remove leading and trailing dashes
       .replaceAll(/^-|-$/g, "")
       .toLowerCase()

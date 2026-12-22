@@ -152,6 +152,7 @@ describe("getValue function", () => {
       };
 
       // Note: getValue doesn't support nested array notation like matrix[0][1]
+      expect(getValue(obj, "matrix[0][1]")).toBeUndefined();
       expect(getValue(obj, "matrix[0]")).toEqual([1, 2, 3]);
       expect(getValue(obj, "matrix[1]")).toEqual([4, 5, 6]);
       expect(getValue(obj, "matrix[-1]")).toEqual([7, 8, 9]);
@@ -191,6 +192,7 @@ describe("getValue function", () => {
     test("should handle primitive values as objects", () => {
       expect(getValue(42, "property")).toBeUndefined();
       expect(getValue("string", "property")).toBeUndefined();
+      expect(getValue("string", "length")).toBeUndefined();
       expect(getValue(true, "property")).toBeUndefined();
     });
 

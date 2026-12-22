@@ -20,4 +20,14 @@ describe("splitByLength", () => {
   it("should return an empty array for an empty string", () => {
     expect(splitByLength("", 3)).toEqual([]);
   });
+
+  it("should round a fractional length down", () => {
+    expect(splitByLength("abcdefg", 2.5)).toEqual(["ab", "cd", "ef", "g"]);
+  });
+
+  it("should treat a length below 1 as 1", () => {
+    expect(splitByLength("abc", 0.5)).toEqual(["a", "b", "c"]);
+    expect(splitByLength("abc", 0)).toEqual(["a", "b", "c"]);
+    expect(splitByLength("abc", -2)).toEqual(["a", "b", "c"]);
+  });
 });

@@ -58,4 +58,23 @@ describe("randomString bias check", () => {
 
     spy.mockRestore();
   });
+
+  it("should replace every rejected value", () => {
+    const chunks = [
+      [0xff_ff_ff_ff, 0xff_ff_ff_ff, 0xff_ff_ff_ff],
+      [1, 2, 0],
+    ];
+    const spy = vi
+      .spyOn(globalThis.crypto, "getRandomValues")
+      .mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
+        (array as unknown as Uint32Array).set(chunks.shift() ?? []);
+        return array;
+      });
+
+    try {
+      expect(randomString(3, "abc")).toBe("bca");
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

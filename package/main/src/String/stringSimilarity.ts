@@ -13,11 +13,6 @@ export const stringSimilarity = (string1: string, string2: string): number => {
     return 1;
   }
 
-  // Empty strings handling
-  if (string1.length === 0 || string2.length === 0) {
-    return 0;
-  }
-
   const distance = levenshteinDistance(string1, string2);
   const maxLength = Math.max(string1.length, string2.length);
 

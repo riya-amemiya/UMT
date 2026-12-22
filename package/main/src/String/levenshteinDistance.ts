@@ -13,33 +13,25 @@ export const levenshteinDistance = (
     return 0;
   }
 
-  let short = string1;
-  let long = string2;
-  let shortLength = short.length;
-  let longLength = long.length;
+  // Ensure short is the shorter string to minimize space complexity to O(min(N, M))
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: the distance is symmetric, a shorter row only saves memory
+  const isFirstShorter = string1.length <= string2.length;
+  const short = isFirstShorter ? string1 : string2;
+  const long = isFirstShorter ? string2 : string1;
+  const shortLength = short.length;
+  const longLength = long.length;
 
   if (shortLength === 0) {
     return longLength;
   }
-  if (longLength === 0) {
-    return shortLength;
-  }
-
-  // Ensure short is the shorter string to minimize space complexity to O(min(N, M))
-  if (shortLength > longLength) {
-    short = string2;
-    long = string1;
-    shortLength = short.length;
-    longLength = long.length;
-  }
 
   // Create a single row array to store distances
   // We only need the current row and the previous diagonal value
-  const row: number[] = Array.from({ length: shortLength + 1 });
+  const row: number[] = [];
 
   // Initialize first row (0 to shortLength)
   for (let index = 0; index <= shortLength; index++) {
-    row[index] = index;
+    row.push(index);
   }
 
   // Iterate through each character of the longer string (rows)
@@ -55,21 +47,11 @@ export const levenshteinDistance = (
       // eslint-disable-next-line unicorn/prefer-code-point
       const cost = short.charCodeAt(colIndex - 1) === charCode ? 0 : 1;
 
-      // Inline min of three values instead of Math.min() call to avoid
-      // function-call overhead in this hot loop
       const deletion = row[colIndex] + 1;
       const insertion = row[colIndex - 1] + 1;
       const substitution = previousDiagonal + cost;
 
-      let value = deletion;
-      if (insertion < value) {
-        value = insertion;
-      }
-      if (substitution < value) {
-        value = substitution;
-      }
-
-      row[colIndex] = value;
+      row[colIndex] = Math.min(deletion, insertion, substitution);
       previousDiagonal = temporary;
     }
   }

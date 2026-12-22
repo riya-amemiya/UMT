@@ -19,6 +19,7 @@ export const damerauLevenshteinDistance = (
   if (string1 === string2) {
     return 0;
   }
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: the distance is symmetric, shorter rows only save memory
   const isFirstShorter = string1.length <= string2.length;
   const short = isFirstShorter ? string1 : string2;
   const long = isFirstShorter ? string2 : string1;
@@ -29,36 +30,42 @@ export const damerauLevenshteinDistance = (
     return longLength;
   }
 
-  const rows: number[][] = [
-    Array.from({ length: shortLength + 1 }, (_, index) => index),
-    Array.from({ length: shortLength + 1 }, () => 0),
-    Array.from({ length: shortLength + 1 }, () => 0),
-  ];
+  // Stryker disable next-line ArrayDeclaration: every element is written before it is read
+  const rows: number[][] = [[], [], []];
+  for (let index = 0; index <= shortLength; index++) {
+    for (const row of rows) {
+      row.push(index);
+    }
+  }
+
+  // NaN equals no code, so nothing is transposed in the first row and column
+  let previousLongCode = Number.NaN;
 
   for (let rowIndex = 1; rowIndex <= longLength; rowIndex++) {
     const current = rows[rowIndex % 3];
     const previous = rows[(rowIndex + 2) % 3];
     const beforePrevious = rows[(rowIndex + 1) % 3];
-    const longChar = long[rowIndex - 1];
+    // eslint-disable-next-line unicorn/prefer-code-point
+    const longCode = long.charCodeAt(rowIndex - 1);
+    let previousShortCode = Number.NaN;
     current[0] = rowIndex;
 
     for (let colIndex = 1; colIndex <= shortLength; colIndex++) {
-      const shortChar = short[colIndex - 1];
-      const cost = shortChar === longChar ? 0 : 1;
+      // eslint-disable-next-line unicorn/prefer-code-point
+      const shortCode = short.charCodeAt(colIndex - 1);
+      const cost = shortCode === longCode ? 0 : 1;
       const best = Math.min(
         previous[colIndex] + 1,
         current[colIndex - 1] + 1,
         previous[colIndex - 1] + cost,
       );
       current[colIndex] =
-        rowIndex > 1 &&
-        colIndex > 1 &&
-        longChar === short[colIndex - 2] &&
-        long[rowIndex - 2] === shortChar &&
-        beforePrevious[colIndex - 2] + 1 < best
-          ? beforePrevious[colIndex - 2] + 1
+        longCode === previousShortCode && shortCode === previousLongCode
+          ? Math.min(best, beforePrevious[colIndex - 2] + 1)
           : best;
+      previousShortCode = shortCode;
     }
+    previousLongCode = longCode;
   }
 
   return rows[longLength % 3][shortLength];

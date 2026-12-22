@@ -10,13 +10,4 @@ export const padEnd = (
   string_: string,
   targetLength: number,
   padString: string,
-): string => {
-  if (padString === "") {
-    return string_;
-  }
-  let result = string_;
-  while (result.length < targetLength) {
-    result += padString.slice(0, targetLength - result.length);
-  }
-  return result;
-};
+): string => string_.padEnd(targetLength, padString);

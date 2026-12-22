@@ -1,4 +1,5 @@
 // Pre-compiled regex pattern for array index notation to avoid recompilation per path segment
+// Stryker disable next-line Regex: without "^" the match is the same, a mismatch only takes longer
 const ARRAY_INDEX_PATTERN = /^(.+?)\[(-?\d+)]$/s;
 
 /**

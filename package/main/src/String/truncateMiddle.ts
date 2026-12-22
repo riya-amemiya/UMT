@@ -1,6 +1,7 @@
 /**
 Truncate a string in the middle, keeping its head and tail.
-The result length (in UTF-16 code units, like truncate) is at most length.
+The result length (in UTF-16 code units, like truncate) is at most length;
+a fractional length is rounded down.
 When length is not larger than the separator, the separator is cut to length.
 @param string_ - The string to truncate
 @param length - The maximum length of the result
@@ -20,7 +21,8 @@ export const truncateMiddle = (
   if (string_.length <= length) {
     return string_;
   }
-  const available = length - separator.length;
+  const available = Math.floor(length - separator.length);
+  // Stryker disable next-line EqualityOperator: at 0 the head and the tail are empty and the whole separator is left
   if (available <= 0) {
     return separator.slice(0, Math.max(0, length));
   }

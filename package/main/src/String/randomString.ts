@@ -1,7 +1,7 @@
 /**
 Generates a random string.
 @param char String of characters to use for generating random string
-@param size Length of the random string
+@param size Length of the random string, a fraction is dropped
 @returns Random string
 */
 export const randomString = (
@@ -13,12 +13,13 @@ export const randomString = (
     return "";
   }
 
+  const idLength = Math.trunc(size);
   let id = "";
   // 65536 bytes is the limit for getRandomValues in some environments
   // Uint32Array has 4 bytes per element, so 65536 / 4 = 16384 elements.
   const CHUNK_SIZE = 16_384;
 
-  const bufferSize = Math.min(size, CHUNK_SIZE);
+  const bufferSize = Math.min(idLength, CHUNK_SIZE);
   const buffer = new Uint32Array(bufferSize);
 
   // Calculate the rejection limit to avoid modulo bias.
@@ -28,10 +29,11 @@ export const randomString = (
   const MAX_UINT32_PLUS_ONE = 4_294_967_296;
   const limit = MAX_UINT32_PLUS_ONE - (MAX_UINT32_PLUS_ONE % length);
 
-  while (id.length < size) {
+  while (id.length < idLength) {
     globalThis.crypto.getRandomValues(buffer);
 
-    for (let index = 0; index < bufferSize && id.length < size; index++) {
+    // Stryker disable next-line EqualityOperator: a read past the buffer is undefined and adds no character
+    for (let index = 0; index < bufferSize && id.length < idLength; index++) {
       const value = buffer[index];
       // Rejection sampling: only use values less than the limit to ensure uniform distribution
       if (value < limit) {

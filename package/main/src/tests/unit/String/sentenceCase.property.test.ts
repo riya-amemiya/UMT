@@ -15,7 +15,7 @@ const lowercaseWord = stringMatching(/^[a-z][\da-z]{0,6}$/);
 const separator = string({
   minLength: 1,
   unit: string({ maxLength: 1, minLength: 1, unit: "binary" }).filter(
-    (char) => !/[\p{L}\p{N}]/u.test(char),
+    (char) => !/[\p{L}\p{M}\p{N}]/u.test(char),
   ),
 });
 

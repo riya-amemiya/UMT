@@ -40,4 +40,12 @@ describe("truncateMiddle", () => {
   it("should count UTF-16 code units", () => {
     expect(truncateMiddle("a\u{1f600}b", 3, "")).toBe("a\uD83Db");
   });
+
+  it("should round a fractional length down", () => {
+    expect(truncateMiddle("Hello World", 8.5)).toBe("Hel...ld");
+    expect(truncateMiddle("Hello World", 7.9, "~")).toBe("Hel~rld");
+    expect(truncateMiddle("Hello World", 3.5)).toBe("...");
+    expect(truncateMiddle("Hello World", 2.5)).toBe("..");
+    expect(truncateMiddle("Hello World", 0.5)).toBe("");
+  });
 });

@@ -217,6 +217,30 @@ describe("formatString", () => {
         expect(result).toBe("Date: 2023-12-25T10:30:00.000Z");
       });
 
+      it.each([
+        ["short", "1/2/24"],
+        ["medium", "Jan 2, 2024"],
+        ["long", "January 2, 2024"],
+        ["full", "Tuesday, January 2, 2024"],
+      ])("should format dates in the %s style", (style, expected) => {
+        const date = new Date(2024, 0, 2);
+        expect(formatString(`{date:date(en-US,${style})}`, { date })).toBe(
+          expected,
+        );
+      });
+
+      it("should use the locale for the date style", () => {
+        const date = new Date(2024, 0, 2);
+        expect(formatString("{date:date(de-DE,long)}", { date })).toBe(
+          "2. Januar 2024",
+        );
+      });
+
+      it("should use the default date of the locale without a style", () => {
+        const date = new Date(2024, 0, 2);
+        expect(formatString("{date:date(en-US)}", { date })).toBe("1/2/2024");
+      });
+
       it("should format dates as time using date formatter", () => {
         const template = "Time: {date:date(en-US,time)}";
         const date = new Date("2023-12-25T10:30:00");
@@ -248,6 +272,18 @@ describe("formatString", () => {
         expect(result1).toBe("You have item");
         expect(result2).toBe("1 item");
         expect(result3).toBe("5 items");
+      });
+
+      it("should keep spaces and the empty string of quoted arguments", () => {
+        const spaced = '{n}{n:plural(" item"," items")}';
+        expect(formatString(spaced, { n: 1 })).toBe("1 item");
+        expect(formatString(spaced, { n: 2 })).toBe("2 items");
+        const suffixed = 'item{n:plural("",s)}';
+        expect(formatString(suffixed, { n: 1 })).toBe("item");
+        expect(formatString(suffixed, { n: 2 })).toBe("items");
+        expect(formatString('{n:pad(4," ")}', { n: 5 })).toBe("   5");
+        expect(formatString('{n:pad(4,"")}', { n: 5 })).toBe("5");
+        expect(formatString('{n:number("en-US", "2")}', { n: 5 })).toBe("5.00");
       });
 
       it("should pad numbers", () => {
@@ -488,6 +524,25 @@ describe("formatString", () => {
 
     it("should ignore formatter names of Object.prototype", () => {
       expect(formatString("{x:toString}", { x: "v" })).toBe("v");
+    });
+  });
+
+  describe("Placeholder syntax", () => {
+    it("should ignore spaces around the path and the default value", () => {
+      expect(formatString("{ name | X }", { name: "A" })).toBe("A");
+      expect(formatString("{ name | X }", {})).toBe("X");
+    });
+
+    it("should replace adjacent placeholders", () => {
+      expect(formatString("{0}{1}", "a", "b")).toBe("ab");
+    });
+
+    it("should keep colons in formatter arguments", () => {
+      expect(formatString("{n:pad(3,:)}", { n: 5 })).toBe("::5");
+    });
+
+    it("should not read properties of the value list in indexed mode", () => {
+      expect(formatString("{length}", "a")).toBe("{length}");
     });
   });
 });

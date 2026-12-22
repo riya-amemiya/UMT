@@ -25,4 +25,8 @@ describe("sentenceCase", () => {
       "\u{c9}clair au chocolat",
     );
   });
+
+  it("keeps combining marks", () => {
+    expect(sentenceCase("cafe\u0301Bar")).toBe("Cafe\u0301 bar");
+  });
 });

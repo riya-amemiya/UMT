@@ -10,7 +10,7 @@ Available formatters:
 - upper: Convert to uppercase
 - lower: Convert to lowercase
 - currency: Format as currency with locale support
-- date: Format dates with locale and format options
+- date: Format dates with locale and format options (short, medium, long, full, iso or time)
 - time: Format time with locale support
 - number: Format numbers with precision control
 - plural: Choose singular/plural form based on count
@@ -33,14 +33,25 @@ export const defaultFormatters: Record<string, Formatter> = {
     }).format(Number(value));
   },
 
-  date: (value, locale = "en-US", format = "short") => {
+  date: (value, locale = "en-US", format?) => {
     const date = value instanceof Date ? value : new Date(String(value));
-    if (format === "iso") {
-      return date.toISOString();
+    switch (format) {
+      case "iso": {
+        return date.toISOString();
+      }
+      case "time": {
+        return date.toLocaleTimeString(locale);
+      }
+      case "short":
+      case "medium":
+      case "long":
+      case "full": {
+        return date.toLocaleDateString(locale, { dateStyle: format });
+      }
+      default: {
+        return date.toLocaleDateString(locale);
+      }
     }
-    return format === "time"
-      ? date.toLocaleTimeString(locale)
-      : date.toLocaleDateString(locale);
   },
 
   time: (value, locale = "en-US") => {
@@ -51,6 +62,7 @@ export const defaultFormatters: Record<string, Formatter> = {
   number: (
     value,
     locale = "en-US",
+    // Stryker disable next-line StringLiteral: Number("") is 0 as well
     minimumFractionDigits = "0",
     maximumFractionDigits = "20",
   ) => {

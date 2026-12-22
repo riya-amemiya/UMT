@@ -52,4 +52,8 @@ describe("toFullWidth", () => {
   it("should treat a surrogate pair as a single non-alphanumeric character", () => {
     expect(toFullWidth("A😀b")).toBe("Ａ😀ｂ");
   });
+
+  it("should leave the neighbors of the converted ranges unchanged", () => {
+    expect(toFullWidth("/:@[`{\u007F\u0080")).toBe("/:@[`{\u007F\u0080");
+  });
 });

@@ -14,11 +14,10 @@ export const slugify = (string_: string): string => {
       // Strip combining diacritical marks (e.g. accents)
       .replaceAll(/[\u0300-\u036F]/g, "")
       .toLowerCase()
-      // Consolidate non-word chars, whitespace, and underscores into a single
-      // hyphen in one pass instead of three separate regex scans
-      .replaceAll(/[^\w-]+|_+/g, "-")
-      // Collapse consecutive hyphens and strip leading/trailing hyphens
-      .replaceAll(/-+/g, "-")
+      // Consolidate non-word chars, whitespace, underscores and hyphens into a
+      // single hyphen in one pass instead of separate regex scans
+      .replaceAll(/[^\da-z]+/g, "-")
+      // Strip leading/trailing hyphens
       .replaceAll(/^-|-$/g, "")
   );
 };

@@ -39,11 +39,16 @@ Built-in formatters:
 - `upper` - Convert to uppercase
 - `lower` - Convert to lowercase
 - `currency(locale?, currency?)` - Format as currency (e.g., `{price:currency(ja-JP,JPY)}`)
-- `date(locale?, format?)` - Format dates (format: short|medium|long|full|iso|time)
+- `date(locale?, format?)` - Format dates (format: short|medium|long|full|iso|time).
+  short, medium, long and full are the `dateStyle` of `Intl.DateTimeFormat`;
+  without a format the default date of the locale is used
 - `time(locale?)` - Format time
 - `number(locale?, minFraction?, maxFraction?)` - Format numbers
 - `plural(singular, plural)` - Pluralization (e.g., `{count:plural(item,items)}`)
 - `pad(length, char?)` - Pad string/number (e.g., `{id:pad(4,0)}`)
+
+Arguments are trimmed. Quote one to keep its spaces or to pass an empty string:
+`{count:plural(" item"," items")}`, `item{count:plural("",s)}`
 
 ### Escape Sequences
 Use double braces to escape: `{{name}}` renders as literal `{name}`

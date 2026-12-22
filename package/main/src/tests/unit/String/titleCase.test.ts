@@ -16,4 +16,8 @@ describe("titleCase", () => {
   it("returns empty for empty string", () => {
     expect(titleCase("")).toBe("");
   });
+
+  it("keeps combining marks", () => {
+    expect(titleCase("cafe\u0301Bar")).toBe("Cafe\u0301 Bar");
+  });
 });

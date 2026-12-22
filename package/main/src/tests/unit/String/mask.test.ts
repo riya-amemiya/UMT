@@ -30,4 +30,12 @@ describe("mask", () => {
   it("returns the input unchanged for empty string", () => {
     expect(mask("")).toBe("");
   });
+
+  it("drops the fraction of the visible counts", () => {
+    expect(mask("secret", { start: 1.5 })).toBe("s****t");
+    expect(mask("secret", { end: 1.5 })).toBe("s****t");
+    expect(mask("abc", { start: 1.5, end: 1.5 })).toBe("a*c");
+    expect(mask("secret", { start: -0.5 })).toBe("*****t");
+    expect(mask("secret", { end: -0.5 })).toBe("s*****");
+  });
 });

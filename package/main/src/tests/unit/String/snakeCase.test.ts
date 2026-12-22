@@ -24,4 +24,8 @@ describe("snakeCase", () => {
   it("handles acronyms", () => {
     expect(snakeCase("XMLHttpRequest")).toBe("xml_http_request");
   });
+
+  it("keeps combining marks", () => {
+    expect(snakeCase("cafe\u0301Bar")).toBe("cafe\u0301_bar");
+  });
 });

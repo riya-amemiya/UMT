@@ -26,6 +26,7 @@ export const fuzzySearch = (
   // Reusable row array to avoid allocations
   // We allocate enough space for typical use cases or grow it if needed.
   // Using dynamic array instead of new Array() to satisfy linter
+  // Stryker disable next-line ArrayDeclaration: every element is written before it is read
   const rowBuffer: number[] = [];
 
   for (const item of items) {
@@ -33,38 +34,25 @@ export const fuzzySearch = (
     const itemLength = lowerItem.length;
     const maxLength = Math.max(itemLength, queryLength);
 
-    // The product can be rounded to just below an integer, so the next
-    // distance is allowed too when its score reaches the threshold.
-    let maxAllowedDistance = Math.floor(maxLength * (1 - threshold));
-    if (1 - (maxAllowedDistance + 1) / maxLength >= threshold) {
-      maxAllowedDistance++;
-    }
-
-    if (Math.abs(queryLength - itemLength) > maxAllowedDistance) {
+    // The distance is at least the difference of the lengths
+    if (1 - Math.abs(queryLength - itemLength) / maxLength < threshold) {
       continue;
     }
 
     // Inline Levenshtein with early exit
     // We want to transform lowerQuery -> lowerItem (or vice versa)
     // To minimize space, we use the shorter string for the columns (row array).
-    let string1 = lowerQuery;
-    let string2 = lowerItem;
-    let length1 = queryLength;
-    let length2 = itemLength;
-
-    if (length1 > length2) {
-      string1 = lowerItem;
-      string2 = lowerQuery;
-      length1 = itemLength;
-      length2 = queryLength;
-    }
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: the distance is symmetric, a shorter row only saves memory
+    const isQueryShorter = queryLength <= itemLength;
+    const string1 = isQueryShorter ? lowerQuery : lowerItem;
+    const string2 = isQueryShorter ? lowerItem : lowerQuery;
+    const length1 = string1.length;
+    const length2 = string2.length;
 
     // Initialize first row: 0, 1, 2, ..., length1
     for (let columnIndex = 0; columnIndex <= length1; columnIndex++) {
       rowBuffer[columnIndex] = columnIndex;
     }
-
-    let minDistanceInRow = 0;
 
     // Iterate through each character of string2 (rows)
     for (let rowIndex = 1; rowIndex <= length2; rowIndex++) {
@@ -73,8 +61,7 @@ export const fuzzySearch = (
 
       // eslint-disable-next-line unicorn/prefer-code-point
       const char2 = string2.charCodeAt(rowIndex - 1);
-      // Reset min distance for this row
-      minDistanceInRow = rowBuffer[0];
+      let minDistanceInRow = rowIndex;
 
       for (let columnIndex = 1; columnIndex <= length1; columnIndex++) {
         const temporary = rowBuffer[columnIndex];
@@ -89,30 +76,18 @@ export const fuzzySearch = (
         const insertion = rowBuffer[columnIndex - 1] + 1;
         const substitution = previousDiagonal + cost;
 
-        let value = deletion;
-        if (insertion < value) {
-          value = insertion;
-        }
-        if (substitution < value) {
-          value = substitution;
-        }
+        const value = Math.min(deletion, insertion, substitution);
 
         rowBuffer[columnIndex] = value;
         previousDiagonal = temporary;
-
-        if (value < minDistanceInRow) {
-          minDistanceInRow = value;
-        }
+        minDistanceInRow = Math.min(minDistanceInRow, value);
       }
 
-      // Early exit if the minimum distance in this row exceeds the max allowed
-      if (minDistanceInRow > maxAllowedDistance) {
+      // The distance is at least the minimum of any row, so the score below
+      // stays under the threshold too
+      if (1 - minDistanceInRow / maxLength < threshold) {
         break;
       }
-    }
-
-    if (minDistanceInRow > maxAllowedDistance) {
-      continue;
     }
 
     const score = 1 - rowBuffer[length1] / maxLength;

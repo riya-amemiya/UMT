@@ -46,4 +46,9 @@ describe("toHalfWidth", () => {
   it("should treat a surrogate pair as a single non-alphanumeric character", () => {
     expect(toHalfWidth("Ａ😀ｂ")).toBe("A😀b");
   });
+
+  it("should leave the neighbors of the converted ranges unchanged", () => {
+    const neighbors = "\uFEFF\uFF00／：＠［｀｛\uFF5F\uFF60";
+    expect(toHalfWidth(neighbors)).toBe(neighbors);
+  });
 });

@@ -48,9 +48,9 @@ IP helpers (`umt/IP`) are IPv4 only. TypeScript does not validate dotted-decimal
 
 `decodeBase32` (`umt/Crypto`) is RFC 4648 (`A-Z` + `2-7`). It skips `=` anywhere and, in TypeScript, maps invalid / lowercase characters to value `0` instead of throwing (`"1A"` → `[0]`). Python / Rust / Go error on those inputs. Wasm skips encode (generic) and decode (`Result`).
 
-`toBase64` / `fromBase64` (`umt/String`) are standard Base64 (`A-Za-z0-9+/`, `=` padding), not URL-safe. Empty input is `""`. TypeScript `fromBase64` uses `atob` then `TextDecoder`: missing padding is accepted (`"SGVsbG8gV29ybGQ"` → `"Hello World"`); invalid characters throw `InvalidCharacterError`; invalid UTF-8 becomes U+FFFD (`"gA=="` → `"�"`). Python / Rust / Go require padding and error on invalid Base64. Rust also returns `Err` on invalid UTF-8; Go returns the decoded bytes even when they are not valid UTF-8. Wasm generates both from Rust (`fromBase64` is a `Result`).
+`toBase64` / `fromBase64` (`umt/String`) are standard Base64 (`A-Za-z0-9+/`, `=` padding), not URL-safe. Empty input is `""`. TypeScript `fromBase64` uses `atob` then `TextDecoder`: missing padding is accepted (`"SGVsbG8gV29ybGQ"` → `"Hello World"`); ASCII whitespace is ignored; other invalid characters throw `InvalidCharacterError`; invalid UTF-8 becomes U+FFFD (`"gA=="` → `"�"`). Python / Rust / Go require padding and error on invalid Base64. Rust also returns `Err` on invalid UTF-8; Go returns the decoded bytes even when they are not valid UTF-8. Wasm generates both from Rust (`fromBase64` is a `Result`).
 
-`encodeBase64Url` / `decodeBase64Url` (`umt/String`) are RFC 4648 section 5 (`-` `_`). Encode never emits `=` padding (`"Hello World"` → `"SGVsbG8gV29ybGQ"`). Decode accepts padding. TypeScript rewrites to standard Base64 then `fromBase64`. Python / Rust require the URL-safe alphabet and error on invalid input; Rust also errors on invalid UTF-8. Wasm generates both from Rust. Go has neither.
+`encodeBase64Url` / `decodeBase64Url` (`umt/String`) are RFC 4648 section 5 (`-` `_`). Encode never emits `=` padding (`"Hello World"` → `"SGVsbG8gV29ybGQ"`). Decode accepts padding. TypeScript drops ASCII whitespace (`"Zg\n"` → `"f"`), rewrites to standard Base64 then `fromBase64`. Python / Rust require the URL-safe alphabet and error on invalid input, whitespace included; Rust also errors on invalid UTF-8. Wasm generates both from Rust. Go has neither.
 
 `encodeHex` / `decodeHex` (`umt/Crypto`) are lowercase hex, two digits per byte. Empty encode is `""`. `"Hello"` → `"48656c6c6f"`. TypeScript `decodeHex` does not validate: odd length drops the last character (`"abc"` → `[171]`); non-hex pairs become `0` (`"zz"` → `[0]`). Python / Rust error. Wasm skips both (generic encode, `Result` decode). Go has neither.
 
@@ -83,6 +83,12 @@ IP helpers (`umt/IP`) are IPv4 only. TypeScript does not validate dotted-decimal
 `escapeHtml` (`umt/String`) in TypeScript also encodes backtick (`&#x60;`) and `/` (`&#x2F;`). Python `escape_html`, Rust `umt_escape_html`, and Go `EscapeHtml` encode only `& < > " '`.
 
 `toFullWidth` (`umt/String`) converts ASCII digits and letters only (`[0-9A-Za-z]`, `+ 0xFEE0`). Ports match. `toHalfWidth` in TypeScript / Rust / Go converts full-width digits and letters only (`０-９Ａ-Ｚａ-ｚ`). Python `to_half_width` also maps `U+FF01`–`U+FF5E` (full-width punctuation) and ideographic space `U+3000` → `" "`.
+
+`words` (`umt/String`) and the case functions built on it (`snakeCase`, `constantCase`, `pascalCase`, `titleCase`, `sentenceCase`, `wordCount`) keep combining marks with the letter or number before them in TypeScript (`"cafe\u0301"` is one word). Python, Rust, and Go split at combining marks and drop them.
+
+`camelCase` (`umt/String`) keeps ASCII letters and digits only, like `kebabCase`. TypeScript and Go drop a trailing `"-ß"` (`"a-ß"` → `"a"`). Python, Rust, and wasm uppercase it (`"aSS"`).
+
+`formatString` (`umt/String`) passes quoted formatter arguments on unchanged in TypeScript (`{n:plural(" item"," items")}` keeps the spaces, `""` is the empty string). Python, Rust, wasm, and Go trim them and turn an empty one into a space. Unquoted arguments are trimmed everywhere.
 
 `slugify` (`umt/String`) keeps ASCII letters and digits only, so CJK is dropped (`"Japanese: こんにちは"` → `"japanese"`). TypeScript, Python, Rust, and wasm match. Go `Slugify` also drops CJK but decomposes only a fixed Latin-1 table instead of full Unicode NFD.
 

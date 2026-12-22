@@ -55,6 +55,19 @@ describe("camelCase", () => {
     expect(camelCase("_foo_bar_")).toBe("fooBar");
   });
 
+  it("should drop non-ASCII letters as separators", () => {
+    expect(camelCase("a-\u{DF}")).toBe("a");
+    expect(camelCase("-\u0149")).toBe("");
+    expect(camelCase("\u{DF}")).toBe("");
+    expect(camelCase("caf\u{E9} bar")).toBe("cafBar");
+    expect(camelCase("a\u{DF}b")).toBe("aB");
+  });
+
+  it("should drop line breaks", () => {
+    expect(camelCase("a-\n")).toBe("a");
+    expect(camelCase("a\n-\u2028b")).toBe("aB");
+  });
+
   it("should handle multiple consecutive separators", () => {
     expect(camelCase("hello---world")).toBe("helloWorld");
     expect(camelCase("foo___bar")).toBe("fooBar");

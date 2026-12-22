@@ -14,7 +14,7 @@ const lowercaseWord = stringMatching(/^[a-z][\da-z]{0,6}$/);
 const separator = string({
   minLength: 1,
   unit: string({ maxLength: 1, minLength: 1, unit: "binary" }).filter(
-    (char) => !/[\p{L}\p{N}]/u.test(char),
+    (char) => !/[\p{L}\p{M}\p{N}]/u.test(char),
   ),
 });
 
@@ -54,13 +54,13 @@ describe("pascalCase properties", () => {
     );
   });
 
-  it("keeps every letter and number in order, ignoring case", async () => {
+  it("keeps every letter and number with its marks in order, ignoring case", async () => {
     const fold = (text: string) =>
       text.toLowerCase().toUpperCase().normalize("NFD");
     await assert(
       property(string({ unit: "binary" }), (text) => {
         expect(fold(pascalCase(text))).toBe(
-          fold(text.replaceAll(/[^\p{L}\p{N}]/gu, "")),
+          fold((text.match(/[\p{L}\p{N}]\p{M}*/gu) ?? []).join("")),
         );
       }),
     );

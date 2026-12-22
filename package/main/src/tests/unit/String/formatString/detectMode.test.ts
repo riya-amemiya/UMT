@@ -125,6 +125,36 @@ describe("detectMode function", () => {
       expect(result.options).toEqual({});
     });
 
+    test("should treat a lone null as indexed mode", () => {
+      expect(detectMode(null, undefined, []).data).toEqual([null]);
+    });
+
+    test("should treat options followed by more values as indexed mode", () => {
+      const options = { formatters: {} };
+      const result = detectMode({ name: "Alice" }, options, ["more"]);
+
+      expect(result.data).toEqual([{ name: "Alice" }, options, "more"]);
+      expect(result.options).toEqual({});
+    });
+
+    test("should treat null after an object as indexed mode", () => {
+      const result = detectMode({ name: "Alice" }, null, []);
+
+      expect(result.data).toEqual([{ name: "Alice" }, null]);
+      expect(result.options).toEqual({});
+    });
+
+    test("should skip an undefined second value in indexed mode", () => {
+      expect(detectMode("first", undefined, ["third"]).data).toEqual([
+        "first",
+        "third",
+      ]);
+      expect(detectMode({ name: "Alice" }, undefined, ["third"]).data).toEqual([
+        { name: "Alice" },
+        "third",
+      ]);
+    });
+
     test("should handle primitive values as first argument", () => {
       expect(detectMode("string", undefined, []).data).toEqual(["string"]);
       expect(detectMode(42, undefined, []).data).toEqual([42]);

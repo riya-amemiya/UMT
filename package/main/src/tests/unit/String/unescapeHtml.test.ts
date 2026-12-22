@@ -206,4 +206,9 @@ describe("unescapeHtml", () => {
     expect(unescapeHtml("&#xDFFF;")).toBe("&#xDFFF;");
     expect(unescapeHtml("&#55296;")).toBe("&#55296;");
   });
+
+  it("should decode the last Unicode code point", () => {
+    expect(unescapeHtml("&#x10FFFF;")).toBe("\u{10FFFF}");
+    expect(unescapeHtml("&#1114111;")).toBe("\u{10FFFF}");
+  });
 });

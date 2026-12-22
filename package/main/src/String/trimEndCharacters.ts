@@ -1,5 +1,3 @@
-const FIRST_LOW_SURROGATE = "\uDC00";
-
 /**
 Removes specified characters from the end of a string
 
@@ -17,11 +15,10 @@ export const trimEndCharacters = (string_: string, chars: string): string => {
   // Use Set for O(1) character lookups instead of O(m) string.includes()
   const charSet = new Set(chars);
   let endIndex = string_.length;
+  // Stryker disable next-line EqualityOperator: at 0 there is no last unit, so the loop ends anyway
   while (endIndex > 0) {
     const lastUnit = string_[endIndex - 1];
-    const isSurrogatePair =
-      lastUnit >= FIRST_LOW_SURROGATE &&
-      (string_.codePointAt(endIndex - 2) ?? 0) > 0xff_ff;
+    const isSurrogatePair = (string_.codePointAt(endIndex - 2) ?? 0) > 0xff_ff;
     const character = isSurrogatePair
       ? string_.slice(endIndex - 2, endIndex)
       : lastUnit;

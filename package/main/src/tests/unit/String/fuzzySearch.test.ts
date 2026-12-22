@@ -1,6 +1,10 @@
 import { fuzzySearch } from "@/String/fuzzySearch";
 
 describe("fuzzySearch", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should perform fuzzy string matching according to JSDoc example", () => {
     const result = fuzzySearch("hello", ["hello", "world", "helo", "help"]);
     expect(result).toContainEqual({ item: "hello", score: 1 });
@@ -69,6 +73,41 @@ describe("fuzzySearch", () => {
   it("should include an item whose score equals the threshold", () => {
     expect(fuzzySearch("hello", ["helo"], 0.8)).toEqual([
       { item: "helo", score: 0.8 },
+    ]);
+  });
+
+  it("should include an item whose row minimum reaches the threshold early", () => {
+    expect(fuzzySearch("hello", ["hexlo"], 0.8)).toEqual([
+      { item: "hexlo", score: 0.8 },
+    ]);
+  });
+
+  it("should not read an item whose length alone rules it out", () => {
+    const spy = vi.spyOn(String.prototype, "charCodeAt");
+    fuzzySearch("hello", ["hello world and more"]);
+    const readCount = spy.mock.calls.length;
+    spy.mockRestore();
+    expect(readCount).toBe(0);
+  });
+
+  it("should stop reading an item once the threshold is out of reach", () => {
+    const query = "a".repeat(20);
+    const spy = vi.spyOn(String.prototype, "charCodeAt");
+    fuzzySearch(query, ["b".repeat(20)], 0.9);
+    const readCount = spy.mock.calls.length;
+    spy.mockRestore();
+    // Three rows of the 20 x 20 table, plus one read for each row
+    expect(readCount).toBeLessThanOrEqual(63);
+  });
+
+  it("should return nothing for an empty query and an empty item", () => {
+    expect(fuzzySearch("", [""])).toEqual([]);
+  });
+
+  it("should move a better match in front of a worse one", () => {
+    expect(fuzzySearch("test", ["tests", "test"])).toEqual([
+      { item: "test", score: 1 },
+      { item: "tests", score: 0.8 },
     ]);
   });
 });

@@ -1,6 +1,8 @@
 import {
   array,
   assert,
+  constantFrom,
+  oneof,
   property,
   string,
   stringMatching,
@@ -13,14 +15,14 @@ const word = stringMatching(/^[a-z][\da-z]{0,6}$/);
 const separator = string({
   minLength: 1,
   unit: string({ maxLength: 1, minLength: 1, unit: "binary" }).filter(
-    (char) => !/[\dA-Za-z]/.test(char.toUpperCase()),
+    (char) => !/[\dA-Za-z]/.test(char),
   ),
 });
-// Characters such as "ß", "ı" or "ŉ" are left out: they are separators, but
-// their uppercase form holds ASCII letters, which can surface in the output.
 const text = string({
-  unit: string({ maxLength: 1, minLength: 1, unit: "binary" }).filter(
-    (char) => /[\dA-Za-z]/.test(char) === /[\dA-Za-z]/.test(char.toUpperCase()),
+  unit: oneof(
+    string({ maxLength: 1, minLength: 1, unit: "binary" }),
+    // Uppercase to ASCII letters, but are separators themselves
+    constantFrom("\u{DF}", "\u0131", "\u0149", "\u017F", "\uFB01"),
   ),
 });
 

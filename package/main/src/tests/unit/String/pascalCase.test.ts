@@ -24,4 +24,8 @@ describe("pascalCase", () => {
   it("handles acronyms", () => {
     expect(pascalCase("XMLHttpRequest")).toBe("XmlHttpRequest");
   });
+
+  it("keeps combining marks", () => {
+    expect(pascalCase("cafe\u0301Bar")).toBe("Cafe\u0301Bar");
+  });
 });

@@ -55,6 +55,47 @@ describe("applyFormatter function", () => {
       expect(result).toMatch(/\$1,234\.56/);
     });
 
+    test("should pass the parsed arguments to the formatter", () => {
+      const formatters = {
+        list: (_: unknown, ...arguments_: string[]) =>
+          JSON.stringify(arguments_),
+      };
+
+      expect(applyFormatter("x", "list", formatters)).toBe("[]");
+      expect(applyFormatter("x", "list( a , b )", formatters)).toBe(
+        '["a","b"]',
+      );
+      expect(applyFormatter("x", 'list("it\'s",b)', formatters)).toBe(
+        '["it\'s","b"]',
+      );
+    });
+
+    test("should keep spaces and the empty string of quoted arguments", () => {
+      const parse = (argumentsString: string) => {
+        const received: string[] = [];
+        applyFormatter("x", `list(${argumentsString})`, {
+          list: (_, ...arguments_) => {
+            received.push(...arguments_);
+            return "";
+          },
+        });
+        return received;
+      };
+
+      expect(parse(`" item"," items "`)).toEqual([" item", " items "]);
+      expect(parse(`"",'',a`)).toEqual(["", "", "a"]);
+      expect(parse(`" "`)).toEqual([" "]);
+      expect(parse(` " a " , ' b ' `)).toEqual([" a ", " b "]);
+      expect(parse(` a " b " c `)).toEqual(["a  b  c"]);
+      expect(parse(`" a "" b "`)).toEqual([" a  b "]);
+      expect(parse(`"a" , b , ,""`)).toEqual(["a", "b", " ", ""]);
+    });
+
+    test("should trim an argument with an unclosed quote", () => {
+      expect(applyFormatter(5, 'pad(3," x )', mockFormatters)).toBe("xx5");
+      expect(applyFormatter(5, 'pad(3,")', mockFormatters)).toBe("  5");
+    });
+
     test("should trim whitespace in arguments", () => {
       expect(applyFormatter(42, "pad( 4 , 0 )", mockFormatters)).toBe("0042");
       expect(applyFormatter(5, "multiply( 3 )", mockFormatters)).toBe("15");
@@ -128,6 +169,10 @@ describe("applyFormatter function", () => {
       expect(applyFormatter("test", "with space", invalidFormatters)).toBe(
         "test",
       );
+    });
+
+    test("should reject other characters before the formatter name", () => {
+      expect(applyFormatter("test", "!upper", mockFormatters)).toBe("test");
     });
   });
 });

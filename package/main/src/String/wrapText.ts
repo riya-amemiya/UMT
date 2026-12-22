@@ -1,3 +1,4 @@
+// Stryker disable next-line Regex: without "+" only more empty words appear, and they are skipped
 const WORD_SEPARATOR = /[ \t\r\f\v]+/;
 
 /**
