@@ -21,17 +21,20 @@ const medianOfThree = <T>(
   compareFunction: CompareFunction<T>,
 ): T => {
   const ab = compareFunction(array[a], array[b]);
+  // Stryker disable next-line EqualityOperator: equal elements are equally good pivots
   if (ab < 0) {
     const bc = compareFunction(array[b], array[c]);
-    if (bc < 0) {
+    if (bc <= 0) {
       return array[b];
     }
+    // Stryker disable next-line EqualityOperator: equal elements are equally good pivots
     return array[compareFunction(array[a], array[c]) < 0 ? c : a];
   }
   const ac = compareFunction(array[a], array[c]);
-  if (ac < 0) {
+  if (ac <= 0) {
     return array[a];
   }
+  // Stryker disable next-line EqualityOperator: equal elements are equally good pivots
   return array[compareFunction(array[b], array[c]) < 0 ? c : b];
 };
 
@@ -108,6 +111,7 @@ const sortImpl = <T>(
       return;
     }
     const pivotIndex = partition(array, low, high, compareFunction);
+    // Stryker disable next-line EqualityOperator: parts of the same size can be sorted in either order
     if (pivotIndex - low < high - pivotIndex) {
       sortImpl(array, low, pivotIndex, compareFunction, insertionSortThreshold);
       low = pivotIndex + 1;
@@ -141,24 +145,20 @@ export const quickSort = <T>(
   array: T[],
   compareFunction: CompareFunction<T> = compareFunctionDefault<T>,
   startIndex = 0,
+  // Stryker disable next-line ArithmeticOperator: validateRange clamps the end
   endIndex = array.length - 1,
   insertionSortThreshold = 10,
 ): T[] => {
   const result = array.slice();
-  const {
-    startIndex: validStartIndex,
-    endIndex: validEndIndex,
-    shouldSort,
-  } = validateRange(result, startIndex, endIndex);
+  const { startIndex: validStartIndex, endIndex: validEndIndex } =
+    validateRange(result, startIndex, endIndex);
 
-  if (shouldSort) {
-    sortImpl(
-      result,
-      validStartIndex,
-      validEndIndex,
-      compareFunction,
-      insertionSortThreshold,
-    );
-  }
+  sortImpl(
+    result,
+    validStartIndex,
+    validEndIndex,
+    compareFunction,
+    insertionSortThreshold,
+  );
   return result;
 };

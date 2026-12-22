@@ -310,4 +310,16 @@ describe("chunkArray function", () => {
     expect(output[0][1]).toBe(obj);
     expect(output[1][0]).toBe(obj);
   });
+
+  it("returns no chunks for an empty array, whatever the size is", () => {
+    for (const n of [0, -1, Number.NaN]) {
+      expect(chunk([], n)).toEqual([]);
+      expect(_.chunk([], n)).toEqual([]);
+    }
+  });
+
+  it("throws instead of looping forever when the size cannot split the array", () => {
+    expect(() => chunk([1], Number.NaN)).toThrow(RangeError);
+    expect(() => chunk([1], 0)).toThrow(RangeError);
+  });
 });

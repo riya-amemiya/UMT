@@ -1,5 +1,14 @@
 import { timSort } from "@/Array/timSort";
 
+const countComparisons = (keys: number[]) => {
+  let count = 0;
+  timSort(keys, (a, b) => {
+    count++;
+    return a - b;
+  });
+  return count;
+};
+
 describe("timSort", () => {
   it("should return an empty array when sorting an empty array", () => {
     expect(timSort([])).toEqual([]);
@@ -129,5 +138,65 @@ describe("timSort", () => {
       return aStr.localeCompare(bStr);
     };
     expect(timSort(array, compareFunction)).toEqual([1, 2, "a", "b"]);
+  });
+
+  it.each([
+    {
+      name: "64 ascending",
+      keys: Array.from({ length: 64 }, (_, i) => i),
+      limit: 63,
+    },
+    { name: "64 equal", keys: new Array<number>(64).fill(1), limit: 63 },
+    {
+      name: "32 descending",
+      keys: Array.from({ length: 32 }, (_, i) => -i),
+      limit: 257,
+    },
+    {
+      name: "127 shuffled",
+      keys: Array.from({ length: 127 }, (_, i) => (i * 7919) % 127),
+      limit: 1200,
+    },
+  ])(
+    "should need at most $limit comparisons for $name values",
+    ({ keys, limit }) => {
+      expect(countComparisons(keys)).toBeLessThanOrEqual(limit);
+    },
+  );
+
+  it("should choose the run length by the size of the sorted range", () => {
+    const keys = Array.from({ length: 128 }, (_, index) => -index);
+    let count = 0;
+    timSort(
+      keys,
+      (a, b) => {
+        count++;
+        return a - b;
+      },
+      64,
+      127,
+    );
+    expect(count).toBeLessThanOrEqual(550);
+  });
+
+  it.each([513, 527])(
+    "should only pass existing elements to the comparison for %i elements",
+    (length) => {
+      const items = Array.from({ length }, (_, key) => ({ key }));
+      expect(timSort(items, (a, b) => a.key - b.key)).toEqual(items);
+    },
+  );
+
+  it("should keep the order of equal elements across runs", () => {
+    const items = Array.from({ length: 100 }, (_, id) => ({ key: id % 3, id }));
+    expect(timSort(items, (a, b) => a.key - b.key)).toEqual(
+      items.toSorted((a, b) => a.key - b.key),
+    );
+  });
+
+  it("should not modify the original array", () => {
+    const array = [3, 1, 2];
+    expect(timSort(array)).toEqual([1, 2, 3]);
+    expect(array).toEqual([3, 1, 2]);
   });
 });

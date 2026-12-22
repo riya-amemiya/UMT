@@ -251,4 +251,8 @@ describe("validateRange function", () => {
       }
     });
   });
+
+  test("should not sort when the end index is NaN", () => {
+    expect(validateRange([47], 0, Number.NaN).shouldSort).toBe(false);
+  });
 });

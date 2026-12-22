@@ -9,6 +9,7 @@ compact([null, undefined, NaN, 0, false, '']); // []
 export const compact = <T>(array: T[]): T[] => {
   const result: T[] = [];
   const length = array.length;
+  // Stryker disable next-line EqualityOperator: undefined after the end is falsy
   for (let index = 0; index < length; index++) {
     const value = array[index];
     if (value) {

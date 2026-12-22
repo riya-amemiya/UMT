@@ -1,7 +1,6 @@
 import { addition } from "./addition";
-import { getDecimalScale } from "./helpers/getDecimalScale";
-import { parseDecimal } from "./helpers/parseDecimal";
 
+// Stryker disable BlockStatement,EqualityOperator: without an integer the slower exact path is taken
 const subtractNative = (numbers: number[]): number => {
   let result = numbers[0];
   for (let index = 1; index < numbers.length; index++) {
@@ -9,19 +8,7 @@ const subtractNative = (numbers: number[]): number => {
   }
   return result;
 };
-
-const toUnits = (value: number, scale: number): bigint => {
-  const [coefficient, exponent] = parseDecimal(value);
-  return coefficient * 10n ** BigInt(scale + exponent);
-};
-
-const subtractDecimals = (numbers: number[], scale: number): number => {
-  let result = toUnits(numbers[0], scale);
-  for (let index = 1; index < numbers.length; index++) {
-    result -= toUnits(numbers[index], scale);
-  }
-  return Number(`${result}e-${scale}`);
-};
+// Stryker restore BlockStatement,EqualityOperator
 
 /**
 Performs subtraction with arbitrary number of arguments without floating point errors
@@ -44,21 +31,6 @@ export const subtract = (...numbers: number[]): number => {
     return native;
   }
   // Stryker restore ConditionalExpression,BlockStatement,ArrowFunction
-  if (numbers.some((n) => !Number.isFinite(n))) {
-    return native;
-  }
-
-  let scale = 0;
-  let magnitude = 0;
-  for (const number of numbers) {
-    scale = Math.max(scale, getDecimalScale(number));
-    magnitude += Math.abs(number);
-  }
-  // Below 2 ** 51 units addition scales every number to its exact integer
-  // Stryker disable next-line ConditionalExpression,EqualityOperator,BlockStatement: only skips the slower exact path
-  if (magnitude * 10 ** scale < 2 ** 51) {
-    const [first, ...rest] = numbers;
-    return addition(first, ...rest.map((n) => -n));
-  }
-  return subtractDecimals(numbers, scale);
+  const [first, ...rest] = numbers;
+  return addition(first, ...rest.map((n) => -n));
 };

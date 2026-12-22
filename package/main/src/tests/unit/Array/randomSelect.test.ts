@@ -26,6 +26,7 @@ describe("randomSelect", () => {
   it("should return an empty array when given an empty array", () => {
     const result = randomSelect([], 3);
     expect(result).toEqual([]);
+    expect(randomSelect([], 3, true)).toHaveLength(0);
   });
 
   it("should return specified count with duplicates when allowDuplicates is true", () => {
@@ -84,5 +85,35 @@ describe("randomSelect", () => {
     });
     const result = randomSelect(array, 2, false);
     expect(result).toEqual([10, 20]);
+  });
+
+  it("should shuffle once when most elements are selected", () => {
+    let calls = 0;
+    vi.spyOn(Math, "random").mockImplementation(() => {
+      calls++;
+      if (calls > 2) {
+        throw new Error("Too many random numbers");
+      }
+      return 0;
+    });
+    expect(randomSelect([1, 2, 3], 3).toSorted((a, b) => a - b)).toEqual([
+      1, 2, 3,
+    ]);
+  });
+
+  it("should round a fractional count down", () => {
+    const array = [1, 2, 3, 4, 5];
+    for (const allowDuplicates of [false, true]) {
+      expect(randomSelect(array, 4.5, allowDuplicates)).toHaveLength(4);
+      expect(randomSelect(array, 2.5, allowDuplicates)).toHaveLength(2);
+      expect(randomSelect(array, 0.5, allowDuplicates)).toEqual([]);
+      expect(randomSelect(array, -0.5, allowDuplicates)).toEqual([]);
+    }
+    expect(randomSelect([1], 0.9)).toEqual([]);
+  });
+
+  it("should return an empty array when count is NaN", () => {
+    expect(randomSelect([1, 2, 3], Number.NaN)).toEqual([]);
+    expect(randomSelect([1, 2, 3], Number.NaN, true)).toEqual([]);
   });
 });
