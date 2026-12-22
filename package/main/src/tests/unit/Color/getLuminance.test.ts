@@ -29,4 +29,12 @@ describe("getLuminance", () => {
       getLuminance({ r: 128, g: 64, b: 32 }),
     );
   });
+
+  test("uses the linear segment exactly at 0.03928", () => {
+    const channel = 10.0164;
+    expect(channel / 255).toBe(0.039_28);
+    expect(getLuminance({ r: channel, g: 0, b: 0 })).toBe(
+      0.2126 * (0.039_28 / 12.92),
+    );
+  });
 });
