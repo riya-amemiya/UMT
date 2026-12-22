@@ -29,27 +29,50 @@ const apply = (operator: string, x: number, y: number) => {
   }
 };
 
+interface Term {
+  text: string;
+  value: number;
+  // 1 for a sum or difference, 2 for a product, 3 for a number
+  power: number;
+}
+
 const operator = constantFrom("+", "-", "*");
-const literal = nat(4).map((value) => ({ text: String(value), value }));
-const inner = tuple(literal, operator, literal).map(([x, sign, y]) => ({
-  text: `(${x.text}${sign}${y.text})`,
-  value: apply(sign, x.value, y.value),
-}));
-const outer = tuple(oneof(literal, inner), operator, inner).map(
-  ([x, sign, y]) => ({
-    text: `(${x.text}${sign}${y.text})`,
-    value: apply(sign, x.value, y.value),
-  }),
+const literal = integer({ min: -4, max: 4 }).map(
+  (value): Term => ({ text: String(value), value, power: 3 }),
 );
 
+// Writes parentheses only where the precedence of the operators requires them.
+const wrap = ({ text, power }: Term, minimum: number) =>
+  power < minimum ? `(${text})` : text;
+const combine = ([x, sign, y]: [Term, string, Term]): Term => {
+  const power = sign === "*" ? 2 : 1;
+  return {
+    text: `${wrap(x, power)}${sign}${wrap(y, sign === "+" ? 1 : power + 1)}`,
+    value: apply(sign, x.value, y.value),
+    power,
+  };
+};
+
+const inner = tuple(literal, operator, literal).map(combine);
+const outer = tuple(oneof(literal, inner), operator, inner).map(combine);
+
 describe("calculator properties", () => {
-  it("evaluates nested expressions in which every operation is parenthesized", async () => {
+  it("evaluates nested expressions with signs and only the necessary parentheses", async () => {
     await assert(
       property(outer, operator, outer, (x, sign, y) => {
-        expect(calculator(`${x.text}${sign}${y.text}`)).toBe(
-          // Adding 0 turns -0 into 0.
-          String(apply(sign, x.value, y.value) + 0),
-        );
+        const { text, value } = combine([x, sign, y]);
+        // Adding 0 turns -0 into 0.
+        expect(calculator(text)).toBe(String(value + 0));
+      }),
+    );
+  });
+
+  it("ignores parentheses around the whole expression", async () => {
+    await assert(
+      property(outer, nat(5), (x, depth) => {
+        expect(
+          calculator(`${"(".repeat(depth)}${x.text}${")".repeat(depth)}`),
+        ).toBe(calculator(x.text));
       }),
     );
   });
@@ -65,7 +88,7 @@ describe("calculator properties", () => {
           maxLength: 5,
         }),
         (x, sign, y, gaps) => {
-          const text = `${x.text}${sign}${y.text}`;
+          const { text } = combine([x, sign, y]);
           let spaced = "";
           for (const [index, character] of [...text].entries()) {
             spaced += `${character}${gaps[index % gaps.length]}`;
@@ -93,7 +116,7 @@ describe("calculator properties", () => {
     );
   });
 
-  it("converts an integer amount in each configured currency", async () => {
+  it("converts an amount in each configured currency", async () => {
     await assert(
       property(
         nat(999),
@@ -102,19 +125,17 @@ describe("calculator properties", () => {
         integer({ min: 1, max: 99 }),
         (dollars, euros, dollarRate, euroRate) => {
           expect(
-            calculator(`$${dollars} + EUR${euros}`, {
+            calculator(`$${dollars / 10} + EUR${euros / 10}`, {
               $: dollarRate,
               EUR: euroRate,
             }),
-          ).toBe(String(dollars * dollarRate + euros * euroRate));
+          ).toBe(String((dollars * dollarRate + euros * euroRate) / 10));
         },
       ),
     );
   });
 
-  // Returns "2*3+4" unchanged, because a product is only resolved at the end of
-  // the expression; "10" is expected.
-  it.fails("evaluates an expression without parentheses by operator precedence", async () => {
+  it("evaluates an expression without parentheses by operator precedence", async () => {
     await assert(
       property(
         integer({ min: 1, max: 9 }),

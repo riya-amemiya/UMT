@@ -141,22 +141,29 @@ describe("extractDeviceFromUserAgent properties", () => {
     );
   });
 
-  // Returns "bot" for a CUBOT phone, because /bot/ matches the brand name;
-  // "mobile" is expected.
-  it.fails("is not misled by an Android brand that ends in bot", async () => {
+  it("is not misled by an Android brand that ends in bot", async () => {
     await assert(
       property(
-        constantFrom("CUBOT X30", "CUBOT_X18_Plus"),
+        constantFrom("CUBOT X30", "CUBOT_X18_Plus", "Cubot"),
         mobileProduct,
-        (name, browser) => {
+        constantFrom(["", "mobile"], [" (compatible; Googlebot/2.1)", "bot"]),
+        (name, browser, [suffix, device]) => {
           expect(
             extractDeviceFromUserAgent(
-              `Mozilla/5.0 (Linux; Android 10; ${name}) ${browser}`,
+              `Mozilla/5.0 (Linux; Android 10; ${name}) ${browser}${suffix}`,
             ),
-          ).toBe("mobile");
+          ).toBe(device);
         },
       ),
-      { examples: [["CUBOT X30", "Chrome/100.0.0.0 Mobile Safari/537.36"]] },
+      {
+        examples: [
+          [
+            "CUBOT X30",
+            "Chrome/100.0.0.0 Mobile Safari/537.36",
+            ["", "mobile"],
+          ],
+        ],
+      },
     );
   });
 });

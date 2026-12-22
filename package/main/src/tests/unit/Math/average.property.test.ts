@@ -25,7 +25,7 @@ describe("average properties", () => {
     );
   });
 
-  it("stays within rounding error of the exact mean of decimals", async () => {
+  it("equals the correctly rounded exact mean of decimals", async () => {
     await assert(
       property(
         array(integer({ min: -9_999_999, max: 9_999_999 }), { minLength: 1 }),
@@ -35,13 +35,9 @@ describe("average properties", () => {
           for (const value of units) {
             total += value;
           }
-          const expected = Number(`${total}e-${scale}`) / units.length;
           expect(
-            Math.abs(
-              average(units.map((value) => Number(`${value}e-${scale}`))) -
-                expected,
-            ),
-          ).toBeLessThanOrEqual(4 * Number.EPSILON * Math.abs(expected));
+            average(units.map((value) => Number(`${value}e-${scale}`))),
+          ).toBe(total / (units.length * 10 ** scale));
         },
       ),
     );
@@ -59,9 +55,7 @@ describe("average properties", () => {
     );
   });
 
-  // Returns 0.30000000000000004 for average([0.3]), because division(0.3, 1)
-  // is not exact; 0.3 is expected.
-  it.fails("returns the only element of a single decimal", async () => {
+  it("returns the only element of a single decimal", async () => {
     await assert(
       property(integer(), nat(6), (units, scale) => {
         const value = Number(`${units}e-${scale}`);
@@ -71,9 +65,7 @@ describe("average properties", () => {
     );
   });
 
-  // Returns 0 for average([1.5e-7, 1.5e-7]), because numbers that print in
-  // exponent notation are rounded away; 1.5e-7 is expected.
-  it.fails("averages numbers below 1e-6", async () => {
+  it("averages numbers below 1e-6", async () => {
     await assert(
       property(
         integer({ min: 1, max: 99 }),

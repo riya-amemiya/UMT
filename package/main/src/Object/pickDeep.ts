@@ -1,3 +1,5 @@
+import { setOwnProperty } from "./propertyHelpers/setOwnProperty";
+
 import type { PickDeep } from "$/object/pickDeep";
 import type { PickDeepKey } from "$/object/pickDeepKey";
 
@@ -11,8 +13,13 @@ Creates a new object by deeply selecting properties from the source object based
 @returns {PickDeep<T, K>} A new object containing only the specified properties.
 
 @remarks
+Only own properties are read and written. A key stops at the first segment
+that is not an own property of the source.
+
 **Prototype pollution warning:** This function does not filter out
-prototype-polluting keys (`__proto__`, `constructor`, `prototype`).
+prototype-polluting keys (`__proto__`, `constructor`, `prototype`). They never
+change a prototype here, but the result has them as own properties when the
+source does.
 If processing user-controlled input, sanitize with the appropriate
 `removePrototype*` helper before calling this function:
 - `removePrototype` — shallow sanitization of a single object
@@ -34,28 +41,38 @@ export const pickDeep = <
   object: T,
   ...keys: K
 ): PickDeep<T, K> => {
-  // biome-ignore lint/suspicious/noExplicitAny: ignore
-  const result: any = {};
+  const result: Record<string, unknown> = {};
 
   for (const key of keys) {
     const parts = (key as string).split(".");
-    // biome-ignore lint/suspicious/noExplicitAny: ignore
-    let current: any = object;
-    // biome-ignore lint/suspicious/noExplicitAny: ignore
-    let target: any = result;
+    let current: unknown = object;
+    let target = result;
 
     for (const [index, part] of parts.entries()) {
-      if (current && typeof current === "object" && part in current) {
-        if (index === parts.length - 1) {
-          target[part] = current[part];
-        } else {
-          target[part] ??= {};
-          current = current[part];
-          target = target[part];
-        }
+      if (
+        current === null ||
+        typeof current !== "object" ||
+        !Object.hasOwn(current, part)
+      ) {
+        break;
       }
+      const value = (current as Record<string, unknown>)[part];
+      if (index === parts.length - 1) {
+        setOwnProperty(target, part, value);
+        break;
+      }
+      if (Object.hasOwn(target, part)) {
+        // An earlier key picked the whole value, which belongs to the source.
+        if (target[part] === value) {
+          break;
+        }
+      } else {
+        setOwnProperty(target, part, {});
+      }
+      current = value;
+      target = target[part] as Record<string, unknown>;
     }
   }
 
-  return result;
+  return result as PickDeep<T, K>;
 };

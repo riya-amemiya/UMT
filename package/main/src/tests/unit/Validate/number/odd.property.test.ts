@@ -36,8 +36,7 @@ describe("odd properties", () => {
     );
   });
 
-  // odd() returns true for NaN and both infinities, which are not odd numbers.
-  it.fails("rejects NaN and the infinities", async () => {
+  it("rejects NaN and the infinities", async () => {
     await assert(
       property(
         constantFrom(

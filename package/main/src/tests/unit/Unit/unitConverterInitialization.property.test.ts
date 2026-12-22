@@ -65,9 +65,7 @@ describe("unitConverterInitialization properties", () => {
     );
   });
 
-  // Returns 1.5e-10 for 150 nanometers in meters, because the intermediate
-  // result 1.5e-7 prints in exponent notation; 1.5e-7 is expected.
-  it.fails("converts through intermediate values below 1e-6", async () => {
+  it("converts through intermediate values below 1e-6", async () => {
     const convert = unitConverterInitialization({
       meters: 1,
       nanometers: 1_000_000_000,

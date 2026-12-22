@@ -55,23 +55,17 @@ describe("isDouble properties", () => {
         oneof(
           boolean(),
           constantFrom(null, undefined),
-          // toString and valueOf would take part in the numeric conversion.
-          dictionary(
-            string().filter((key) => !(key in Object.prototype)),
-            anything(),
-            { noNullPrototype: true },
-          ),
+          dictionary(string(), anything()),
         ),
         (value) => {
           expect(isDouble(value)).toBe(false);
         },
       ),
+      { examples: [[{ toString: "" }], [{ valueOf: () => 1.5 }]] },
     );
   });
 
-  // isDouble([1.5]) returns true because the array is converted to "1.5", but
-  // an array is neither a number nor a string.
-  it.fails("is false for arrays", async () => {
+  it("is false for arrays", async () => {
     await assert(
       property(array(double()), (value) => {
         expect(isDouble(value)).toBe(false);
@@ -80,9 +74,7 @@ describe("isDouble properties", () => {
     );
   });
 
-  // The loose check converts its argument with the global isFinite, which
-  // throws a TypeError for bigints and symbols instead of answering false.
-  it.fails("is false for bigints and symbols in loose mode", async () => {
+  it("is false for bigints and symbols in loose mode", async () => {
     await assert(
       property(oneof(bigInt(), constantFrom(Symbol.iterator)), (value) => {
         expect(isDouble(value)).toBe(false);

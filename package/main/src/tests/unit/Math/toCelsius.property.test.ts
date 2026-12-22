@@ -27,9 +27,7 @@ describe("toCelsius properties", () => {
     );
   });
 
-  // Returns -273.14999999985 for toCelsius(1.5e-7), because the exponent is
-  // counted as decimal places; -273.14999985 is expected.
-  it.fails("shifts temperatures below 1e-6", async () => {
+  it("shifts temperatures below 1e-6", async () => {
     await assert(
       property(
         integer({ min: 1, max: 99 }),

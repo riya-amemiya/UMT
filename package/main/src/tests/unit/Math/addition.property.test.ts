@@ -38,9 +38,7 @@ describe("addition properties", () => {
     );
   });
 
-  // Returns 0.1 for addition(0.1, 1e-7), because numbers below 1e-6 print as
-  // "1e-7" and their decimal places are not counted; 0.1000001 is expected.
-  it.fails("returns the exact decimal sum of numbers below 1e-6", async () => {
+  it("returns the exact decimal sum of numbers below 1e-6", async () => {
     await assert(
       property(
         array(tuple(integer({ min: -99, max: 99 }), nat(12))),

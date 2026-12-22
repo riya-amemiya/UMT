@@ -49,9 +49,7 @@ describe("variance properties", () => {
     );
   });
 
-  // Returns 0 for variance([0, 0.001]), because the squared deviation 2.5e-7
-  // prints in exponent notation and is rounded away; 2.5e-7 is expected.
-  it.fails("does not lose squared deviations below 1e-6", async () => {
+  it("does not lose squared deviations below 1e-6", async () => {
     await assert(
       property(
         integer({ min: 1, max: 999 }),
@@ -65,10 +63,10 @@ describe("variance properties", () => {
     );
   });
 
-  it("is 0 for equal integers and does not change the input", async () => {
+  it("is 0 for equal decimals and does not change the input", async () => {
     await assert(
       property(
-        integer(),
+        integer().map((value) => value / 100),
         integer({ min: 2, max: 20 }),
         boolean(),
         (value, length, isSample) => {

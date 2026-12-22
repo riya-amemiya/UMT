@@ -2,7 +2,6 @@ import {
   array,
   assert,
   bigInt,
-  boolean,
   constantFrom,
   date,
   dictionary,
@@ -11,6 +10,7 @@ import {
   integer,
   letrec,
   map,
+  nat,
   oneof,
   property,
   set,
@@ -31,9 +31,7 @@ const leaves: (string | number | boolean | null)[] = [
   null,
 ];
 
-// Few leaves and few keys make structurally equal pairs frequent. The JSON
-// round trip keeps a tree free of references that occur twice, which
-// isDeepEqual does not handle (see the failing test for shared references).
+// Few leaves and few keys make structurally equal pairs frequent.
 const jsonTree = () =>
   letrec<{ node: unknown; leaf: unknown }>((tie) => ({
     leaf: constantFrom(...leaves),
@@ -41,12 +39,13 @@ const jsonTree = () =>
       { maxDepth: 3 },
       tie("leaf"),
       array(tie("node"), { maxLength: 2 }),
-      dictionary(constantFrom("a", "b", "toString", "1"), tie("node"), {
-        maxKeys: 2,
-        noNullPrototype: true,
-      }),
+      dictionary(
+        constantFrom("a", "b", "toString", "constructor", "__proto__"),
+        tie("node"),
+        { maxKeys: 2, noNullPrototype: true },
+      ),
     ),
-  })).node.map((tree): unknown => JSON.parse(JSON.stringify(tree)));
+  })).node;
 
 const cloneableValue = () =>
   oneof(
@@ -56,7 +55,11 @@ const cloneableValue = () =>
     date({ noInvalidDate: true }),
     stringMatching(/^[a-z]{1,5}$/).map((source) => new RegExp(source, "gi")),
     uint8Array(),
+    float64Array(),
+    uint8Array().map(({ buffer }) => buffer),
+    uint8Array().map(({ buffer }) => new DataView(buffer)),
     set(double()),
+    set(jsonTree()),
     map(string(), jsonTree()),
     array(date({ noInvalidDate: true })),
   );
@@ -138,13 +141,7 @@ describe("isDeepEqual properties", () => {
   it("ignores the insertion order of keys, map entries and set items", async () => {
     await assert(
       property(
-        dictionary(string(), jsonTree(), { noNullPrototype: true }).filter(
-          (value) =>
-            !(
-              Object.hasOwn(value, "__proto__") ||
-              Object.hasOwn(value, "constructor")
-            ),
-        ),
+        dictionary(string(), jsonTree(), { noNullPrototype: true }),
         (value) => {
           const entries = Object.entries(value);
           const reversed = entries.toReversed();
@@ -197,9 +194,7 @@ describe("isDeepEqual properties", () => {
     );
   });
 
-  // Every object is compared only once and then counted as equal to anything,
-  // so the second occurrence of a shared reference is never checked.
-  it.fails("checks an object again when it is referenced twice", async () => {
+  it("checks an object again when it is referenced twice", async () => {
     await assert(
       property(integer(), integer(), (first, second) => {
         const shared = { value: first };
@@ -211,26 +206,114 @@ describe("isDeepEqual properties", () => {
     );
   });
 
-  // The same shortcut answers true once an object was compared with a first
-  // candidate, so objects in unordered arrays and in sets always match.
-  it.fails("tells objects in unordered arrays and sets apart", async () => {
+  it("compares objects in unordered arrays, sets and maps as multisets", async () => {
+    const values = array(nat(2), { maxLength: 4 });
     await assert(
-      property(boolean(), (isSet) => {
-        const first = [{ a: 1 }, { a: 2 }];
-        const second = [{ a: 3 }, { a: 4 }];
+      property(values, values, (first, second) => {
+        const isSameMultiset =
+          first.toSorted().join("") === second.toSorted().join("");
+        const wrap = (items: number[]) => items.map((item) => ({ a: [item] }));
         expect(
-          isSet
-            ? isDeepEqual(new Set(first), new Set(second))
-            : isDeepEqual(first, second, { strictOrder: false }),
-        ).toBe(false);
+          isDeepEqual(wrap(first), wrap(second), { strictOrder: false }),
+        ).toBe(isSameMultiset);
+        expect(isDeepEqual(new Set(wrap(first)), new Set(wrap(second)))).toBe(
+          isSameMultiset,
+        );
+        expect(
+          isDeepEqual(
+            new Map(wrap(first).map((key) => [key, key.a])),
+            new Map(wrap(second).map((key) => [key, key.a])),
+          ),
+        ).toBe(isSameMultiset);
       }),
-      { examples: [[false], [true]] },
+      {
+        examples: [
+          [
+            [1, 2],
+            [0, 0],
+          ],
+          [
+            [1, 1],
+            [1, 2],
+          ],
+          [
+            [1, 2],
+            [1, 1],
+          ],
+        ],
+      },
     );
   });
 
-  // An own "constructor" key is taken for the class of the object, and two
-  // equal values stored there are compared by reference.
-  it.fails("finds clones equal that have a constructor key", async () => {
+  it("compares values under equal object keys of maps in any pairing", async () => {
+    const values = array(nat(2), { maxLength: 4 });
+    await assert(
+      property(values, values, (first, second) => {
+        const toMap = (items: number[]) =>
+          new Map(items.map((item) => [{ key: 1 }, item]));
+        expect(isDeepEqual(toMap(first), toMap(second))).toBe(
+          first.toSorted().join("") === second.toSorted().join(""),
+        );
+      }),
+    );
+  });
+
+  // Every node links to all nodes, so following each path through the links
+  // would take a number of steps that grows with the factorial of the size.
+  it("compares densely linked cyclic graphs", async () => {
+    await assert(
+      property(
+        integer({ min: 2, max: 30 }),
+        integer({ min: 2, max: 30 }),
+        nat(),
+        (firstSize, secondSize, seed) => {
+          const makeGraph = (values: number[]) => {
+            const nodes = values.map((value) => ({
+              value,
+              links: [] as unknown[],
+            }));
+            for (const node of nodes) {
+              node.links = nodes;
+            }
+            return nodes[0];
+          };
+          const zeros: number[] = Array.from({ length: firstSize }, () => 0);
+          expect(
+            isDeepEqual(
+              makeGraph(zeros),
+              makeGraph(Array.from({ length: secondSize }, () => 0)),
+            ),
+          ).toBe(firstSize === secondSize);
+          expect(
+            isDeepEqual(
+              makeGraph(zeros),
+              makeGraph(zeros.with(seed % firstSize, 1)),
+            ),
+          ).toBe(false);
+        },
+      ),
+    );
+  });
+
+  it("compares a value nested in itself by reference in linear time", async () => {
+    await assert(
+      property(integer(), integer(), (first, second) => {
+        const doubleUp = (leaf: number) => {
+          let nested: unknown = [leaf];
+          for (let depth = 0; depth < 60; depth++) {
+            nested = [nested, nested];
+          }
+          return nested;
+        };
+        expect(isDeepEqual(doubleUp(first), doubleUp(second))).toBe(
+          first === second,
+        );
+      }),
+      { examples: [[1, 1]] },
+    );
+  });
+
+  it("finds clones equal that have a constructor key", async () => {
     await assert(
       property(jsonTree(), (value) => {
         const object = Object.fromEntries([["constructor", value]]);
@@ -240,9 +323,7 @@ describe("isDeepEqual properties", () => {
     );
   });
 
-  // The key lookup uses "in", so the inherited __proto__ of the second object
-  // stands in for the missing key and Object.prototype looks like {}.
-  it.fails("does not find an own __proto__ key in an ordinary object", async () => {
+  it("does not find an own __proto__ key in an ordinary object", async () => {
     await assert(
       property(integer(), (value) => {
         expect(
@@ -253,31 +334,57 @@ describe("isDeepEqual properties", () => {
     );
   });
 
-  // Elements of typed arrays are compared with !==, so NaN differs from itself
-  // although isDeepEqual uses Object.is everywhere else.
-  it.fails("finds clones of float arrays equal", async () => {
+  it("compares float arrays with Object.is", async () => {
     await assert(
       property(float64Array(), (value) => {
         expect(isDeepEqual(value, structuredClone(value))).toBe(true);
+        expect(
+          isDeepEqual(
+            new Float64Array([...value, 0]),
+            new Float64Array([...value, -0]),
+          ),
+        ).toBe(false);
       }),
       { examples: [[new Float64Array([Number.NaN])]] },
     );
   });
 
-  // ArrayBuffer has no enumerable keys and DataView no indexed elements, so
-  // their bytes are never compared.
-  it.fails("compares the bytes of buffers and data views", async () => {
+  it("compares the bytes of buffers and data views", async () => {
+    const bytes = array(nat(2), { maxLength: 3 });
     await assert(
-      property(boolean(), (isView) => {
-        const first = new Uint8Array([1]).buffer;
-        const second = new Uint8Array([2]).buffer;
+      property(bytes, bytes, nat(2), (first, second, offset) => {
+        const isEqual = first.join("") === second.join("");
+        const shared = [first, second].map((values) => {
+          const buffer = new SharedArrayBuffer(values.length);
+          new Uint8Array(buffer).set(values);
+          return buffer;
+        });
         expect(
-          isView
-            ? isDeepEqual(new DataView(first), new DataView(second))
-            : isDeepEqual(first, second),
-        ).toBe(false);
+          isDeepEqual(
+            new Uint8Array(first).buffer,
+            new Uint8Array(second).buffer,
+          ),
+        ).toBe(isEqual);
+        expect(isDeepEqual(shared[0], shared[1])).toBe(isEqual);
+        expect(
+          isDeepEqual(
+            new DataView(new Uint8Array(first).buffer),
+            new DataView(
+              new Uint8Array([...new Uint8Array(offset), ...second, 9]).buffer,
+              offset,
+              second.length,
+            ),
+          ),
+        ).toBe(isEqual);
       }),
-      { examples: [[true], [false]] },
+      {
+        examples: [
+          [[1], [2], 0],
+          [[1], [1], 1],
+          [[], [], 0],
+          [[1], [1, 0], 0],
+        ],
+      },
     );
   });
 });

@@ -1,3 +1,5 @@
+const ABSOLUTE_URL_PATTERN = /^\s*[a-z][\d+.a-z-]*:\/\//i;
+
 /**
 Parses a query string into a key-value record.
 
@@ -26,7 +28,9 @@ parseQueryString("https://example.com?a=1&b=2");
 ```
 */
 export const parseQueryString = (query: string): Record<string, string> => {
-  const searchString = query.includes("://") ? new URL(query).search : query;
+  const searchString = ABSOLUTE_URL_PATTERN.test(query)
+    ? new URL(query).search
+    : query;
 
   const parameters = new URLSearchParams(searchString);
   const result: Record<string, string> = Object.fromEntries(parameters);

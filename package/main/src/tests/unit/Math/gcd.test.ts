@@ -86,4 +86,21 @@ describe("gcd function", () => {
     expect(gcd(0, Number.NEGATIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY);
     expect(gcd(Number.POSITIVE_INFINITY, 0)).toBe(Number.POSITIVE_INFINITY);
   });
+
+  test("handles numbers that print with an exponent", () => {
+    expect(gcd(1e-7, 2e-7)).toBe(1e-7);
+    expect(gcd(0.3, 1.5e-20)).toBe(1.5e-20);
+    expect(gcd(1.5e-30, 2.5e-30)).toBe(5e-31);
+  });
+
+  test("returns NaN when a non-zero value is compared with a non-finite value", () => {
+    expect(gcd(12, Number.NaN)).toBeNaN();
+    expect(gcd(Number.NaN, 2)).toBeNaN();
+    expect(gcd(Number.NaN, Number.NaN)).toBeNaN();
+    expect(gcd(12, 18, Number.NaN)).toBeNaN();
+    expect(gcd(12, 18, Number.NaN, 6)).toBeNaN();
+    expect(gcd(12, Number.POSITIVE_INFINITY)).toBeNaN();
+    expect(gcd(Number.POSITIVE_INFINITY, 2.5)).toBeNaN();
+    expect(gcd(2.5, Number.NEGATIVE_INFINITY)).toBeNaN();
+  });
 });

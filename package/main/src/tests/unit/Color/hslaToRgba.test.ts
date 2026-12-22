@@ -40,4 +40,13 @@ describe("hslaToRgba function", () => {
       expect(hslaToRgba(h, s, l, a)).toEqual(expected);
     },
   );
+
+  it("should keep the decimals of the hue", () => {
+    expect(hslaToRgba(120.5, 100, 50)).toEqual({ r: 0, g: 255, b: 2.13, a: 1 });
+  });
+
+  it("should wrap hues outside of 0-360", () => {
+    expect(hslaToRgba(480, 100, 50)).toEqual(hslaToRgba(120, 100, 50));
+    expect(hslaToRgba(-120, 100, 50)).toEqual(hslaToRgba(240, 100, 50));
+  });
 });

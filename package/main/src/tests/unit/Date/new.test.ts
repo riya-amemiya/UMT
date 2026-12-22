@@ -40,3 +40,25 @@ describe("newDateString", () => {
     expect(dateJST.getTime()).toBe(dateUTC.getTime() - 9 * 60 * 60 * 1000);
   });
 });
+
+describe("newDateInt default hour", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("should be midnight UTC on a host ahead of UTC", () => {
+    vi.stubEnv("TZ", "Asia/Tokyo");
+    expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(-540);
+    expect(newDateInt(2025, 1, 1).toISOString()).toBe(
+      "2025-01-01T00:00:00.000Z",
+    );
+  });
+
+  it("should be local midnight on a host behind UTC", () => {
+    vi.stubEnv("TZ", "America/Los_Angeles");
+    expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(480);
+    expect(newDateInt(2025, 1, 1).toISOString()).toBe(
+      "2025-01-01T08:00:00.000Z",
+    );
+  });
+});

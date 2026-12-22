@@ -43,15 +43,14 @@ export const partial = <T extends ObjectShape>(
     InferObject<PartialShape<T>>,
     InferObject<PartialShape<T>>
   > => {
-  const sourceShape = validator.shape;
-  const nextShape = {} as ObjectShape;
-  for (const key of Object.keys(sourceShape)) {
-    const current = sourceShape[key];
-    nextShape[key] =
+  const nextShape: ObjectShape = Object.fromEntries(
+    Object.entries(validator.shape).map(([key, current]) => [
+      key,
       (current as { isOptional?: boolean }).isOptional === true
         ? current
-        : optional(current);
-  }
+        : optional(current),
+    ]),
+  );
   return object(nextShape, message) as unknown as ObjectValidator<
     PartialShape<T>
   > &

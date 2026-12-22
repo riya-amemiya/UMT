@@ -120,9 +120,9 @@ describe("dualPivotQuickSort properties", () => {
     );
   });
 
-  it("orders the keys the same way for every insertion sort threshold from 1", async () => {
+  it("orders the keys the same way for every insertion sort threshold", async () => {
     await assert(
-      property(items, integer({ min: 1, max: 250 }), (values, threshold) => {
+      property(items, integer({ min: 0, max: 250 }), (values, threshold) => {
         const sorted = dualPivotQuickSort(
           values,
           byKey,
@@ -152,9 +152,7 @@ describe("dualPivotQuickSort properties", () => {
     );
   });
 
-  // dualPivotQuickSort([1], undefined, 0, 0, 0) returns [undefined]: a range of
-  // one element is partitioned and swapped with positions outside the array.
-  it.fails("keeps every element when the insertion sort threshold is 0", async () => {
+  it("keeps every element when the insertion sort threshold is 0", async () => {
     await assert(
       property(array(integer(), { minLength: 1 }), (values) => {
         expect(

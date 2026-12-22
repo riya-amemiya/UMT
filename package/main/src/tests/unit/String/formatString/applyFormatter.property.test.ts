@@ -88,24 +88,18 @@ describe("applyFormatter properties", () => {
     );
   });
 
-  // Returns "[object Undefined]" for ("test", "toString"): the lookup reaches
-  // Object.prototype. Expected "test", as for any formatter that is not found.
-  it.fails("returns the value as a string for every unknown name", async () => {
+  it("returns the value as a string for every unknown name", async () => {
     await assert(
       property(value, name, (input, formatterName) => {
         expect(applyFormatter(input, formatterName, {})).toBe(String(input));
       }),
-      { examples: [["test", "toString"]] },
-    );
-  });
-
-  it("returns the value as a string for names absent from the prototype chain", async () => {
-    await assert(
-      property(value, name, (input, formatterName) => {
-        expect(applyFormatter(input, formatterName, Object.create(null))).toBe(
-          String(input),
-        );
-      }),
+      {
+        examples: [
+          ["test", "toString"],
+          ["test", "valueOf"],
+          ["test", "__proto__"],
+        ],
+      },
     );
   });
 

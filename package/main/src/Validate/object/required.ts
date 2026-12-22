@@ -39,20 +39,21 @@ export const required = <T extends ObjectShape>(
     InferObject<RequiredShape<T>>,
     InferObject<RequiredShape<T>>
   > => {
-  const sourceShape = validator.shape;
-  const nextShape = {} as ObjectShape;
-  for (const key of Object.keys(sourceShape)) {
-    const current = sourceShape[key];
-    const optionalLike = current as unknown as {
-      isOptional?: boolean;
-      inner?: ObjectShape[string];
-    };
-    nextShape[key] =
-      optionalLike.isOptional === true &&
-      typeof optionalLike.inner === "function"
-        ? optionalLike.inner
-        : current;
-  }
+  const nextShape: ObjectShape = Object.fromEntries(
+    Object.entries(validator.shape).map(([key, current]) => {
+      const optionalLike = current as unknown as {
+        isOptional?: boolean;
+        inner?: ObjectShape[string];
+      };
+      return [
+        key,
+        optionalLike.isOptional === true &&
+        typeof optionalLike.inner === "function"
+          ? optionalLike.inner
+          : current,
+      ];
+    }),
+  );
   return object(nextShape, message) as unknown as ObjectValidator<
     RequiredShape<T>
   > &

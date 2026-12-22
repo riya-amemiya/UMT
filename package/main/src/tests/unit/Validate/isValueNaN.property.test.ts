@@ -59,14 +59,12 @@ describe("isValueNaN properties", () => {
     );
   });
 
-  // The loose check converts its argument with the global isNaN, which throws
-  // a TypeError for bigints. A bigint is never NaN.
-  it.fails("is false for bigints in loose mode", async () => {
+  it("is false for bigints and symbols in loose mode", async () => {
     await assert(
-      property(bigInt(), (value) => {
+      property(oneof(bigInt(), constantFrom(Symbol.iterator)), (value) => {
         expect(isValueNaN(value, true)).toBe(false);
       }),
-      { examples: [[1n]] },
+      { examples: [[1n], [Symbol.iterator]] },
     );
   });
 });

@@ -9,20 +9,20 @@ describe("dayOfWeek function", () => {
 
   it("should use current year when year is not provided", () => {
     const nowDate = now();
-    nowDate.setMonth(0);
-    nowDate.setDate(2);
-    expect(dayOfWeek({ mon: 1, day: 2 })).toBe(nowDate.getDay());
+    nowDate.setUTCMonth(0);
+    nowDate.setUTCDate(2);
+    expect(dayOfWeek({ mon: 1, day: 2 })).toBe(nowDate.getUTCDay());
   });
 
   it("should use current year and month when both are not provided", () => {
     const nowDate = now();
-    nowDate.setDate(2);
-    expect(dayOfWeek({ day: 2 })).toBe(nowDate.getDay());
+    nowDate.setUTCDate(2);
+    expect(dayOfWeek({ day: 2 })).toBe(nowDate.getUTCDay());
   });
 
   it("should use current date when no parameters are provided", () => {
     const nowDate = now();
-    expect(dayOfWeek({})).toBe(nowDate.getDay());
-    expect(dayOfWeek()).toBe(now().getDay());
+    expect(dayOfWeek({})).toBe(nowDate.getUTCDay());
+    expect(dayOfWeek()).toBe(now().getUTCDay());
   });
 });

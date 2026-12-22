@@ -14,16 +14,24 @@ describe("randomFloat properties", () => {
     vi.restoreAllMocks();
   });
 
-  it("stays between the bounds up to one rounding of the larger bound", async () => {
+  it("stays in the half-open interval", async () => {
+    const largestSource = 1 - 2 ** -53;
     await assert(
       property(bounds, source, ({ min, max }, random) => {
         vi.spyOn(Math, "random").mockReturnValue(random);
         const value = randomFloat(min, max);
         expect(value).toBeGreaterThanOrEqual(min);
-        expect(value).toBeLessThanOrEqual(
-          max + 2 * Number.EPSILON * Math.max(Math.abs(min), Math.abs(max)),
-        );
+        expect(min === max ? value === min : value < max).toBe(true);
       }),
+      {
+        examples: [
+          [{ min: 1, max: 2 }, largestSource],
+          [{ min: -2, max: -1 }, largestSource],
+          [{ min: -1e16, max: 1.9 }, largestSource],
+          [{ min: 0, max: Number.MIN_VALUE }, largestSource],
+          [{ min: 7, max: 7 }, largestSource],
+        ],
+      },
     );
   });
 
@@ -45,18 +53,6 @@ describe("randomFloat properties", () => {
         spy.mockReturnValue(Math.max(first, second));
         expect(randomFloat(min, max)).toBeGreaterThanOrEqual(lower);
       }),
-    );
-  });
-
-  // With Math.random() at its largest value, 1 - 2 ** -53, randomFloat(1, 2)
-  // rounds up to 2; the documented upper bound is exclusive.
-  it.fails("never returns the upper bound", async () => {
-    await assert(
-      property(bounds, source, ({ min, max }, random) => {
-        vi.spyOn(Math, "random").mockReturnValue(random);
-        expect(min === max || randomFloat(min, max) < max).toBe(true);
-      }),
-      { examples: [[{ min: 1, max: 2 }, 1 - 2 ** -53]] },
     );
   });
 });

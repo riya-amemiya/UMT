@@ -1,7 +1,9 @@
 import { average } from "./average";
+import { getCoefficient } from "./helpers/getCoefficient";
+import { getDecimalScale } from "./helpers/getDecimalScale";
+import { scaleByPowerOfTen } from "./helpers/scaleByPowerOfTen";
 
 import { addition } from "@/Math/addition";
-import { division } from "@/Math/division";
 import { multiplication } from "@/Math/multiplication";
 import { subtract } from "@/Math/subtract";
 
@@ -29,5 +31,11 @@ export const variance = (values: number[], sample = false): number => {
     sumSquareDiffs = addition(sumSquareDiffs, multiplication(diff, diff));
   }
 
-  return division(sumSquareDiffs, sample ? values.length - 1 : values.length);
+  // Divided before the decimal point is restored: division() rounds
+  // 0.02 / 3 to 0.006666666666666667 instead of 0.006666666666666666
+  return scaleByPowerOfTen(
+    getCoefficient(sumSquareDiffs) /
+      (sample ? values.length - 1 : values.length),
+    -getDecimalScale(sumSquareDiffs),
+  );
 };

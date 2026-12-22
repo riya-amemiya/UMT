@@ -10,6 +10,9 @@ isValueNaN("NaN", true); // true
 isValueNaN(parseInt("not a number")); // true
 */
 export const isValueNaN = (value: unknown, loose = false): boolean => {
-  // biome-ignore lint/suspicious/noGlobalIsNan: ignore
-  return loose ? isNaN(value as number) : Number.isNaN(value);
+  // isNaN throws a TypeError for bigints and symbols, which are never NaN.
+  return loose && typeof value !== "bigint" && typeof value !== "symbol"
+    ? // biome-ignore lint/suspicious/noGlobalIsNan: ignore
+      isNaN(value as number)
+    : Number.isNaN(value);
 };

@@ -1,4 +1,15 @@
-import { getDecimalLength } from "./getDecimalLength";
+import { getCoefficient } from "./helpers/getCoefficient";
+import { getDecimalScale } from "./helpers/getDecimalScale";
+import { scaleByPowerOfTen } from "./helpers/scaleByPowerOfTen";
+
+const divideScaled = (xInt: number, yInt: number, shift: number): number => {
+  const numerator = shift > 0 ? xInt * 10 ** shift : xInt;
+  const denominator = shift < 0 ? yInt * 10 ** -shift : yInt;
+  // Exact integers are divided with a single rounding
+  return Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator)
+    ? numerator / denominator
+    : scaleByPowerOfTen(xInt / yInt, shift);
+};
 
 /**
 Performs division without floating point errors
@@ -28,19 +39,16 @@ export const division = <T extends boolean = true>(
   const absX = Math.abs(x);
   const absY = Math.abs(y);
 
-  // Get decimal lengths without swapping
-  const decimalLengthX = getDecimalLength(absX);
-  const decimalLengthY = getDecimalLength(absY);
-
   // Remove decimal points
-  const xInt = +String(absX).replace(".", "");
-  const yInt = +String(absY).replace(".", "");
-
-  // Calculate scaling factor based on the actual decimal difference
-  const scalingFactor = 10 ** (decimalLengthY - decimalLengthX);
+  const xInt = getCoefficient(absX);
+  const yInt = getCoefficient(absY);
 
   // Calculate the result
-  const divisionResult = (xInt / yInt) * scalingFactor;
+  const divisionResult = divideScaled(
+    xInt,
+    yInt,
+    getDecimalScale(absY) - getDecimalScale(absX),
+  );
 
   if (isFloor) {
     // Apply sign to result

@@ -14,7 +14,8 @@ import {
 import { debounce } from "@/Function/debounce";
 
 type Operation =
-  { type: "call" | "cancel" | "flush" } | { type: "advance"; ms: number };
+  | { type: "call" | "cancel" | "flush" }
+  | { type: "advance"; ms: number };
 
 interface Invocation {
   time: number;
@@ -164,24 +165,67 @@ describe("debounce properties", () => {
     );
   });
 
-  // The arguments are cleared after the invocation, which also drops those of a
-  // call made by the function itself: only "outer" is logged.
-  it.fails("invokes a call made from inside the debounced function", async () => {
+  it("invokes a call made from inside the trailing invocation one wait later", async () => {
     await assert(
-      property(integer({ min: 1, max: 100 }), (wait) => {
+      property(
+        integer({ min: 1, max: 100 }),
+        integer({ min: 1, max: 5 }),
+        (wait, depth) => {
+          vi.useFakeTimers();
+          const start = Date.now();
+          const log: Invocation[] = [];
+          const debounced = debounce((value) => {
+            log.push({ time: Date.now() - start, value });
+            if (log.length <= depth) {
+              debounced(log.length);
+            }
+          }, wait);
+          debounced(0);
+          vi.advanceTimersByTime(wait * (depth + 1));
+          expect(log).toEqual(
+            Array.from({ length: depth + 1 }, (_, value) => ({
+              time: wait * (value + 1),
+              value,
+            })),
+          );
+          expect(debounced.pending()).toBe(false);
+        },
+      ),
+      { examples: [[10, 1]] },
+    );
+  });
+
+  it("treats a call made from inside the leading invocation as part of the burst", async () => {
+    await assert(
+      property(integer({ min: 1, max: 100 }), boolean(), (wait, trailing) => {
         vi.useFakeTimers();
-        const log: unknown[] = [];
-        const debounced = debounce((value) => {
-          log.push(value);
-          if (value === "outer") {
-            debounced("inner");
-          }
-        }, wait);
+        const start = Date.now();
+        const log: Invocation[] = [];
+        const debounced = debounce(
+          (value) => {
+            log.push({ time: Date.now() - start, value });
+            if (value === "outer") {
+              debounced("inner");
+            }
+          },
+          wait,
+          { leading: true, trailing },
+        );
         debounced("outer");
-        vi.advanceTimersByTime(wait * 2);
-        expect(log).toEqual(["outer", "inner"]);
+        expect(debounced.pending()).toBe(true);
+        vi.advanceTimersByTime(wait * 3);
+        expect(log).toEqual([
+          { time: 0, value: "outer" },
+          ...(trailing ? [{ time: wait, value: "inner" }] : []),
+        ]);
+        expect(debounced.pending()).toBe(false);
       }),
-      { examples: [[10]] },
+      {
+        examples: [
+          [10, true],
+          [10, false],
+        ],
+      },
     );
   });
 });

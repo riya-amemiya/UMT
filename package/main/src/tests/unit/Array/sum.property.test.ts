@@ -1,6 +1,7 @@
 import {
   array,
   assert,
+  constantFrom,
   double,
   integer,
   nat,
@@ -71,31 +72,19 @@ describe("sum properties", () => {
     );
   });
 
-  // sum([1.5e-7]) returns 0: the exponent notation of the number hides its
-  // decimal places, and rounding then drops the value.
-  it.fails("returns the only element when it is smaller than one millionth", async () => {
-    await assert(
-      property(double({ min: 1e-12, max: 9.9e-7, noNaN: true }), (value) => {
-        expect(Math.abs(sum([value]) - value)).toBeLessThanOrEqual(
-          value * 1e-9,
-        );
-      }),
-      { examples: [[1.5e-7]] },
-    );
-  });
-
-  it("returns the only element when it is at least one millionth", async () => {
+  it("returns the only element", async () => {
     await assert(
       property(
-        double({ min: 1e-6, max: 1e6, noNaN: true }),
-        integer({ min: -1, max: 1 }),
+        double({ min: 1e-12, max: 1e6, noNaN: true }),
+        constantFrom(1, -1),
         (magnitude, sign) => {
           const value = magnitude * sign;
           expect(Math.abs(sum([value]) - value)).toBeLessThanOrEqual(
-            magnitude * Number.EPSILON,
+            2 * Number.EPSILON * magnitude,
           );
         },
       ),
+      { examples: [[1.5e-7, 1]] },
     );
   });
 });

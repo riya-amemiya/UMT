@@ -112,11 +112,10 @@ describe("PriorityQueue properties", () => {
     );
   });
 
-  // Restricted to magnitudes at which subtracting 1 still changes the priority.
   it("dequeues back elements last and in insertion order", async () => {
     await assert(
       property(
-        array(double({ min: -(2 ** 51), max: 2 ** 51, noNaN: true })),
+        array(double({ noNaN: true })),
         integer({ min: 1, max: 20 }),
         (priorities, backCount) => {
           const queue = new PriorityQueue<string>();
@@ -133,23 +132,91 @@ describe("PriorityQueue properties", () => {
           expect(drain(queue).slice(priorities.length)).toEqual(backs);
         },
       ),
+      {
+        examples: [
+          [[Number.NEGATIVE_INFINITY], 2],
+          [[Number.POSITIVE_INFINITY], 2],
+          [[Number.MIN_SAFE_INTEGER - 1], 2],
+          [[-Number.MAX_VALUE, Number.NEGATIVE_INFINITY], 5],
+        ],
+      },
     );
   });
 
-  // enqueueBack uses minimum - 1, which equals the minimum itself from 2 ** 53
-  // on, so back elements tie: the queue returns "second" before "first".
-  it.fails("dequeues back elements in insertion order after any priority", async () => {
+  it("keeps back elements in insertion order between any other operations", async () => {
+    const saturated = oneof(
+      constantFrom(
+        Number.NEGATIVE_INFINITY,
+        Number.POSITIVE_INFINITY,
+        Number.MIN_SAFE_INTEGER,
+        2 ** 53,
+      ),
+      double({ noNaN: true }),
+    );
+    await assert(
+      property(
+        array(
+          oneof(
+            record({ type: constantFrom("enqueue"), priority: saturated }),
+            record({ type: constantFrom("enqueueBack", "dequeue") }),
+          ),
+          { maxLength: 60 },
+        ),
+        (operations) => {
+          const queue = new PriorityQueue<{ back: number }>();
+          const dequeued: ({ back: number } | undefined)[] = [];
+          for (const [back, operation] of operations.entries()) {
+            if (operation.type === "enqueue") {
+              queue.enqueue({ back: -1 }, operation.priority);
+            } else if (operation.type === "enqueueBack") {
+              queue.enqueueBack({ back });
+            } else {
+              dequeued.push(queue.dequeue());
+            }
+          }
+          const last = { back: operations.length };
+          queue.enqueueBack(last);
+          const remaining = drain(queue);
+          expect(remaining.at(-1)).toBe(last);
+          const backs = [...dequeued, ...remaining]
+            .map((element) => element?.back ?? -1)
+            .filter((back) => back >= 0);
+          expect(backs).toEqual(backs.toSorted((a, b) => a - b));
+        },
+      ),
+      {
+        examples: [
+          [
+            [
+              { type: "enqueue", priority: Number.NEGATIVE_INFINITY },
+              { type: "enqueueBack" },
+              { type: "enqueueBack" },
+              { type: "enqueue", priority: Number.NEGATIVE_INFINITY },
+              { type: "dequeue" },
+              { type: "enqueueBack" },
+            ],
+          ],
+        ],
+      },
+    );
+  });
+
+  it("starts over after clear", async () => {
     await assert(
       property(double({ noNaN: true }), (priority) => {
         const queue = new PriorityQueue<string>();
         queue.enqueue("front", priority);
+        queue.enqueueBack("back");
+        queue.enqueueBack("back");
+        queue.clear();
         queue.enqueueBack("first");
         queue.enqueueBack("second");
-        expect(drain(queue)).toEqual(["front", "first", "second"]);
+        expect(queue.toArrayWithPriorities()).toEqual([
+          { value: "first", priority: -1 },
+          { value: "second", priority: -2 },
+        ]);
       }),
-      {
-        examples: [[Number.NEGATIVE_INFINITY], [Number.MIN_SAFE_INTEGER - 1]],
-      },
+      { examples: [[Number.NEGATIVE_INFINITY]] },
     );
   });
 });

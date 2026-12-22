@@ -221,7 +221,7 @@ UMT validators never return a `Promise` from `~standard.validate`.
 | `basic`   | Common local/domain characters. Single-label domains are accepted (`user@localhost`).                                     |
 | `rfc822`  | Comments, quoted locals, optional whitespace around `@`. Single-label domains allowed. Local part max 64.                 |
 | `rfc2822` | Requires a TLD (`[A-Za-z]{2,}`). Rejects `..`. Max 998.                                                                   |
-| `rfc5321` | SMTP path: max 256, local max 64, rejects `..`. Allows `user@[192.168.1.1]` / `user@[IPv6:…]`. Single-label domains fail. |
+| `rfc5321` | SMTP path: max 256, local max 64, rejects `..` outside quotes. Allows `user@[192.168.1.1]` / `user@[IPv6:…]`. Single-label domains fail. |
 | `rfc5322` | Comments and quoted strings. Max 998. Rejects `..`.                                                                       |
 
 ```ts
@@ -612,8 +612,8 @@ Coarse User-Agent labels in `umt/UA`. Python, Rust, and Go ports exist. This is 
 
 | Function                          | Behavior                                                                                                                                                                                                                                                                                                        |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `extractBrowserFromUserAgent(ua)` | Order: Edge (`edg` / `edge`) → IE (`msie` / `trident`) → Firefox (`firefox` / `fxios`) → Opera (`opr/`, returned as **`"other"`**) → Chrome (`chrome` / `crios`) → Safari → `"other"`. Safari is last because Chrome / Firefox on iOS also contain `Safari`.                                                    |
-| `extractDeviceFromUserAgent(ua)`  | Order: bot (`bot` / `googlebot` / `crawler` / `spider` / `robot` / `crawling`) → mobile (`iphone` / `ipod` / `webos` / `blackberry` / `iemobile` / `opera mini`) → Android with `mobile` → `"mobile"`, Android without `mobile` → `"tablet"` → iPad → desktop (`windows` / `macintosh` / `linux`) → `"other"`.  |
+| `extractBrowserFromUserAgent(ua)` | Order: Edge (`Edg/` / `EdgA/` / `EdgiOS/` / `Edge/`) → IE (`msie` / `trident`) → Firefox (`firefox` / `fxios`) → Opera (`opr/`, returned as **`"other"`**) → Chrome (`chrome` / `crios`) → Safari → `"other"`. Safari is last because Chrome / Firefox on iOS also contain `Safari`.                                                    |
+| `extractDeviceFromUserAgent(ua)`  | Order: bot (`bot` except in the phone brand Cubot / `googlebot` / `crawler` / `spider` / `robot` / `crawling`) → mobile (`iphone` / `ipod` / `webos` / `blackberry` / `iemobile` / `opera mini`) → Android with `mobile` → `"mobile"`, Android without `mobile` → `"tablet"` → iPad → desktop (`windows` / `macintosh` / `linux`) → `"other"`.  |
 | `extractOsFromUserAgent(ua)`      | Order: iOS (`iphone` / `ipad` / `ipod`) → Android → macOS (`mac os x`) → Windows (`windows` / `win32`) → Linux → `"other"`. iPhone UAs that contain `like Mac OS X` are still `"ios"`. Android UAs that contain `Linux` are still `"android"`.                                                                  |
 | `parseUserAgent(userAgent)`       | `{ os, browser, device }`. Googlebot is `{ os: "other", browser: "other", device: "bot" }`.                                                                                                                                                                                                                     |
 

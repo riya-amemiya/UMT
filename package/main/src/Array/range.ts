@@ -1,3 +1,5 @@
+import { getRangeLength } from "./rangeHelpers/getRangeLength";
+
 /**
 Generates an array of sequential numbers
 @param start Starting number
@@ -15,32 +17,12 @@ const range = (start: number, end?: number, step = 1) => {
   const actualStart = end === undefined ? 0 : start;
   const actualEnd = end ?? start;
 
-  if (
-    (step > 0 && actualStart >= actualEnd) ||
-    (step < 0 && actualStart <= actualEnd)
-  ) {
-    return [];
+  const length = getRangeLength(actualStart, actualEnd, step);
+  const array = new Array<number>(length);
+  for (let index = 0; index < length; index++) {
+    const value = actualStart + index * step;
+    array[index] = Number((Math.round(value * 1e10) / 1e10).toFixed(10));
   }
-
-  const estimatedLength = Math.ceil((actualEnd - actualStart) / step);
-  const array = new Array<number>(Math.max(estimatedLength, 0));
-  let writeIndex = 0;
-
-  if (step > 0) {
-    for (let index = actualStart; index < actualEnd; index += step) {
-      array[writeIndex++] = Number(
-        (Math.round(index * 1e10) / 1e10).toFixed(10),
-      );
-    }
-  } else {
-    for (let index = actualStart; index > actualEnd; index += step) {
-      array[writeIndex++] = Number(
-        (Math.round(index * 1e10) / 1e10).toFixed(10),
-      );
-    }
-  }
-
-  array.length = writeIndex;
   return array;
 };
 export { range };

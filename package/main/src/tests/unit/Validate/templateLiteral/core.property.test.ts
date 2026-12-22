@@ -91,13 +91,11 @@ describe("templateLiteral properties", () => {
     );
   });
 
-  it("accepts any single line in a string slot between fixed texts", async () => {
+  it("matches a string slot between fixed texts by its prefix and suffix", async () => {
     await assert(
       property(
         string({ minLength: 1 }),
-        string({ unit: "binary" }).map((text) =>
-          text.replaceAll(/[\n\r\u2028\u2029]/g, ""),
-        ),
+        string({ unit: "binary" }),
         string({ minLength: 1 }),
         string(),
         (prefix, middle, suffix, message) => {
@@ -124,10 +122,7 @@ describe("templateLiteral properties", () => {
     );
   });
 
-  // The string slot is compiled to ".*?", which stops at line terminators, so
-  // the validator returns false for text that string() and the inferred
-  // template literal type accept.
-  it.fails("accepts any text in a string slot", async () => {
+  it("accepts any text in a string slot", async () => {
     await assert(
       property(string({ unit: "binary" }), (value) => {
         expect(

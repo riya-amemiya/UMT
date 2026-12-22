@@ -40,26 +40,7 @@ describe("lcm properties", () => {
     );
   });
 
-  it("stays within rounding error of the exact least common multiple of two decimals", async () => {
-    await assert(
-      property(nonZeroDecimal, nonZeroDecimal, (x, y) => {
-        const expected = Number(
-          `${exactLcm(
-            [x, y].map(
-              ([units, scale]) => BigInt(units) * 10n ** BigInt(4 - scale),
-            ),
-          )}e-4`,
-        );
-        expect(
-          Math.abs(lcm(toNumber(x), toNumber(y)) - expected),
-        ).toBeLessThanOrEqual(8 * Number.EPSILON * expected);
-      }),
-    );
-  });
-
-  // Returns 203.00000000000003 for lcm(7, 7.25), because division(7, 0.25)
-  // returns 28.000000000000004; 203 is expected.
-  it.fails("returns the exact least common multiple of two decimals", async () => {
+  it("returns the exact least common multiple of two decimals", async () => {
     await assert(
       property(nonZeroDecimal, nonZeroDecimal, (x, y) => {
         expect(lcm(toNumber(x), toNumber(y))).toBe(

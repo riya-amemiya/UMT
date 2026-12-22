@@ -43,9 +43,7 @@ describe("calculatorInitialization properties", () => {
     );
   });
 
-  // Returns "100+$2" for "$1+$2" at a rate of 100, because only the first
-  // amount of a currency is converted per pass; "300" is expected.
-  it.fails("converts every amount of the same currency", async () => {
+  it("converts every amount of the same currency", async () => {
     await assert(
       property(rate, nat(999), nat(999), (exchangeRate, x, y) => {
         expect(
@@ -56,9 +54,7 @@ describe("calculatorInitialization properties", () => {
     );
   });
 
-  // Returns "100.5" for "$1.5" at a rate of 100, because only the digits before
-  // the decimal point are converted; "150" is expected.
-  it.fails("converts amounts with decimals", async () => {
+  it("converts amounts with decimals", async () => {
     await assert(
       property(rate, nat(9999), (exchangeRate, tenths) => {
         expect(

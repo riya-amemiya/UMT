@@ -41,17 +41,16 @@ describe("rangeAdvance properties", () => {
     );
   });
 
-  // rangeAdvance(0.01, 16.01) ends with 16.01, although end is exclusive: the
-  // accumulated index is 16.009999999999998 when it is compared with end.
-  it.fails("excludes end when it is a whole number of steps from a decimal start", async () => {
+  it("excludes end when it is a whole number of steps from a decimal start", async () => {
     await assert(
       property(
         integer({ min: 0, max: 1000 }),
         integer({ min: 1, max: 50 }),
         (hundredths, length) => {
-          expect(
-            rangeAdvance(hundredths / 100, (hundredths + length * 100) / 100),
-          ).toHaveLength(length);
+          const from = hundredths / 100;
+          const end = (hundredths + length * 100) / 100;
+          expect(rangeAdvance(from, end)).toHaveLength(length);
+          expect(rangeAdvance(from, end, () => true)).toHaveLength(length);
         },
       ),
       { examples: [[1, 16]] },

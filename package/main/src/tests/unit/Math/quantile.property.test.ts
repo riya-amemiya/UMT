@@ -43,9 +43,7 @@ describe("quantile properties", () => {
     );
   });
 
-  // Returns 0.15000000000000002 for quantile([0, 1e9], 1.5e-7), because
-  // multiplication(1.5e-7, 100) returns 1.5e-8; 150 is expected.
-  it.fails("interpolates at quantiles below 1e-6", async () => {
+  it("interpolates at quantiles below 1e-6", async () => {
     await assert(
       property(
         integer({ min: 1, max: 99 }),

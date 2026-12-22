@@ -1,4 +1,11 @@
-import { assert, integer, nat, property, stringMatching } from "fast-check";
+import {
+  assert,
+  constantFrom,
+  integer,
+  nat,
+  property,
+  stringMatching,
+} from "fast-check";
 
 import { literalExpression } from "@/Math/calculator/literalExpression";
 
@@ -16,21 +23,21 @@ const fraction = (numerator: number, denominator: number) => {
 };
 
 const constantTerm = integer({ min: -9999, max: 9999 });
+const coefficient = integer({ min: -99, max: 99 }).filter(
+  (value) => value !== 0,
+);
 const signed = (value: number) => (value < 0 ? String(value) : `+${value}`);
 
 describe("literalExpression properties", () => {
-  it("solves ax + b = c with a one-digit coefficient as a reduced fraction", async () => {
+  it("solves ax + b = c as a reduced fraction with the terms in any order", async () => {
     await assert(
-      property(
-        integer({ min: 1, max: 9 }),
-        constantTerm,
-        constantTerm,
-        (a, b, c) => {
-          const expected = fraction(c - b, a);
-          expect(literalExpression(`${a}x${signed(b)}=${c}`)).toBe(expected);
-          expect(literalExpression(`${c}=${a}x${signed(b)}`)).toBe(expected);
-        },
-      ),
+      property(coefficient, constantTerm, constantTerm, (a, b, c) => {
+        const expected = fraction(c - b, a);
+        expect(literalExpression(`${a}x${signed(b)}=${c}`)).toBe(expected);
+        expect(literalExpression(`${c}=${a}x${signed(b)}`)).toBe(expected);
+        expect(literalExpression(`${b}${signed(a)}x=${c}`)).toBe(expected);
+        expect(literalExpression(`${c}=${b}${signed(a)}x`)).toBe(expected);
+      }),
     );
   });
 
@@ -59,9 +66,7 @@ describe("literalExpression properties", () => {
     );
   });
 
-  // Returns "70" for "20x=14", because "7/10" is mistaken for a fraction with
-  // the denominator 1; "7/10" is expected.
-  it.fails("reduces fractions whose denominator starts with the digit 1", async () => {
+  it("reduces fractions whose denominator starts with the digit 1", async () => {
     await assert(
       property(
         integer({ min: 10, max: 99 }),
@@ -74,9 +79,7 @@ describe("literalExpression properties", () => {
     );
   });
 
-  // Returns "4" for "-2x=4", because the sign of the coefficient is dropped
-  // together with the coefficient; "-2" is expected.
-  it.fails("solves equations with a negative coefficient", async () => {
+  it("solves equations with a negative coefficient", async () => {
     await assert(
       property(
         integer({ min: -9, max: -1 }),
@@ -89,9 +92,7 @@ describe("literalExpression properties", () => {
     );
   });
 
-  // Returns "1" for "x+1.5=2", because the constant is cut at the decimal
-  // point; "0.5" is expected.
-  it.fails("moves a decimal constant to the other side", async () => {
+  it("moves a decimal constant to the other side", async () => {
     await assert(
       property(
         integer({ min: 1, max: 9999 }),
@@ -106,9 +107,7 @@ describe("literalExpression properties", () => {
     );
   });
 
-  // Returns "7" for "x+1+2=8", because only the first constant next to the
-  // variable is moved; "5" is expected.
-  it.fails("moves every constant to the other side", async () => {
+  it("moves every constant to the other side", async () => {
     await assert(
       property(constantTerm, constantTerm, constantTerm, (b, d, c) => {
         expect(literalExpression(`x${signed(b)}${signed(d)}=${c}`)).toBe(
@@ -116,6 +115,69 @@ describe("literalExpression properties", () => {
         );
       }),
       { examples: [[1, 2, 8]] },
+    );
+  });
+
+  it("solves equations with the variable on both sides", async () => {
+    await assert(
+      property(
+        coefficient,
+        coefficient,
+        constantTerm,
+        constantTerm,
+        (a, d, b, c) => {
+          expect(literalExpression(`${a}x${signed(b)}=${c}${signed(d)}x`)).toBe(
+            a === d ? "" : fraction(c - b, a - d),
+          );
+        },
+      ),
+      { examples: [[2, 2, 1, 5]] },
+    );
+  });
+
+  it("solves equations with a decimal coefficient", async () => {
+    await assert(
+      property(coefficient, constantTerm, (tenths, c) => {
+        expect(literalExpression(`${tenths / 10}x=${c}`)).toBe(
+          fraction(c * 10, tenths),
+        );
+      }),
+    );
+  });
+
+  it("evaluates parentheses, products and quotients in the constants", async () => {
+    await assert(
+      property(
+        coefficient,
+        integer({ min: 1, max: 99 }),
+        integer({ min: 1, max: 99 }),
+        constantTerm,
+        (a, y, z, c) => {
+          expect(
+            literalExpression(`${y}*(${y}-${z})${signed(a)}x=(${c * z})/${z}`),
+          ).toBe(fraction(c - y * (y - z), a));
+        },
+      ),
+    );
+  });
+
+  it("returns an equation that is not linear in one variable unchanged", async () => {
+    await assert(
+      property(
+        integer({ min: 2, max: 9 }),
+        constantTerm,
+        constantFrom(
+          (a: number, c: number) => `${a}x+y=${c}`,
+          (a: number, c: number) => `x^${a}=${c}`,
+          (a: number, c: number) => `(x+1)*${a}=${c}`,
+          (a: number, c: number) => `(1+x+1)*${a}=${c}`,
+          (a: number, c: number) => `${a}x=${c}+`,
+          (a: number, c: number) => `${a}x=$${c}`,
+        ),
+        (a, c, write) => {
+          expect(literalExpression(write(a, c))).toBe(write(a, c));
+        },
+      ),
     );
   });
 });

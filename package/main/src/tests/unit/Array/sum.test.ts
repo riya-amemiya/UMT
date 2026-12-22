@@ -46,4 +46,14 @@ describe("sum function", () => {
     expect(sum([0.0001, 0.0002, 0.0003])).toBe(0.0006);
     expect(sum([1.234_56, 2.345_67, 3.456_78])).toBeCloseTo(7.037_01, 5);
   });
+
+  it("should keep small numbers that print with an exponent", () => {
+    expect(sum([1.5e-7])).toBe(1.5e-7);
+    expect(sum([0.5, 1e-7])).toBe(0.500_000_1);
+  });
+
+  it("should stay finite when only the scaled values overflow", () => {
+    expect(sum([1e308, 0.25])).toBe(1e308);
+    expect(sum([1e300, 1e-300])).toBe(1e300);
+  });
 });

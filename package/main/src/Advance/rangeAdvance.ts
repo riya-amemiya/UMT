@@ -1,4 +1,5 @@
 import { range } from "@/Array/range";
+import { getRangeLength } from "@/Array/rangeHelpers/getRangeLength";
 
 /**
 Returns an array of numbers that satisfy the conditional expression
@@ -19,9 +20,11 @@ const rangeAdvance = (
 ): number[] => {
   if (conditionalExpression) {
     const array: number[] = [];
-    for (let index = start; index < end; index++) {
-      if (conditionalExpression(index)) {
-        array.push(index);
+    const length = getRangeLength(start, end, 1);
+    for (let index = 0; index < length; index++) {
+      const value = start + index;
+      if (conditionalExpression(value)) {
+        array.push(value);
       }
     }
     return array;

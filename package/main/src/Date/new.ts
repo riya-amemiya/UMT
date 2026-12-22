@@ -16,7 +16,8 @@ Create a new Date object from numeric values
 @param year - The year
 @param mon - The month (1-12)
 @param day - The day of the month
-@param hours - Hours offset from UTC (defaults to local timezone offset)
+@param hours - Local hour of the day (0-23, defaults to the current UTC offset
+of the local timezone, or 0 where that offset is negative)
 @param minutes - Minutes (0-59)
 @param seconds - Seconds (0-59)
 @param milliseconds - Milliseconds (0-999)
@@ -27,7 +28,10 @@ export const newDateInt = <T extends MonTypeInt>(
   year: number,
   mon: T,
   day: DayTypeInt<T>,
-  hours: HoursTypeInt = (-new Date().getTimezoneOffset() / 60) as HoursTypeInt,
+  hours: HoursTypeInt = Math.max(
+    0,
+    -new Date().getTimezoneOffset() / 60,
+  ) as HoursTypeInt,
   minutes: MinutesTypeInt = 0,
   seconds: SecondsTypeInt = 0,
   milliseconds: MillisecondsTypeInt = 0,

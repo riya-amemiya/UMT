@@ -39,43 +39,52 @@ const hours = integer({ min: 0, max: 23 }).map(
   (value) => value as HoursTypeInt,
 );
 
+const hosts = constantFrom(
+  { zone: "Asia/Tokyo", timezoneOffset: -540 },
+  { zone: "UTC", timezoneOffset: 0 },
+  { zone: "America/Los_Angeles", timezoneOffset: 480 },
+);
+
 const toText = ({ year, mon, day }: CalendarDate, mark: string) =>
   [year, String(mon).padStart(2, "0"), String(day).padStart(2, "0")].join(
     mark,
   ) as "2000-01-01";
 
-// The shifted clock is read with local getters, so noon is local too.
 const setToday = ({ year, mon, day }: CalendarDate, offset: number) => {
-  vi.setSystemTime(
-    new Date(year, mon - 1, day, 12).getTime() - offset * 60 * 60 * 1000,
-  );
+  vi.setSystemTime(Date.UTC(year, mon - 1, day, 12 - offset));
 };
 
 describe("birthdaySimple properties", () => {
   beforeEach(() => {
-    // Hosts west of UTC move the birthday to the previous day.
-    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(0);
     vi.useFakeTimers();
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
-  it("counts the birthdays that have passed and never goes below 0", async () => {
+  it("counts the birthdays that have passed and never goes below 0 on every host", async () => {
     await assert(
-      property(birthDate, today, hours, (birth, current, offset) => {
-        setToday(current, offset);
-        let age = 0;
-        while (
-          toText({ ...birth, year: birth.year + age + 1 }, "-") <=
-          toText(current, "-")
-        ) {
-          age++;
-        }
-        expect(birthdaySimple(birth, offset)).toBe(age);
-      }),
+      property(
+        birthDate,
+        today,
+        hours,
+        hosts,
+        (birth, current, offset, { zone, timezoneOffset }) => {
+          vi.stubEnv("TZ", zone);
+          expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(timezoneOffset);
+          setToday(current, offset);
+          let age = 0;
+          while (
+            toText({ ...birth, year: birth.year + age + 1 }, "-") <=
+            toText(current, "-")
+          ) {
+            age++;
+          }
+          expect(birthdaySimple(birth, offset)).toBe(age);
+        },
+      ),
     );
   });
 
@@ -105,15 +114,18 @@ describe("birthdaySimple properties", () => {
     );
   });
 
-  // On 2024-06-13 birthdaySimple(new Date(2000, 5, 14)) returns 24 instead of
-  // 23: getMonth() is passed on without adding 1, so June 14 becomes May 14.
-  it.fails("gives the same age for a Date as for the object", async () => {
+  it("reads the local calendar day of a Date", async () => {
     await assert(
       property(birthDate, today, (birth, current) => {
         setToday(current, 9);
-        expect(
-          birthdaySimple(new Date(birth.year, birth.mon - 1, birth.day)),
-        ).toBe(birthdaySimple(birth));
+        const date = new Date(birth.year, birth.mon - 1, birth.day);
+        expect(birthdaySimple(date)).toBe(
+          birthdaySimple({
+            year: date.getFullYear(),
+            mon: date.getMonth() + 1,
+            day: date.getDate(),
+          }),
+        );
       }),
       {
         examples: [
@@ -123,21 +135,6 @@ describe("birthdaySimple properties", () => {
           ],
         ],
       },
-    );
-  });
-
-  it("gives the same age for a Date as for the object on December 31, except for January births", async () => {
-    await assert(
-      property(
-        birthDate.filter(({ mon }) => mon > 1),
-        today,
-        (birth, { year }) => {
-          setToday({ year, mon: 12, day: 31 }, 9);
-          expect(
-            birthdaySimple(new Date(birth.year, birth.mon - 1, birth.day)),
-          ).toBe(birthdaySimple(birth));
-        },
-      ),
     );
   });
 });

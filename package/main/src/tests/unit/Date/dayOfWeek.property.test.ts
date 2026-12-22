@@ -1,118 +1,128 @@
-import { assert, integer, nat, property } from "fast-check";
+import {
+  assert,
+  constantFrom,
+  date as dateArbitrary,
+  integer,
+  nat,
+  property,
+} from "fast-check";
 
 import type { HoursTypeInt } from "$/clock/hoursTypeInt";
 import type { DayTypeInt } from "$/date/dayTypeInt";
 import type { MonTypeInt } from "$/date/monTypeInt";
 import { OneDayMs, OneHourMs } from "@/Consts/clock";
 import { dayOfWeek } from "@/Date/dayOfWeek";
-import { now } from "@/Date/now";
 
 describe("dayOfWeek properties", () => {
-  const offsets = nat(23).map((hours) => hours as HoursTypeInt);
-  // Whole days from 2012 to 2422 as UTC midnights. Several zones skipped a whole
-  // day up to 2011, none since.
-  const days = integer({ min: 2, max: 150_000 }).map(
-    (day) => new Date(Date.UTC(2012, 0, day)),
+  const hosts = constantFrom(
+    { zone: "Asia/Tokyo", timezoneOffset: -540 },
+    { zone: "UTC", timezoneOffset: 0 },
+    { zone: "America/Los_Angeles", timezoneOffset: 480 },
   );
+  const offsets = nat(23).map((hours) => hours as HoursTypeInt);
+  const days = dateArbitrary({
+    min: new Date("0100-01-01T00:00:00Z"),
+    max: new Date("9999-12-31T00:00:00Z"),
+    noInvalidDate: true,
+  }).map((date) => new Date(date.toISOString().slice(0, 10)));
   const fieldsOf = (day: Date) => ({
     year: day.getUTCFullYear(),
     mon: (day.getUTCMonth() + 1) as MonTypeInt,
     day: day.getUTCDate() as DayTypeInt<MonTypeInt>,
   });
 
-  const tokyo = {
-    getDay(this: Date): number {
-      return new Date(this.getTime() + 9 * OneHourMs).getUTCDay();
-    },
-  };
-
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
-  it("matches the UTC calendar for a full date at or ahead of UTC", async () => {
+  it("matches the calendar for a full date on every host", async () => {
     await assert(
       property(
+        hosts,
         days,
-        integer({ min: 0, max: 14 }),
         offsets,
-        (day, localOffset, offset) => {
-          vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(
-            -localOffset * 60,
-          );
+        ({ zone, timezoneOffset }, day, offset) => {
+          vi.stubEnv("TZ", zone);
+          expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(timezoneOffset);
           expect(dayOfWeek(fieldsOf(day), offset)).toBe(day.getUTCDay());
         },
       ),
+      {
+        examples: [
+          [
+            { zone: "America/Los_Angeles", timezoneOffset: 480 },
+            new Date("2025-01-01T00:00:00Z"),
+            9,
+          ],
+        ],
+      },
     );
   });
 
-  it("takes a missing year and month from the current date", async () => {
+  it("takes missing fields from the current date at the offset on every host", async () => {
     await assert(
       property(
-        integer({ min: 2012, max: 9000 }),
-        nat(11),
-        // Between these days every zone agrees on the current month.
-        integer({ min: 4, max: 25 }),
-        nat(OneDayMs - 1),
-        integer({ min: 1, max: 28 }),
-        (year, month, clockDay, time, day) => {
-          vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(0);
-          vi.spyOn(Date, "now").mockReturnValue(
-            Date.UTC(year, month, clockDay) + time,
-          );
-          const weekday = new Date(Date.UTC(year, month, day)).getUTCDay();
-          expect(
-            dayOfWeek({
-              mon: (month + 1) as MonTypeInt,
-              day: day as DayTypeInt<MonTypeInt>,
-            }),
-          ).toBe(weekday);
-          expect(dayOfWeek({ day: day as DayTypeInt<MonTypeInt> })).toBe(
-            weekday,
-          );
-        },
-      ),
-    );
-  });
-
-  it("reads the local weekday of now without fields", async () => {
-    await assert(
-      property(days, nat(OneDayMs - 1), offsets, (day, time, offset) => {
-        vi.spyOn(Date, "now").mockReturnValue(day.getTime() + time);
-        expect(dayOfWeek(undefined, offset)).toBe(now(offset).getDay());
-      }),
-    );
-  });
-
-  // now(9) is already shifted by nine hours, and getDay shifts it again on a
-  // machine at UTC+9: on Friday 2025-04-04 15:00 in Tokyo, dayOfWeek() returns 6
-  // instead of 5. The mocked getDay stands in for such a machine.
-  it.fails("returns the weekday in Tokyo on a machine in Tokyo", async () => {
-    vi.spyOn(Date.prototype, "getDay").mockImplementation(tokyo.getDay);
-    await assert(
-      property(
+        hosts,
         days,
-        integer({ min: 15 * OneHourMs, max: OneDayMs - 1 }),
-        (day, time) => {
+        nat(OneDayMs - 1),
+        offsets,
+        integer({ min: 1, max: 28 }),
+        ({ zone, timezoneOffset }, today, time, offset, day) => {
+          vi.stubEnv("TZ", zone);
+          expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(timezoneOffset);
           vi.spyOn(Date, "now").mockReturnValue(
-            day.getTime() + time - 9 * OneHourMs,
+            today.getTime() + time - offset * OneHourMs,
           );
-          expect(dayOfWeek()).toBe(day.getUTCDay());
+          const { year, mon } = fieldsOf(today);
+          const weekday = new Date(Date.UTC(year, mon - 1, day)).getUTCDay();
+          expect(
+            dayOfWeek({ mon, day: day as DayTypeInt<MonTypeInt> }, offset),
+          ).toBe(weekday);
+          expect(
+            dayOfWeek({ day: day as DayTypeInt<MonTypeInt> }, offset),
+          ).toBe(weekday);
+          expect(dayOfWeek({}, offset)).toBe(today.getUTCDay());
         },
       ),
-      { examples: [[new Date("2025-04-04T00:00:00Z"), 15 * OneHourMs]] },
     );
   });
 
-  // The fields go through newDateInt, whose default hour is negative behind UTC:
-  // at UTC-5, 2025-01-01 is read as 2024-12-31 19:00, so 2 instead of 3.
-  it.fails("matches the UTC calendar behind UTC", async () => {
-    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(300);
+  it("returns the weekday at the offset without fields on every host", async () => {
     await assert(
-      property(days, (day) => {
-        expect(dayOfWeek(fieldsOf(day))).toBe(day.getUTCDay());
+      property(
+        hosts,
+        days,
+        nat(OneDayMs - 1),
+        offsets,
+        ({ zone, timezoneOffset }, day, time, offset) => {
+          vi.stubEnv("TZ", zone);
+          expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(timezoneOffset);
+          vi.spyOn(Date, "now").mockReturnValue(
+            day.getTime() + time - offset * OneHourMs,
+          );
+          expect(dayOfWeek(undefined, offset)).toBe(day.getUTCDay());
+        },
+      ),
+      {
+        examples: [
+          [
+            { zone: "Asia/Tokyo", timezoneOffset: -540 },
+            new Date("2025-04-04T00:00:00Z"),
+            15 * OneHourMs,
+            9,
+          ],
+        ],
+      },
+    );
+  });
+
+  it("uses an offset of 9 hours by default", async () => {
+    await assert(
+      property(days, nat(OneDayMs - 1), (day, time) => {
+        vi.spyOn(Date, "now").mockReturnValue(day.getTime() + time);
+        expect(dayOfWeek()).toBe(dayOfWeek(undefined, 9));
       }),
-      { examples: [[new Date("2025-01-01T00:00:00Z")]] },
     );
   });
 });

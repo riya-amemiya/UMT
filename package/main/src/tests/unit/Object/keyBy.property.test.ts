@@ -86,32 +86,18 @@ describe("keyBy properties", () => {
     );
   });
 
-  it("reads a tuple element at a non-zero index", async () => {
+  it("reads a tuple element at any index", async () => {
     await assert(
-      property(array(tuple(integer(), id)), (pairs) => {
-        expect(new Set(Object.keys(keyBy(pairs, 1)))).toEqual(
-          new Set(pairs.map(([, key]) => key)),
+      property(array(tuple(id, id)), constantFrom(0, 1), (pairs, index) => {
+        expect(new Set(Object.keys(keyBy(pairs, index)))).toEqual(
+          new Set(pairs.map((pair) => pair[index])),
         );
       }),
+      { examples: [[[["x", "y"]], 0]] },
     );
   });
 
-  // Returns { "x,1": ["x", 1] } for [["x", 1]] and 0. The falsy index is handled
-  // as if no iteratee was given.
-  it.fails("reads a tuple element at index 0", async () => {
-    await assert(
-      property(array(tuple(id, integer())), (pairs) => {
-        expect(new Set(Object.keys(keyBy(pairs, 0)))).toEqual(
-          new Set(pairs.map(([key]) => key)),
-        );
-      }),
-      { examples: [[[["x", 1]]]] },
-    );
-  });
-
-  // Returns { "[object Object]": { "": "x" } } for [{ "": "x" }] and "". The falsy
-  // name is handled as if no iteratee was given.
-  it.fails("reads a property whose name is the empty string", async () => {
+  it("reads a property whose name is the empty string", async () => {
     await assert(
       property(array(id), (keys) => {
         expect(

@@ -1,6 +1,6 @@
 import { padStart } from "@/String/padStart";
 
-const hex = (x: number) => padStart(x.toString(16), 2, "0");
+const hex = (x: number) => padStart(Math.round(x).toString(16), 2, "0");
 /**
 Convert RGBA color to hexadecimal color code
 @param rgba Object containing r, g, b values (0-255) and optional a (0-1)
@@ -18,5 +18,5 @@ export const rgbaToHexA = ({
   b: number;
   a?: number;
 }): string => {
-  return `#${hex(r)}${hex(g)}${hex(b)}${hex(Math.round(a * 255))}`;
+  return `#${hex(r)}${hex(g)}${hex(b)}${hex(a * 255)}`;
 };

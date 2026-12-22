@@ -466,4 +466,28 @@ describe("formatString", () => {
       expect(result).toBe("test");
     });
   });
+
+  describe("Control characters and braces", () => {
+    it("should keep control characters in templates and values", () => {
+      expect(formatString("\u0000{{{0}\u0001", "\u0001")).toBe(
+        "\u0000{\u0001\u0001",
+      );
+    });
+
+    it("should keep escaped braces inside placeholders", () => {
+      expect(formatString("{a|{{b}}c}", {})).toBe("{b}c");
+      expect(formatString("{a{{b}", { "a{b": 1 })).toBe("1");
+      expect(formatString("{a{{b}", {})).toBe("{a{b}");
+    });
+
+    it("should pair runs of braces from the left", () => {
+      expect(formatString("{0}}", "v")).toBe("{0}");
+      expect(formatString("{{{0}", "v")).toBe("{v");
+      expect(formatString("{} {0}", "v")).toBe("{} v");
+    });
+
+    it("should ignore formatter names of Object.prototype", () => {
+      expect(formatString("{x:toString}", { x: "v" })).toBe("v");
+    });
+  });
 });

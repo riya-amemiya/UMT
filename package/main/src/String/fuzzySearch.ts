@@ -21,7 +21,7 @@ export const fuzzySearch = (
 
   const results: { item: string; score: number }[] = [];
   const lowerQuery = query.toLowerCase();
-  const queryLength = query.length;
+  const queryLength = lowerQuery.length;
 
   // Reusable row array to avoid allocations
   // We allocate enough space for typical use cases or grow it if needed.
@@ -29,16 +29,20 @@ export const fuzzySearch = (
   const rowBuffer: number[] = [];
 
   for (const item of items) {
-    const itemLength = item.length;
+    const lowerItem = item.toLowerCase();
+    const itemLength = lowerItem.length;
     const maxLength = Math.max(itemLength, queryLength);
 
-    const maxAllowedDistance = Math.floor(maxLength * (1 - threshold));
+    // The product can be rounded to just below an integer, so the next
+    // distance is allowed too when its score reaches the threshold.
+    let maxAllowedDistance = Math.floor(maxLength * (1 - threshold));
+    if (1 - (maxAllowedDistance + 1) / maxLength >= threshold) {
+      maxAllowedDistance++;
+    }
 
     if (Math.abs(queryLength - itemLength) > maxAllowedDistance) {
       continue;
     }
-
-    const lowerItem = item.toLowerCase();
 
     // Inline Levenshtein with early exit
     // We want to transform lowerQuery -> lowerItem (or vice versa)
@@ -111,13 +115,12 @@ export const fuzzySearch = (
       continue;
     }
 
-    const trueDistance = rowBuffer[length1];
+    const score = 1 - rowBuffer[length1] / maxLength;
 
-    if (trueDistance > maxAllowedDistance) {
+    if (score < threshold) {
       continue;
     }
 
-    const score = 1 - trueDistance / maxLength;
     results.push({ item, score });
   }
 

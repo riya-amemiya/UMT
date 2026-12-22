@@ -1,6 +1,6 @@
 import { unwrap } from "@/Tool/unwrap";
 
-const TEXT_DECODER = new TextDecoder();
+const TEXT_DECODER = new TextDecoder(undefined, { ignoreBOM: true });
 
 /**
 Converts Base64 to string

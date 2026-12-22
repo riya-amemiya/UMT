@@ -27,4 +27,10 @@ describe("regexMatch", () => {
     expect(validator.validate("abc")).toBe(false);
     expect(validator.message).toBe(message);
   });
+
+  it("should give the same answer for repeated calls with a global pattern", () => {
+    const rule = regexMatch(/a/g);
+    expect(rule.validate("a")).toBe(true);
+    expect(rule.validate("a")).toBe(true);
+  });
 });

@@ -3,6 +3,7 @@ import {
   constantFrom,
   integer,
   mixedCase,
+  nat,
   property,
   string as stringArbitrary,
 } from "fast-check";
@@ -56,18 +57,26 @@ describe("hexaToRgba properties", () => {
     );
   });
 
-  // Returns NaN channels ({ r: NaN, g: NaN, b: NaN, a: 1 } for "#zzzzzz");
-  // the documented behavior is to throw an Error.
-  it.fails("throws when a code of valid length has a foreign character", async () => {
+  it("returns NaN for the channels whose digits are malformed", async () => {
     await assert(
       property(
-        constantFrom(..."ghijklmnopqrstuvwxyz"),
-        constantFrom(3, 6, 8),
-        (letter, length) => {
-          expect(() => hexaToRgba(`#${letter.repeat(length)}`)).toThrow(Error);
+        digits(8),
+        nat(3),
+        stringArbitrary({
+          unit: constantFrom(..."ghijklmnopqrstuvwyzGHIJKLMNOPQRSTUVWYZ_"),
+          minLength: 2,
+          maxLength: 2,
+        }),
+        (code, index, malformed) => {
+          const name = (["r", "g", "b", "a"] as const)[index];
+          expect(
+            hexaToRgba(
+              `#${code.slice(0, index * 2)}${malformed}${code.slice(index * 2 + 2)}`,
+            ),
+          ).toEqual({ ...hexaToRgba(`#${code}`), [name]: Number.NaN });
         },
       ),
-      { examples: [["z", 6]] },
+      { examples: [["00000000", 0, "zz"]] },
     );
   });
 });

@@ -56,8 +56,7 @@ describe("randomSelect properties", () => {
     );
   });
 
-  // randomSelect([], 3, true) returns [undefined, undefined, undefined].
-  it.fails("selects nothing from an empty array when duplicates are allowed", async () => {
+  it("selects nothing from an empty array when duplicates are allowed", async () => {
     await assert(
       property(nat(60), (count) => {
         expect(randomSelect([], count, true)).toHaveLength(0);
@@ -79,7 +78,7 @@ describe("randomSelect properties", () => {
       property(items, nat(60), (values, count) => {
         const snapshot = values.slice();
         randomSelect(values, count);
-        randomSelect(values, count, values.length > 0);
+        randomSelect(values, count, true);
         expect(values).toEqual(snapshot);
       }),
     );

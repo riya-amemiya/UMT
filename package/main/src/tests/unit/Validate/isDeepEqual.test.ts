@@ -260,4 +260,80 @@ describe("isDeepEqual", () => {
       );
     });
   });
+
+  describe("prototypes", () => {
+    it("should compare the constructor inherited from the prototype", () => {
+      const prototype = { constructor: Object };
+      expect(isDeepEqual(Object.create(prototype), {})).toBe(true);
+      expect(isDeepEqual(Object.create(null), {})).toBe(false);
+      expect(isDeepEqual({}, Object.create(null))).toBe(false);
+      expect(isDeepEqual(Object.create(null), Object.create(null))).toBe(true);
+    });
+  });
+
+  describe("buffers", () => {
+    it("should compare a detached buffer as empty", () => {
+      const detached = new ArrayBuffer(4);
+      structuredClone(detached, { transfer: [detached] });
+      expect(isDeepEqual(detached, new ArrayBuffer(0))).toBe(true);
+      expect(isDeepEqual(detached, new ArrayBuffer(4))).toBe(false);
+    });
+
+    it("should tell an ArrayBuffer from a SharedArrayBuffer", () => {
+      expect(isDeepEqual(new ArrayBuffer(2), new SharedArrayBuffer(2))).toBe(
+        false,
+      );
+    });
+  });
+
+  describe("Map and Set matching", () => {
+    it("should compare the values of equal primitive keys", () => {
+      expect(
+        isDeepEqual(new Map([["a", { b: 1 }]]), new Map([["a", { b: 1 }]])),
+      ).toBe(true);
+      expect(
+        isDeepEqual(new Map([["a", { b: 1 }]]), new Map([["a", { b: 2 }]])),
+      ).toBe(false);
+      expect(isDeepEqual(new Map([["a", 1]]), new Map([["b", 1]]))).toBe(false);
+    });
+
+    it("should tell object keys from primitive keys", () => {
+      expect(
+        isDeepEqual(
+          new Map<unknown, number>([[{}, 1]]),
+          new Map<unknown, number>([["a", 1]]),
+        ),
+      ).toBe(false);
+    });
+  });
+
+  it("should withdraw what a failed candidate assumed to be equal", () => {
+    const first = { a: 1 };
+    const second = { a: 1 };
+    expect(
+      isDeepEqual(
+        [
+          [first, 1],
+          [first, 2],
+        ],
+        [
+          [second, 2],
+          [second, 1],
+        ],
+        { strictOrder: false },
+      ),
+    ).toBe(true);
+    expect(
+      isDeepEqual(
+        new Set([
+          [[1], 1],
+          [[2], 2],
+        ]),
+        new Set([
+          [[1], 2],
+          [[2], 1],
+        ]),
+      ),
+    ).toBe(false);
+  });
 });

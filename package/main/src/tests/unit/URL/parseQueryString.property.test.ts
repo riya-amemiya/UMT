@@ -63,18 +63,20 @@ describe("parseQueryString properties", () => {
     );
   });
 
-  // parseQueryString("?url=https://example.com") throws "Invalid URL"; the
-  // result { url: "https://example.com" } is expected, because a raw query
-  // string is accepted and a query may contain ":" and "/" unencoded.
-  it.fails("reads a raw query whose value is an unencoded URL", async () => {
+  it("reads a raw query whose value is an unencoded URL", async () => {
     await assert(
       property(
         webUrl().map((url) => url.replaceAll(/[%&+]/g, "")),
-        (url) => {
-          expect(parseQueryString(`?url=${url}`)).toEqual({ url });
+        constantFrom("", "?", "https://example.com/?", "HTTP://example.com?"),
+        (url, prefix) => {
+          expect(parseQueryString(`${prefix}url=${url}`)).toEqual({ url });
+          expect(parseQueryString(`${prefix}page=1&url=${url}`)).toEqual({
+            page: "1",
+            url,
+          });
         },
       ),
-      { examples: [["https://example.com"]] },
+      { examples: [["https://example.com", "?"]] },
     );
   });
 });

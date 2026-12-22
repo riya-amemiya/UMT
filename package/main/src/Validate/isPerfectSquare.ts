@@ -14,5 +14,5 @@ export const isPerfectSquare = (number_: number): boolean => {
   }
 
   const sqrt = Math.sqrt(number_);
-  return sqrt === Math.floor(sqrt);
+  return Number.isInteger(sqrt) && sqrt * sqrt === number_;
 };

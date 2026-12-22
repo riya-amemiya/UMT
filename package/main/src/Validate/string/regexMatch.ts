@@ -18,6 +18,8 @@ export const regexMatch = (
   return {
     type: "string",
     message,
-    validate: (value: string) => pattern.test(value),
+    // search ignores and restores lastIndex, which test would advance for
+    // global and sticky patterns.
+    validate: (value: string) => value.search(pattern) !== -1,
   };
 };

@@ -8,4 +8,4 @@ deburr("déjà vu"); // "deja vu"
 deburr("Crème brûlée"); // "Creme brulee"
 */
 export const deburr = (string_: string): string =>
-  string_.normalize("NFD").replaceAll(/\p{Diacritic}/gu, "");
+  string_.normalize("NFD").replaceAll(/(?=\p{M})\p{Diacritic}/gu, "");

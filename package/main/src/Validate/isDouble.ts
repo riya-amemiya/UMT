@@ -12,13 +12,8 @@ const isDouble = <T extends boolean = true>(
   x: unknown,
   loose: T = true as T,
 ): x is T extends true ? number | string : number => {
-  return loose
-    ? // biome-ignore lint/suspicious/noGlobalIsFinite: ignore
-      isFinite(x as number) &&
-        !Number.isNaN(x) &&
-        Number.isFinite(Number(x)) &&
-        !Number.isInteger(Number(x))
-    : Number.isFinite(x) && !Number.isInteger(x);
+  const number = loose && typeof x === "string" ? Number(x) : x;
+  return Number.isFinite(number) && !Number.isInteger(number);
 };
 
 export { isDouble };

@@ -80,4 +80,11 @@ describe("lcm function", () => {
     expect(lcm(100, 200)).toBe(200);
     expect(lcm(17, 1)).toBe(17);
   });
+
+  test("should return NaN for non-finite numbers", () => {
+    expect(lcm(4, Number.NaN)).toBeNaN();
+    expect(lcm(Number.NaN, 4)).toBeNaN();
+    expect(lcm(4, 6, Number.NaN)).toBeNaN();
+    expect(lcm(4, Number.POSITIVE_INFINITY)).toBeNaN();
+  });
 });

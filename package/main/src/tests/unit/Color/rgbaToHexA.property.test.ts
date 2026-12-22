@@ -4,6 +4,7 @@ import { hexaToRgba } from "@/Color/hexaToRgba";
 import { rgbaToHexA } from "@/Color/rgbaToHexA";
 
 const channel = integer({ min: 0, max: 255 });
+const fractionalChannel = double({ min: 0, max: 255, noNaN: true });
 
 describe("rgbaToHexA properties", () => {
   it("writes integer channels and alpha as one 32-bit hexadecimal number", async () => {
@@ -45,17 +46,22 @@ describe("rgbaToHexA properties", () => {
     );
   });
 
-  // Returns "#7f.80000ff" for r = 127.5, a value that hslaToRgba produces;
-  // the documented result is a hexadecimal color code.
-  it.fails("returns an eight-digit code for fractional channels", async () => {
+  it("rounds fractional channels to the nearest integer", async () => {
     await assert(
       property(
-        double({ min: 0, max: 255, noNaN: true, noInteger: true }),
-        (r) => {
-          expect(rgbaToHexA({ r, g: 0, b: 0 })).toMatch(/^#[\da-f]{8}$/);
+        fractionalChannel,
+        fractionalChannel,
+        fractionalChannel,
+        (r, g, b) => {
+          const code = rgbaToHexA({ r, g, b });
+          expect(code).toMatch(/^#[\da-f]{6}ff$/);
+          const rounded = hexaToRgba(code);
+          expect(Math.abs(rounded.r - r)).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(rounded.g - g)).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(rounded.b - b)).toBeLessThanOrEqual(0.5);
         },
       ),
-      { examples: [[127.5]] },
+      { examples: [[127.5, 0, 0]] },
     );
   });
 });

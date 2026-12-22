@@ -1,5 +1,6 @@
+import { findCurrencySymbol } from "./findCurrencySymbol";
+
 import { multiplication } from "@/Math/multiplication";
-import { isNumber } from "@/Validate/isNumber";
 
 /**
 Converts currency amounts in a string using currency symbols.
@@ -19,21 +20,10 @@ export const convertCurrency = <T extends Record<string, number | string>>(
     return inputString;
   }
 
-  for (const currencySymbol in conversionRates) {
-    if (!inputString.startsWith(currencySymbol)) {
-      continue;
-    }
-
-    const amountString = inputString.slice(currencySymbol.length);
-    const rate: string | number = conversionRates[currencySymbol];
-
-    if (isNumber(rate)) {
-      const amount = Number(amountString);
-      const convertedAmount = multiplication(amount, Number(rate));
-      return Number.isNaN(convertedAmount)
-        ? inputString
-        : String(convertedAmount);
-    }
-  }
-  return inputString;
+  const currencySymbol = findCurrencySymbol(inputString, 0, conversionRates);
+  const convertedAmount = multiplication(
+    Number(inputString.slice(currencySymbol.length)),
+    Number(conversionRates[currencySymbol]),
+  );
+  return Number.isNaN(convertedAmount) ? inputString : String(convertedAmount);
 };

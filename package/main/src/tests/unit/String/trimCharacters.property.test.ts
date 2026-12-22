@@ -4,8 +4,7 @@ import { trimCharacters } from "@/String/trimCharacters";
 import { trimEndCharacters } from "@/String/trimEndCharacters";
 import { trimStartCharacters } from "@/String/trimStartCharacters";
 
-// All of these are single UTF-16 code units.
-const char = constantFrom("a", "b", "-", " ", "\n", "é", "。");
+const char = constantFrom("a", "b", "-", " ", "\n", "é", "。", "😀", "𝔸");
 const chars = string({ maxLength: 4, unit: char });
 
 describe("trimCharacters properties", () => {
@@ -45,9 +44,7 @@ describe("trimCharacters properties", () => {
     );
   });
 
-  // Returns "😀a😀" for ("😀a😀", "😀"): the set holds whole code points, but the
-  // text is compared one UTF-16 code unit at a time. Expected "a".
-  it.fails("removes characters outside the Basic Multilingual Plane", async () => {
+  it("removes characters outside the Basic Multilingual Plane", async () => {
     await assert(
       property(
         string({ minLength: 1, unit: constantFrom("😀", "𝔸") }),

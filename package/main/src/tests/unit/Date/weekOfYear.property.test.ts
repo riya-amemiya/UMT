@@ -40,15 +40,14 @@ describe("weekOfYear properties", () => {
     );
   });
 
-  // January 1 is built with the Date constructor, which moves years below 100
-  // to the 1900s: 0050-06-15 gives a week near -99113 instead of 25.
-  it.fails("stays between 1 and 54 for years below 100", async () => {
+  it("repeats after 2400 years for years below 100", async () => {
     await assert(
       property(nat(99), nat(364), (year, day) => {
         const date = new Date(0);
         date.setFullYear(year, 0, 1 + day);
-        expect(weekOfYear(date)).toBeGreaterThanOrEqual(1);
-        expect(weekOfYear(date)).toBeLessThanOrEqual(54);
+        expect(weekOfYear(date)).toBe(
+          weekOfYear(new Date(2400 + year, 0, 1 + day)),
+        );
       }),
       { examples: [[50, 165]] },
     );

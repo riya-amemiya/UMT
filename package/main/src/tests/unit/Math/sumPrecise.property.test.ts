@@ -63,9 +63,7 @@ describe("sumPrecise properties", () => {
     );
   });
 
-  // Returns NaN for sumPrecise([Infinity]), because the compensation term
-  // becomes Infinity - Infinity; Infinity is expected.
-  it.fails("returns the infinity contained in an otherwise finite array", async () => {
+  it("returns the infinity contained in an otherwise finite array", async () => {
     await assert(
       property(
         array(integer()),

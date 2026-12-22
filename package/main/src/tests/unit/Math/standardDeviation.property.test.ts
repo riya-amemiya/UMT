@@ -62,9 +62,7 @@ describe("standardDeviation properties", () => {
     );
   });
 
-  // Returns 0 for standardDeviation([0, 0.001]), because variance rounds the
-  // squared deviation 2.5e-7 away; 0.0005 is expected.
-  it.fails("does not lose deviations below 1e-3", async () => {
+  it("does not lose deviations below 1e-3", async () => {
     await assert(
       property(
         integer({ min: 1, max: 999 }),

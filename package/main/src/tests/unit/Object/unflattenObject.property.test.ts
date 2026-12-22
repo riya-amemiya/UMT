@@ -5,6 +5,8 @@ import {
   constantFrom,
   dictionary,
   integer,
+  letrec,
+  oneof,
   property,
   string,
   tuple,
@@ -13,6 +15,7 @@ import {
 
 import { flattenObject } from "@/Object/flattenObject";
 import { get } from "@/Object/get";
+import { has } from "@/Object/has";
 import { unflattenObject } from "@/Object/unflattenObject";
 
 const separator = constantFrom(".", "/", "::", "->", "__");
@@ -31,6 +34,10 @@ const entries = integer({ min: 1, max: 4 }).chain((length) =>
 );
 
 describe("unflattenObject properties", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(Object.prototype, "a");
+  });
+
   it("stores every value at its split path", async () => {
     await assert(
       property(entries, separator, (pairs, glue) => {
@@ -72,21 +79,87 @@ describe("unflattenObject properties", () => {
     );
   });
 
-  // { a: { x: 1 }, "a.b": 2 } comes back changed to { a: { x: 1, b: 2 }, "a.b": 2 },
-  // because the object stored at "a" is extended in place.
-  it.fails("does not change an object value that another path extends", async () => {
+  it("does not change a value that other paths extend", async () => {
+    const shortKey = constantFrom("a", "b", "0", "1");
+    const { value: nestedValue } = letrec<{ value: unknown }>((tie) => ({
+      value: oneof(
+        { maxDepth: 2 },
+        constantFrom<unknown>(1, "text", null),
+        array(tie("value"), { maxLength: 3 }),
+        dictionary(shortKey, tie("value"), { maxKeys: 3 }),
+      ),
+    }));
     await assert(
       property(
-        constantFrom("a"),
-        constantFrom("b"),
-        integer(),
-        (parent, child, value) => {
-          const inner = { x: 1 };
-          unflattenObject({ [parent]: inner, [`${parent}.${child}`]: value });
-          expect(inner).toEqual({ x: 1 });
+        nestedValue,
+        array(array(shortKey, { minLength: 1, maxLength: 3 })),
+        (value, extensions) => {
+          const flat = {
+            top: value,
+            ...Object.fromEntries(
+              extensions.map((path) => [["top", ...path].join("."), 2]),
+            ),
+          };
+          const before = JSON.stringify(flat);
+          const nested = unflattenObject(flat);
+          expect(JSON.stringify(flat)).toBe(before);
+          const lastPath = Object.keys(flat).at(-1) ?? "";
+          expect(get(nested, lastPath)).toBe(get(flat, [lastPath]));
         },
       ),
-      { examples: [["a", "b", 2]] },
+      {
+        examples: [
+          [{ a: 1 }, [["b"]]],
+          [{ a: { b: 1 } }, [["a", "0"]]],
+        ],
+      },
+    );
+  });
+
+  it("extends a copy of an array or object value", async () => {
+    await assert(
+      property(
+        array(integer(), { minLength: 1 }),
+        dictionary(segment, integer()),
+        integer(),
+        (values, object, value) => {
+          expect(
+            unflattenObject({
+              list: values,
+              "list.0": value,
+              object,
+              "object./": value,
+            }),
+          ).toEqual({
+            list: values.with(0, value),
+            object: { ...object, "/": value },
+          });
+        },
+      ),
+    );
+  });
+
+  it("stores every path in own properties of the result", async () => {
+    const inheritedName = constantFrom(
+      "__proto__",
+      "constructor",
+      "toString",
+      "a",
+    );
+    const before = Reflect.ownKeys(Object.prototype);
+    await assert(
+      property(
+        array(inheritedName, { minLength: 1, maxLength: 4 }),
+        integer(),
+        (path, value) => {
+          const nested = unflattenObject({ [path.join(".")]: value });
+          expect(has(nested, path)).toBe(true);
+          expect(get(nested, path)).toBe(value);
+          expect(Object.getPrototypeOf(nested)).toBe(Object.prototype);
+          expect(Reflect.ownKeys(Object.prototype)).toEqual(before);
+        },
+      ),
+      { examples: [[["__proto__", "a"], 1]] },
     );
   });
 });

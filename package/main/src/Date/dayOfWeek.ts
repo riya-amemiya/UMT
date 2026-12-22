@@ -1,7 +1,6 @@
 import type { HoursTypeInt } from "$/clock/hoursTypeInt";
 import type { DayTypeInt } from "$/date/dayTypeInt";
 import type { MonTypeInt } from "$/date/monTypeInt";
-import { newDateInt } from "@/Date/new";
 import { now } from "@/Date/now";
 
 /**
@@ -21,10 +20,12 @@ export const dayOfWeek = <T extends MonTypeInt>(
 ) => {
   const nowTime = now(timeDifference);
   return properties
-    ? newDateInt(
-        properties.year ?? nowTime.getFullYear(),
-        properties.mon ?? ((nowTime.getMonth() + 1) as MonTypeInt),
-        properties.day ?? (nowTime.getDate() as DayTypeInt<T>),
-      ).getDay()
-    : nowTime.getDay();
+    ? new Date(
+        Date.UTC(
+          properties.year ?? nowTime.getUTCFullYear(),
+          (properties.mon ?? nowTime.getUTCMonth() + 1) - 1,
+          properties.day ?? nowTime.getUTCDate(),
+        ),
+      ).getUTCDay()
+    : nowTime.getUTCDay();
 };

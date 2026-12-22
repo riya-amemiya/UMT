@@ -54,9 +54,10 @@ describe("memoize properties", () => {
         array(operationArbitrary, { maxLength: 60 }),
         (options, operations) => {
           vi.useFakeTimers();
-          const computed: { key: unknown }[] = [];
+          const computed: unknown[] = [];
           const memoized = memoize((key: unknown) => {
-            const value = { key };
+            // Every third result is undefined, which is a value like any other.
+            const value = computed.length % 3 === 2 ? undefined : { key };
             computed.push(value);
             return value;
           }, options);
@@ -80,7 +81,9 @@ describe("memoize properties", () => {
                 model.shift();
               }
               expect(result).toBe(computed.at(-1));
-              expect(result.key).toBe(key);
+              expect(result).toEqual(
+                computed.length % 3 === 0 ? undefined : { key },
+              );
               model.push({
                 key,
                 value: result,
@@ -132,9 +135,7 @@ describe("memoize properties", () => {
     );
   });
 
-  // A stored undefined counts as a cache miss: the function runs on every call,
-  // although "results are cached" and memoizeAsync does cache undefined.
-  it.fails("computes once per key whatever the function returns", async () => {
+  it("computes once per key whatever the function returns", async () => {
     await assert(
       property(anything(), integer({ min: 2, max: 5 }), (result, callCount) => {
         let computeCount = 0;

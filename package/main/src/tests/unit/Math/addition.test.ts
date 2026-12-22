@@ -51,4 +51,15 @@ describe("addition", () => {
     );
     expect(addition(Number.MIN_VALUE, -Number.MIN_VALUE)).toBe(0);
   });
+
+  it("should add numbers that print with an exponent", () => {
+    expect(addition(0.1, 1e-7)).toBe(0.100_000_1);
+    expect(addition(1.5e-7, 1.5e-7)).toBe(3e-7);
+    expect(addition(123.456, 1.5e-20)).toBe(123.456);
+  });
+
+  it("should stay finite when only the scaled values overflow", () => {
+    expect(addition(1e300, 1e-300)).toBe(1e300);
+    expect(addition(Number.MAX_VALUE, 0.5)).toBe(Number.MAX_VALUE);
+  });
 });

@@ -16,7 +16,6 @@ import { getValue } from "@/String/formatString/getValue";
 const key = string({ minLength: 1, unit: "grapheme" })
   .map((text) => text.replaceAll(/[.[\]]/g, ""))
   .filter((text) => text !== "");
-const singleLineKey = key.filter((text) => !/[\n\r\u2028\u2029]/.test(text));
 
 describe("getValue properties", () => {
   it("follows a dotted path to the value stored there", async () => {
@@ -34,7 +33,7 @@ describe("getValue properties", () => {
   it("counts array indices from either end", async () => {
     await assert(
       property(
-        singleLineKey,
+        key,
         key,
         array(anything(), { minLength: 1 }),
         nat(),
@@ -54,9 +53,7 @@ describe("getValue properties", () => {
     );
   });
 
-  // Returns undefined for { "\n": [7] } and "\n[0]" instead of 7, although the
-  // path "\n" finds the array: the index pattern does not match line breaks.
-  it.fails("reads an array index after a key with a line break", async () => {
+  it("reads an array index after a key with a line break", async () => {
     await assert(
       property(
         constantFrom("\n", "\r", "\u2028", "\u2029"),

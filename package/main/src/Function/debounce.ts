@@ -69,14 +69,17 @@ export const debounce = <T extends (...arguments_: unknown[]) => unknown>(
   const thisReference = { value: undefined as unknown };
   let lastCallTime = 0;
 
+  const invoke = (arguments_: Parameters<T>) => {
+    // Cleared first, so that a call made by function_ itself is kept.
+    lastArguments = undefined;
+    function_.apply(thisReference.value, arguments_);
+  };
+
   const trailingEdge = () => {
     timerId = undefined;
-    if (!isTrailing || lastArguments === undefined) {
-      return;
+    if (isTrailing && lastArguments !== undefined) {
+      invoke(lastArguments);
     }
-
-    function_.apply(thisReference.value, lastArguments);
-    lastArguments = undefined;
   };
 
   const scheduleCheck = () => {
@@ -102,15 +105,13 @@ export const debounce = <T extends (...arguments_: unknown[]) => unknown>(
     thisReference.value = this;
     lastCallTime = Date.now();
 
-    const isFirstCall = timerId === undefined;
-
-    if (isLeading && isFirstCall) {
-      function_.apply(thisReference.value, lastArguments);
-      lastArguments = undefined;
+    if (timerId !== undefined) {
+      return;
     }
 
-    if (isFirstCall) {
-      scheduleCheck();
+    scheduleCheck();
+    if (isLeading) {
+      invoke(arguments_);
     }
   } as DebouncedFunction<T>;
 

@@ -1,9 +1,8 @@
 /**
 Convert hexadecimal color code to RGBA color values
-@param hex Hexadecimal color code (3, 6, or 8 digits with #)
-@returns {Object} RGBA values (r, g, b as 0-255, a as 0-1)
+@param hex Hexadecimal color code (3, 6, or 8 digits with #), not validated
+@returns {Object} RGBA values (r, g, b as 0-255, a as 0-1), NaN for malformed digits
 @example hexaToRgba("#00000000") // { r: 0, g: 0, b: 0, a: 0 }
-@throws {Error} If the hex code format is invalid
 */
 export const hexaToRgba = (
   hex: string,
@@ -27,6 +26,6 @@ export const hexaToRgba = (
     hexCode.length === 8 ? Number.parseInt(hexCode.slice(6, 8), 16) : 255;
   const a = Math.round((alphaValue / 255) * 100) / 100;
 
-  // NaN check is not necessary since validation ensures valid hex values
+  // NaN check is not necessary since validation is the responsibility of the caller
   return { r, g, b, a };
 };

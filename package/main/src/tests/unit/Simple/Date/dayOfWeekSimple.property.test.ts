@@ -26,8 +26,12 @@ const hours = integer({ min: 0, max: 23 }).map(
   (value) => value as HoursTypeInt,
 );
 const separator = constantFrom("-", ":", "/");
-// getTimezoneOffset() of hosts at or east of UTC.
-const easternOffset = constantFrom(0, -60, -330, -540, -840);
+const hosts = constantFrom(
+  { zone: "Asia/Tokyo", timezoneOffset: -540 },
+  { zone: "UTC", timezoneOffset: 0 },
+  { zone: "America/New_York", timezoneOffset: 300 },
+  { zone: "America/Los_Angeles", timezoneOffset: 480 },
+);
 
 describe("dayOfWeekSimple properties", () => {
   beforeEach(() => {
@@ -36,18 +40,24 @@ describe("dayOfWeekSimple properties", () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
-  it("returns the calendar weekday for every format on hosts at or east of UTC", async () => {
+  it("returns the calendar weekday for every format on every host", async () => {
     await assert(
       property(
         calendarDate,
         separator,
         constantFrom(1, 2),
-        easternOffset,
-        ({ year, mon, day, weekday }, mark, digits, offset) => {
-          vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(offset);
+        hosts,
+        (
+          { year, mon, day, weekday },
+          mark,
+          digits,
+          { zone, timezoneOffset },
+        ) => {
+          vi.stubEnv("TZ", zone);
+          expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(timezoneOffset);
           const text = [
             year,
             String(mon).padStart(digits, "0"),
@@ -60,23 +70,16 @@ describe("dayOfWeekSimple properties", () => {
           );
         },
       ),
-    );
-  });
-
-  // In New York (getTimezoneOffset() = 300) dayOfWeekSimple("2022-01-02")
-  // returns 6 (Saturday) instead of 0 (Sunday): the negative offset is used as
-  // the hour of the day and moves the date back to January 1.
-  it.fails("returns the calendar weekday on hosts west of UTC", async () => {
-    await assert(
-      property(
-        calendarDate,
-        constantFrom(60, 210, 300, 480, 660),
-        ({ year, mon, day, weekday }, offset) => {
-          vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(offset);
-          expect(dayOfWeekSimple({ year, mon, day })).toBe(weekday);
-        },
-      ),
-      { examples: [[{ year: 2022, mon: 1, day: 2 as 1, weekday: 0 }, 300]] },
+      {
+        examples: [
+          [
+            { year: 2022, mon: 1, day: 2 as 1, weekday: 0 },
+            "-",
+            2,
+            { zone: "America/New_York", timezoneOffset: 300 },
+          ],
+        ],
+      },
     );
   });
 
@@ -85,14 +88,15 @@ describe("dayOfWeekSimple properties", () => {
       property(
         calendarDate,
         hours,
-        easternOffset,
-        ({ year, mon, day, weekday }, timeDifference, offset) => {
-          vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(offset);
-          // The shifted clock is read with local getters, so noon is local too.
-          vi.setSystemTime(
-            new Date(year, mon - 1, day, 12).getTime() -
-              timeDifference * 60 * 60 * 1000,
-          );
+        hosts,
+        (
+          { year, mon, day, weekday },
+          timeDifference,
+          { zone, timezoneOffset },
+        ) => {
+          vi.stubEnv("TZ", zone);
+          expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(timezoneOffset);
+          vi.setSystemTime(Date.UTC(year, mon - 1, day, 12 - timeDifference));
           expect(dayOfWeekSimple(undefined, timeDifference)).toBe(weekday);
           expect(dayOfWeekSimple({}, timeDifference)).toBe(weekday);
           expect(dayOfWeekSimple({ mon, day }, timeDifference)).toBe(weekday);

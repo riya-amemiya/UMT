@@ -1,5 +1,14 @@
 import type { SimplifiedUserAgentInfoBrowser } from "$/ua/simplifiedUserAgentInfoBrowser";
 
+// Edge puts a version after its token ("Edg/", "EdgA/", "EdgiOS/", "Edge/"),
+// unlike device names such as "motorola edge 30".
+const EDGE_PATTERN = /\bedg[a-z]*\//i;
+const INTERNET_EXPLORER_PATTERN = /msie|trident/i;
+const FIREFOX_PATTERN = /firefox|fxios/i;
+const OPERA_PATTERN = /opr\//i;
+const CHROME_PATTERN = /chrome|crios/i;
+const SAFARI_PATTERN = /safari/i;
+
 /**
 Extracts browser information from a User-Agent string
 
@@ -15,22 +24,22 @@ const browser = extractBrowserFromUserAgent(navigator.userAgent);
 export const extractBrowserFromUserAgent = (
   ua: string,
 ): SimplifiedUserAgentInfoBrowser => {
-  if (/edg(e)?/i.test(ua)) {
+  if (EDGE_PATTERN.test(ua)) {
     return "edge";
   }
-  if (/msie|trident/i.test(ua)) {
+  if (INTERNET_EXPLORER_PATTERN.test(ua)) {
     return "ie";
   }
-  if (/firefox|fxios/i.test(ua)) {
+  if (FIREFOX_PATTERN.test(ua)) {
     return "firefox";
   }
   // Opera uses Chromium, so check for OPR before Chrome
-  if (/opr\//i.test(ua)) {
+  if (OPERA_PATTERN.test(ua)) {
     return "other";
   }
-  if (/chrome|crios/i.test(ua)) {
+  if (CHROME_PATTERN.test(ua)) {
     return "chrome";
   }
   // Safari check should be last as Chrome/Firefox on iOS also include Safari in UA
-  return /safari/i.test(ua) ? "safari" : "other";
+  return SAFARI_PATTERN.test(ua) ? "safari" : "other";
 };

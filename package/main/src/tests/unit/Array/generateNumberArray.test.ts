@@ -198,4 +198,8 @@ describe("generateNumberArray", () => {
       expect(item).toBeLessThanOrEqual(1.5);
     }
   });
+
+  it("should end at max for steps that print with an exponent", () => {
+    expect(generateNumberArray(3, 0, 5e-7)).toEqual([0, 2.5e-7, 5e-7]);
+  });
 });

@@ -1,4 +1,4 @@
-import { assert, boolean, double, integer, property } from "fast-check";
+import { assert, double, integer, property } from "fast-check";
 
 import { hslaToRgba } from "@/Color/hslaToRgba";
 import { rgbaToHsla } from "@/Color/rgbaToHsla";
@@ -6,10 +6,8 @@ import { rgbaToHsla } from "@/Color/rgbaToHsla";
 const channel = integer({ min: 0, max: 255 });
 const wholeDegree = integer({ min: 0, max: 360 });
 const percentage = integer({ min: 0, max: 10_000 }).map((n) => n / 100);
-// The arithmetic drops up to two terms below 1e-6 (see addition and
-// multiplication), and the function rounds each channel to two decimals.
-const LOST_TERMS = 255 * 2e-6;
-const ROUNDING = 0.005 + LOST_TERMS;
+// Each channel is rounded to two decimals.
+const ROUNDING = 0.005 + 1e-9;
 
 // HSL to RGB as given in CSS Color Module Level 4, on a 0-255 scale.
 const cssHslToRgb = (h: number, s: number, l: number) =>
@@ -22,32 +20,16 @@ const cssHslToRgb = (h: number, s: number, l: number) =>
   });
 
 describe("hslaToRgba properties", () => {
-  it("matches the CSS formula for hues in whole degrees", async () => {
-    await assert(
-      property(wholeDegree, percentage, percentage, (h, s, l) => {
-        const { r, g, b, a } = hslaToRgba(h, s, l);
-        const expected = cssHslToRgb(h, s, l);
-        expect(a).toBe(1);
-        for (const [index, value] of [r, g, b].entries()) {
-          expect(Math.abs(value - expected[index])).toBeLessThanOrEqual(
-            ROUNDING,
-          );
-        }
-      }),
-    );
-  });
-
-  // hslaToRgba(120.5, 100, 50) returns { r: 0, g: 255, b: 21.25, a: 1 }, the
-  // color of hue 125; hue 120.5 is { r: 0, g: 255, b: 2.13, a: 1 }.
-  it.fails("matches the CSS formula for hues with decimals", async () => {
+  it("matches the CSS formula", async () => {
     await assert(
       property(
         integer({ min: 0, max: 36_000 }).map((n) => n / 100),
         percentage,
         percentage,
         (h, s, l) => {
-          const { r, g, b } = hslaToRgba(h, s, l);
+          const { r, g, b, a } = hslaToRgba(h, s, l);
           const expected = cssHslToRgb(h, s, l);
+          expect(a).toBe(1);
           for (const [index, value] of [r, g, b].entries()) {
             expect(Math.abs(value - expected[index])).toBeLessThanOrEqual(
               ROUNDING,
@@ -59,35 +41,36 @@ describe("hslaToRgba properties", () => {
     );
   });
 
-  it("restores a color with two channel levels converted by rgbaToHsla", async () => {
-    // Two levels give a hue that is a multiple of 60, so only the rounding of
-    // saturation, lightness and the result remains.
-    const tolerance = 0.005 * (5.1 + 1.275 + 1) + LOST_TERMS;
+  it("treats hues that are whole turns apart as the same color", async () => {
     await assert(
       property(
-        channel,
-        channel,
-        boolean(),
-        boolean(),
-        boolean(),
-        (first, second, red, green, blue) => {
-          const color = [red, green, blue].map((flag) =>
-            flag ? first : second,
+        wholeDegree,
+        integer({ min: -3, max: 3 }),
+        percentage,
+        percentage,
+        (h, turns, s, l) => {
+          expect(hslaToRgba(h + turns * 360, s, l)).toEqual(
+            hslaToRgba(h, s, l),
           );
-          const [r, g, b] = color;
-          const hsla = rgbaToHsla({ r, g, b });
-          const restored = hslaToRgba(hsla.h, hsla.s, hsla.l, hsla.a);
-          for (const [index, value] of [
-            restored.r,
-            restored.g,
-            restored.b,
-          ].entries()) {
-            expect(Math.abs(value - color[index])).toBeLessThanOrEqual(
-              tolerance,
-            );
-          }
         },
       ),
+      { examples: [[120, -1, 100, 50]] },
+    );
+  });
+
+  it("restores a color converted by rgbaToHsla", async () => {
+    // Every rounded value is off by at most 0.005. A channel moves by at most
+    // 5.1 per point of lightness, 1.275 per point of saturation and 4.25 per
+    // degree.
+    const tolerance = 0.005 * (5.1 + 1.275 + 4.25 + 1) + 1e-9;
+    await assert(
+      property(channel, channel, channel, (red, green, blue) => {
+        const { h, s, l, a } = rgbaToHsla({ r: red, g: green, b: blue });
+        const { r, g, b } = hslaToRgba(h, s, l, a);
+        expect(Math.abs(r - red)).toBeLessThanOrEqual(tolerance);
+        expect(Math.abs(g - green)).toBeLessThanOrEqual(tolerance);
+        expect(Math.abs(b - blue)).toBeLessThanOrEqual(tolerance);
+      }),
     );
   });
 

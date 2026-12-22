@@ -27,20 +27,7 @@ const decimal = tuple(integer({ min: -999_999, max: 999_999 }), nat(5));
 const nonZeroDecimal = decimal.filter(([units]) => units !== 0);
 
 describe("division properties", () => {
-  it("stays within a few rounding errors of the exact quotient", async () => {
-    await assert(
-      property(decimal, nonZeroDecimal, (x, y) => {
-        const expected = exactQuotient(x, y);
-        expect(
-          Math.abs(division(toNumber(x), toNumber(y)) - expected),
-        ).toBeLessThanOrEqual(4 * Number.EPSILON * Math.abs(expected));
-      }),
-    );
-  });
-
-  // Returns 0.30000000000000004 for division(0.3, 1) and 28.000000000000004
-  // for division(7, 0.25), although the native operator returns 0.3 and 28.
-  it.fails("has no floating point error in the quotient of decimals", async () => {
+  it("has no floating point error in the quotient of decimals", async () => {
     await assert(
       property(decimal, nonZeroDecimal, (x, y) => {
         expect(division(toNumber(x), toNumber(y)) + 0).toBe(
@@ -58,15 +45,15 @@ describe("division properties", () => {
     );
   });
 
-  // Returns 1.5e-10 for division(1.5e-7, 1).
-  it.fails("divides numbers that print in exponent notation", async () => {
+  it("stays within rounding error of the native quotient at any magnitude", async () => {
+    const magnitude = double({ min: 1e-150, max: 1e150, noNaN: true });
     await assert(
-      property(double({ min: 1e-20, max: 1e-6, noNaN: true }), (x) => {
-        expect(Math.abs(division(x, 1) - x)).toBeLessThanOrEqual(
-          4 * Number.EPSILON * x,
+      property(magnitude, magnitude, (x, y) => {
+        expect(Math.abs(division(x, y) - x / y)).toBeLessThanOrEqual(
+          8 * Number.EPSILON * (x / y),
         );
       }),
-      { examples: [[1.5e-7]] },
+      { examples: [[1.5e-7, 1]] },
     );
   });
 
@@ -84,9 +71,7 @@ describe("division properties", () => {
     );
   });
 
-  // Returns 115 for division(29, 0.25, false), because 29 / 25 * 100 is
-  // 115.99999999999999 before flooring; 116 is expected.
-  it.fails("floors the exact quotient of decimals", async () => {
+  it("floors the exact quotient of decimals", async () => {
     await assert(
       property(
         nat(999_999),

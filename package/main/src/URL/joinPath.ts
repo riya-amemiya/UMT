@@ -1,3 +1,5 @@
+const SLASHES_ONLY_PATTERN = /^\/+$/;
+
 /**
 Joins multiple path segments into a single path,
 normalizing slashes between segments.
@@ -25,14 +27,18 @@ export const joinPath = (...segments: string[]): string => {
   if (segments.length === 0) {
     return "";
   }
+  if (segments.length === 1) {
+    return segments[0];
+  }
 
+  const lastIndex = segments.length - 1;
   const normalized: string[] = [];
   for (let index = 0; index < segments.length; index++) {
     let segment = segments[index];
     if (index > 0) {
       segment = segment.replace(/^\/+/, "");
     }
-    if (index < segments.length - 1) {
+    if (index < lastIndex) {
       segment = segment.replace(/\/+$/, "");
     }
     if (segment.length > 0) {
@@ -40,5 +46,12 @@ export const joinPath = (...segments: string[]): string => {
     }
   }
 
-  return normalized.join("/");
+  // The loop strips a first or last segment of slashes only to nothing.
+  const first = segments[0];
+  const last = segments[lastIndex];
+  const leading = SLASHES_ONLY_PATTERN.test(first) ? first : "";
+  const trailing = SLASHES_ONLY_PATTERN.test(last) ? last : "";
+  return normalized.length === 0
+    ? leading || trailing
+    : leading + normalized.join("/") + trailing;
 };

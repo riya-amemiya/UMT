@@ -33,4 +33,16 @@ describe("sumPrecise", () => {
     const arr = Array.from({ length: 1000 }, () => 0.001);
     expect(sumPrecise(arr)).toBeCloseTo(1, 10);
   });
+
+  it("should return the infinite sum", () => {
+    expect(sumPrecise([Number.POSITIVE_INFINITY])).toBe(
+      Number.POSITIVE_INFINITY,
+    );
+    expect(sumPrecise([1, Number.NEGATIVE_INFINITY, 2])).toBe(
+      Number.NEGATIVE_INFINITY,
+    );
+    expect(
+      sumPrecise([Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]),
+    ).toBeNaN();
+  });
 });

@@ -26,7 +26,7 @@ describe("newDateInt properties", () => {
   );
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it("rebuilds a date from its local fields with a one-based month", async () => {
@@ -47,39 +47,39 @@ describe("newDateInt properties", () => {
     );
   });
 
-  it("falls on the requested day by default at or ahead of UTC", async () => {
+  it("falls on the requested day by default in every local time zone", async () => {
     await assert(
-      property(dates, integer({ min: 0, max: 14 }), (date, offset) => {
-        vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(
-          -offset * 60,
-        );
-        const created = newDateInt(
-          date.getFullYear(),
-          (date.getMonth() + 1) as MonTypeInt,
-          date.getDate() as DayTypeInt<MonTypeInt>,
-        );
-        expect(created.getFullYear()).toBe(date.getFullYear());
-        expect(created.getMonth()).toBe(date.getMonth());
-        expect(created.getDate()).toBe(date.getDate());
-      }),
-    );
-  });
-
-  // The default hour is the UTC offset itself, so at UTC-5 it is -5 and
-  // newDateInt(2025, 1, 1) returns 2024-12-31 19:00 instead of January 1.
-  it.fails("falls on the requested day behind UTC", async () => {
-    vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(300);
-    await assert(
-      property(dates, (date) => {
-        expect(
-          newDateInt(
+      property(
+        dates,
+        constantFrom(
+          { zone: "Pacific/Kiritimati", timezoneOffset: -840 },
+          { zone: "Asia/Tokyo", timezoneOffset: -540 },
+          { zone: "Asia/Kolkata", timezoneOffset: -330 },
+          { zone: "UTC", timezoneOffset: 0 },
+          { zone: "America/New_York", timezoneOffset: 300 },
+          { zone: "America/Los_Angeles", timezoneOffset: 480 },
+        ),
+        (date, { zone, timezoneOffset }) => {
+          vi.stubEnv("TZ", zone);
+          expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(timezoneOffset);
+          const created = newDateInt(
             date.getFullYear(),
             (date.getMonth() + 1) as MonTypeInt,
             date.getDate() as DayTypeInt<MonTypeInt>,
-          ).getDate(),
-        ).toBe(date.getDate());
-      }),
-      { examples: [[new Date(2025, 0, 1, 12)]] },
+          );
+          expect(created.getFullYear()).toBe(date.getFullYear());
+          expect(created.getMonth()).toBe(date.getMonth());
+          expect(created.getDate()).toBe(date.getDate());
+        },
+      ),
+      {
+        examples: [
+          [
+            new Date("2025-01-01T17:00:00Z"),
+            { zone: "America/New_York", timezoneOffset: 300 },
+          ],
+        ],
+      },
     );
   });
 });
@@ -103,7 +103,7 @@ describe("newDateString properties", () => {
     date.toISOString().slice(0, 10) as `${number}-01-01`;
 
   afterEach(() => {
-    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   it("reads the fields as UTC minus the time difference", async () => {
@@ -141,11 +141,14 @@ describe("newDateString properties", () => {
     await assert(
       property(
         days,
-        constantFrom(-840, -330, 0, 210, 720),
-        (day, localOffset) => {
-          vi.spyOn(Date.prototype, "getTimezoneOffset").mockReturnValue(
-            localOffset,
-          );
+        constantFrom(
+          { zone: "Asia/Tokyo", timezoneOffset: -540 },
+          { zone: "UTC", timezoneOffset: 0 },
+          { zone: "America/Los_Angeles", timezoneOffset: 480 },
+        ),
+        (day, { zone, timezoneOffset }) => {
+          vi.stubEnv("TZ", zone);
+          expect(new Date(2025, 0, 1).getTimezoneOffset()).toBe(timezoneOffset);
           expect(newDateString(dateText(day))).toEqual(day);
         },
       ),

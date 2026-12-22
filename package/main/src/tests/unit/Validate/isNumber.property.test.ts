@@ -72,9 +72,7 @@ describe("isNumber properties", () => {
     );
   });
 
-  // The loose check converts its argument with the global isFinite, which
-  // throws a TypeError for bigints and symbols instead of answering false.
-  it.fails("is false for bigints and symbols in loose mode", async () => {
+  it("is false for bigints and symbols in loose mode", async () => {
     await assert(
       property(oneof(bigInt(), constantFrom(Symbol.iterator)), (value) => {
         expect(isNumber(value)).toBe(false);

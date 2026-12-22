@@ -63,11 +63,10 @@ describe("ultraNumberSort properties", () => {
     );
   });
 
-  it("places NaN last in either direction for four or more numbers", async () => {
+  it("places NaN last in either direction", async () => {
     await assert(
       property(
         array(oneof(double(), integer()), {
-          minLength: 4,
           maxLength: 300,
           size: "max",
         }),
@@ -81,10 +80,7 @@ describe("ultraNumberSort properties", () => {
     );
   });
 
-  // ultraNumberSort([NaN, 1]) returns [NaN, 1] and ultraNumberSort([2, NaN, 1])
-  // returns [2, NaN, 1]; the paths for two and three numbers do not look for
-  // NaN, while every longer array gets it at the end.
-  it.fails("places NaN last in either direction for two or three numbers", async () => {
+  it("places NaN last in either direction for two or three numbers", async () => {
     await assert(
       property(
         array(double(), { minLength: 2, maxLength: 3 }),
@@ -95,7 +91,13 @@ describe("ultraNumberSort properties", () => {
           );
         },
       ),
-      { examples: [[[Number.NaN, 1], true]] },
+      {
+        examples: [
+          [[Number.NaN, 1], true],
+          [[1, Number.NaN], false],
+          [[2, Number.NaN, 1], true],
+        ],
+      },
     );
   });
 

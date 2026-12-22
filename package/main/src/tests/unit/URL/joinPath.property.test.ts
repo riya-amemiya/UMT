@@ -3,6 +3,7 @@ import {
   assert,
   constantFrom,
   integer,
+  oneof,
   property,
   string as stringArbitrary,
   tuple,
@@ -14,7 +15,7 @@ const name = stringArbitrary({ unit: "grapheme", minLength: 1 }).filter(
   (text) => !text.includes("/"),
 );
 const slashes = integer({ min: 0, max: 3 }).map((count) => "/".repeat(count));
-// A segment made only of slashes is covered by the two failing properties.
+// Segments made only of slashes have properties of their own.
 const segment = stringArbitrary({
   unit: constantFrom("a", "b", ".", "/"),
 }).filter((text) => !/^\/+$/.test(text));
@@ -35,20 +36,16 @@ describe("joinPath properties", () => {
     );
   });
 
-  it("skips empty segments between names", async () => {
+  it("skips segments that are empty or only slashes between names", async () => {
     await assert(
       property(
         array(name, { minLength: 1 }),
         array(name, { minLength: 1 }),
-        integer({ min: 0, max: 3 }),
-        (before, after, count) => {
-          expect(
-            joinPath(
-              ...before,
-              ...Array.from({ length: count }, () => ""),
-              ...after,
-            ),
-          ).toBe([...before, ...after].join("/"));
+        array(slashes),
+        (before, after, skipped) => {
+          expect(joinPath(...before, ...skipped, ...after)).toBe(
+            [...before, ...after].join("/"),
+          );
         },
       ),
     );
@@ -72,25 +69,47 @@ describe("joinPath properties", () => {
     );
   });
 
-  // joinPath("/", "a") returns "a"; "/a" is expected because the leading slash
-  // of the first segment is preserved.
-  it.fails("preserves the leading slash of a root segment", async () => {
+  it("preserves a first and a last segment of slashes only", async () => {
     await assert(
-      property(name, (text) => {
-        expect(joinPath("/", text)).toBe(`/${text}`);
-      }),
-      { examples: [["a"]] },
+      property(
+        slashes,
+        array(name, { minLength: 1 }),
+        slashes,
+        (leading, names, trailing) => {
+          expect(joinPath(leading, ...names, trailing)).toBe(
+            leading + names.join("/") + trailing,
+          );
+        },
+      ),
+      {
+        examples: [
+          ["/", ["a"], ""],
+          ["", ["a"], "/"],
+        ],
+      },
     );
   });
 
-  // joinPath("a", "/") returns "a"; "a/" is expected because the trailing slash
-  // of the last segment is preserved.
-  it.fails("preserves the trailing slash of a final slash segment", async () => {
+  it("joins roots to one root", async () => {
     await assert(
-      property(name, (text) => {
-        expect(joinPath(text, "/")).toBe(`${text}/`);
+      property(integer({ min: 1, max: 5 }), (count) => {
+        const roots = Array.from({ length: count }, () => "/");
+        expect(joinPath(...roots)).toBe("/");
+        expect(joinPath("", ...roots)).toBe("/");
+        expect(joinPath(...roots, "")).toBe("/");
+        expect(joinPath("", ...roots.map(() => ""))).toBe("");
       }),
-      { examples: [["a"]] },
+    );
+  });
+
+  it("is associative for names and roots", async () => {
+    const nameOrRoot = oneof(constantFrom("/"), name);
+    await assert(
+      property(nameOrRoot, nameOrRoot, nameOrRoot, (first, second, third) => {
+        const joined = joinPath(first, second, third);
+        expect(joinPath(joinPath(first, second), third)).toBe(joined);
+        expect(joinPath(first, joinPath(second, third))).toBe(joined);
+      }),
     );
   });
 });

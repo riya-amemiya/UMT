@@ -60,7 +60,7 @@ export const birthdaySimple = (<T extends MonType>(
   return birthdays instanceof Date
     ? birthday(
         birthdays.getFullYear(),
-        birthdays.getMonth() as MonTypeInt,
+        (birthdays.getMonth() + 1) as MonTypeInt,
         birthdays.getDate() as DayTypeInt<MonTypeInt>,
         timeDifference,
       )

@@ -69,4 +69,18 @@ describe("omitDeep properties", () => {
       }),
     );
   });
+
+  it("keeps symbol properties", async () => {
+    const tag = Symbol("tag");
+    await assert(
+      property(tree, keysArbitrary, integer(), (object, keys, value) => {
+        const result: Record<symbol, unknown> = omitDeep(
+          { ...object, [tag]: value } as Record<string, unknown>,
+          ...keys,
+        );
+        expect(result[tag]).toBe(value);
+      }),
+      { examples: [[{ a: 1 }, ["a"], 2]] },
+    );
+  });
 });

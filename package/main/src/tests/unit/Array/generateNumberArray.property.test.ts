@@ -76,9 +76,7 @@ describe("generateNumberArray properties", () => {
     );
   });
 
-  // generateNumberArray(3, 0, 5e-7) returns [0, 0, 5e-10] instead of ending at
-  // 5e-7: a step written in exponent notation (2.5e-7) is scaled wrongly.
-  it.fails("ends at max when the step is smaller than one millionth", async () => {
+  it("ends at max when the step is smaller than one millionth", async () => {
     await assert(
       property(
         integer({ min: 2, max: 50 }),
@@ -140,9 +138,7 @@ describe("generateNumberArray properties", () => {
     );
   });
 
-  // With Math.random() at 0.9, generateNumberArray(2, 0.5, 1.2, true) returns
-  // [1.5, 1.5], which is above the maximum of 1.2.
-  it.fails("keeps random values within decimal limits", async () => {
+  it("keeps random values within decimal limits", async () => {
     await assert(
       property(
         hundredths,
@@ -157,27 +153,12 @@ describe("generateNumberArray properties", () => {
           }
         },
       ),
-      { examples: [[0.5, 0.7, 0.9]] },
-    );
-  });
-
-  // The random source stays below 0.999999 because the decimal multiplication
-  // rounds a product with a number next to 1 up to the excluded upper end.
-  it("keeps random values within decimal limits that are a whole number apart", async () => {
-    await assert(
-      property(
-        hundredths,
-        nat(1000),
-        double({ min: 0, max: 0.999_999, noNaN: true }),
-        (min, width, random) => {
-          vi.spyOn(Math, "random").mockReturnValue(random);
-          const max = Math.round((min + width) * 100) / 100;
-          for (const value of generateNumberArray(2, min, max, true)) {
-            expect(value).toBeGreaterThanOrEqual(min);
-            expect(value).toBeLessThanOrEqual(max);
-          }
-        },
-      ),
+      {
+        examples: [
+          [0.5, 0.7, 0.9],
+          [0.04, 3, 1 - Number.EPSILON / 2],
+        ],
+      },
     );
   });
 });

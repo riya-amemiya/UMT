@@ -31,9 +31,7 @@ describe("degToRad properties", () => {
     );
   });
 
-  // Returns 2.6179938779914943e-12 for degToRad(1.5e-7), because the exponent
-  // is counted as decimal places; 2.617993877991494e-9 is expected.
-  it.fails("scales angles below 1e-6 degrees", async () => {
+  it("scales angles below 1e-6 degrees", async () => {
     await assert(
       property(double({ min: 1e-100, max: 1e-6, noNaN: true }), (x) => {
         const expected = (x * Math.PI) / 180;

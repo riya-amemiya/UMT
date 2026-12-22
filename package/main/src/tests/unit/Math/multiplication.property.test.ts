@@ -41,9 +41,7 @@ describe("multiplication properties", () => {
     );
   });
 
-  // Returns 3e-10 for multiplication(1.5e-7, 2), because the exponent of
-  // "1.5e-7" is counted as decimal places; 3e-7 is expected.
-  it.fails("returns the exact decimal product of numbers below 1e-6", async () => {
+  it("returns the exact decimal product of numbers below 1e-6", async () => {
     await assert(
       property(
         integer({ min: 1, max: 99 }),
@@ -62,10 +60,10 @@ describe("multiplication properties", () => {
     );
   });
 
-  it("stays within rounding error of the native product for long fractions", async () => {
-    const plainDouble = double({ min: 1e-6, max: 1e6, noNaN: true });
+  it("stays within rounding error of the native product at any magnitude", async () => {
+    const magnitude = double({ min: 1e-150, max: 1e150, noNaN: true });
     await assert(
-      property(plainDouble, plainDouble, (x, y) => {
+      property(magnitude, magnitude, (x, y) => {
         expect(Math.abs(multiplication(x, -y) + x * y)).toBeLessThanOrEqual(
           8 * Number.EPSILON * x * y,
         );

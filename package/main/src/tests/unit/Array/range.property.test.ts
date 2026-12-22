@@ -72,38 +72,30 @@ describe("range properties", () => {
     );
   });
 
-  // range(0, 1, 0.1) ends with 1 instead of 0.9: the accumulated index is
-  // 0.9999999999999999 when it is compared with end.
-  it.fails("excludes end when a decimal step reaches it exactly", async () => {
+  it("excludes end when a decimal step reaches it exactly", async () => {
     await assert(
       property(
         integer({ min: -10_000, max: 10_000 }),
         integer({ min: 1, max: 100 }),
         integer({ min: 1, max: 100 }),
-        (from, length, size) => {
+        sign,
+        constantFrom(8, 100),
+        (from, length, size, direction, parts) => {
           expect(
-            range(from / 100, (from + length * size) / 100, size / 100),
+            range(
+              from / parts,
+              (from + direction * length * size) / parts,
+              (direction * size) / parts,
+            ),
           ).toEqual(
-            Array.from({ length }, (_, index) => (from + index * size) / 100),
+            Array.from(
+              { length },
+              (_, index) => (from + direction * index * size) / parts,
+            ),
           );
         },
       ),
-      { examples: [[0, 10, 10]] },
-    );
-  });
-
-  it("excludes end when it is reached by a step with an exact binary fraction", async () => {
-    await assert(
-      property(
-        integer({ min: -10_000, max: 10_000 }),
-        integer({ min: 1, max: 100 }),
-        integer({ min: 1, max: 100 }),
-        (from, length, size) => {
-          expect(range(from / 8, (from + length * size) / 8, size / 8)).toEqual(
-            Array.from({ length }, (_, index) => (from + index * size) / 8),
-          );
-        },
-      ),
+      { examples: [[0, 10, 10, 1, 100]] },
     );
   });
 });

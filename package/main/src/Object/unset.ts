@@ -30,9 +30,9 @@ const unsetSegments = (value: unknown, segments: string[]): unknown => {
     copy.splice(Number(key), 1);
     return copy;
   }
-  return Object.fromEntries(
-    Object.entries(copy).filter(([entryKey]) => entryKey !== key),
-  );
+  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+  delete copy[key];
+  return copy;
 };
 
 /**

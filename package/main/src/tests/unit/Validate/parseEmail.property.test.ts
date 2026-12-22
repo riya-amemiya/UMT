@@ -22,7 +22,6 @@ const levels: ParseEmailLevel[] = [
 ];
 
 const commentFreeLevels: ParseEmailLevel[] = ["basic", "rfc2822", "rfc5321"];
-const plusLevels: ParseEmailLevel[] = ["basic", "rfc5321", "rfc5322"];
 const modernLevels: ParseEmailLevel[] = ["rfc5321", "rfc5322"];
 const olderLevels: ParseEmailLevel[] = ["rfc822", "rfc2822"];
 
@@ -36,38 +35,22 @@ const splitEmail = (email: string) => ({
 });
 
 describe("parseEmail properties", () => {
-  it("accepts and splits ordinary addresses without a plus at every level", async () => {
+  it("accepts and splits ordinary addresses at every level", async () => {
     await assert(
-      property(shortEmail(), constantFrom(...levels), (address, level) => {
-        const email = address.replaceAll("+", "-");
+      property(shortEmail(), constantFrom(...levels), (email, level) => {
         expect(parseEmail({ email, options: { level } })).toEqual({
           valid: true,
           parts: splitEmail(email),
         });
       }),
-    );
-  });
-
-  it("accepts a plus anywhere in the local part from RFC 5321 on", async () => {
-    await assert(
-      property(shortEmail(), constantFrom(...plusLevels), (email, level) => {
-        expect(parseEmail({ email, options: { level } })).toEqual({
-          valid: true,
-          parts: splitEmail(email),
-        });
-      }),
-      { examples: [["+a+@example.com", "rfc5321"]] },
-    );
-  });
-
-  // "+" is an ordinary atom character in RFC 822 and RFC 2822. The rfc822
-  // level rejects it everywhere, rfc2822 at both ends of the local part.
-  it.fails("accepts a plus in the local part at the older RFC levels", async () => {
-    await assert(
-      property(shortEmail(), constantFrom(...olderLevels), (email, level) => {
-        expect(parseEmail({ email, options: { level } }).valid).toBe(true);
-      }),
-      { examples: [["a+b@example.com", "rfc822"]] },
+      {
+        examples: [
+          ["a+b@example.com", "rfc822"],
+          ["+a@example.com", "rfc2822"],
+          ["a+@example.com", "rfc2822"],
+          ["+a+@example.com", "rfc5321"],
+        ],
+      },
     );
   });
 
@@ -164,7 +147,7 @@ describe("parseEmail properties", () => {
   it("skips comments and spaces around the parts only at levels that allow them", async () => {
     await assert(
       property(
-        shortEmail().map((email) => splitEmail(email.replaceAll("+", "-"))),
+        shortEmail().map(splitEmail),
         string({ maxLength: 10 }).map((text) => text.replaceAll(/[()\\]/g, "")),
         constantFrom(...levels),
         (parts, comment, level) => {
@@ -189,7 +172,7 @@ describe("parseEmail properties", () => {
         array(
           oneof(
             string({ minLength: 1, maxLength: 1 }).filter(
-              (character) => !['"', "\\", "."].includes(character),
+              (character) => character !== '"' && character !== "\\",
             ),
             constantFrom('\\"', "\\\\", "\\@", "\\ "),
           ),
@@ -207,36 +190,17 @@ describe("parseEmail properties", () => {
           );
         },
       ),
+      { examples: [[["a", ".", ".", "b"], "rfc5321"]] },
     );
   });
 
-  // The rfc5321 level forbids ".." in the whole address, but the RFC 5321
-  // Quoted-string allows any dots. rfc822 and rfc5322 accept the same address.
-  it.fails("accepts consecutive dots inside quotes at the RFC 5321 level", async () => {
-    await assert(
-      property(
-        integer({ min: 2, max: 20 }).map((count) => ".".repeat(count)),
-        (dots) => {
-          expect(
-            parseEmail({
-              email: `"a${dots}b"@example.com`,
-              options: { level: "rfc5321" },
-            }).valid,
-          ).toBe(true);
-        },
-      ),
-      { examples: [[".."]] },
-    );
-  });
-
-  it("accepts IPv4 and hexadecimal IPv6 literals only from RFC 5321 on", async () => {
+  it("accepts IPv4 and IPv6 literals only from RFC 5321 on", async () => {
     await assert(
       property(
         oneof(
           ipV4(),
-          ipV6()
-            .filter((address) => !address.includes("."))
-            .map((address) => `IPv6:${address}`),
+          ipV6().map((address) => `IPv6:${address}`),
+          ipV4().map((address) => `IPv6:::ffff:${address}`),
         ),
         constantFrom(...levels),
         (address, level) => {
@@ -250,22 +214,12 @@ describe("parseEmail properties", () => {
           );
         },
       ),
-    );
-  });
-
-  // RFC 5321 IPv6v4-full and IPv6v4-comp allow a dotted IPv4 tail, but the
-  // pattern has no "." after "IPv6:" and rejects the address.
-  it.fails("accepts IPv6 literals that end in an IPv4 address", async () => {
-    await assert(
-      property(ipV4(), constantFrom(...modernLevels), (address, level) => {
-        expect(
-          parseEmail({
-            email: `user@[IPv6:::ffff:${address}]`,
-            options: { level },
-          }).valid,
-        ).toBe(true);
-      }),
-      { examples: [["1.2.3.4", "rfc5321"]] },
+      {
+        examples: [
+          ["IPv6:::ffff:1.2.3.4", "rfc5321"],
+          ["IPv6:::ffff:1.2.3.4", "rfc5322"],
+        ],
+      },
     );
   });
 });

@@ -76,10 +76,7 @@ describe("solveEquation properties", () => {
     );
   });
 
-  // Returns [1, 2] for 30000000x + y = 30000001 and x + y = 2, because the
-  // elimination factor prints as "3.3333333333333334e-8" and is multiplied
-  // wrongly; [1, 1] is expected.
-  it.fails("solves systems whose coefficients differ by more than six orders of magnitude", async () => {
+  it("solves systems whose coefficients differ by more than six orders of magnitude", async () => {
     const unknown = integer({ min: -100, max: 100 });
     await assert(
       property(

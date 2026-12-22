@@ -2,6 +2,7 @@ import {
   assert,
   constantFrom,
   integer,
+  nat,
   property,
   string,
   stringMatching,
@@ -47,15 +48,32 @@ describe("regexMatch properties", () => {
     );
   });
 
-  // pattern.test() advances lastIndex of a global or sticky pattern, so the
-  // second call returns false for a string that the first call accepted.
-  it.fails("gives the same answer when it is called twice", async () => {
+  it("gives the same answer when it is called twice", async () => {
     await assert(
       property(string(), constantFrom("g", "y"), (value, flag) => {
         const { validate } = regexMatch(new RegExp("a", flag));
-        expect(validate(`a${value}`)).toBe(validate(`a${value}`));
+        expect(validate(`a${value}`)).toBe(true);
+        expect(validate(`a${value}`)).toBe(true);
       }),
       { examples: [["", "g"]] },
+    );
+  });
+
+  it("neither reads nor changes lastIndex of the pattern", async () => {
+    await assert(
+      property(
+        string({ unit: constantFrom("a", "b") }),
+        constantFrom("", "g", "y", "gy"),
+        nat(5),
+        (value, flags, lastIndex) => {
+          const pattern = new RegExp("a", flags);
+          pattern.lastIndex = lastIndex;
+          expect(regexMatch(pattern).validate(value)).toBe(
+            flags.includes("y") ? value.startsWith("a") : value.includes("a"),
+          );
+          expect(pattern.lastIndex).toBe(lastIndex);
+        },
+      ),
     );
   });
 });

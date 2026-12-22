@@ -26,7 +26,7 @@ const typeValidator = (type: string) => (value: unknown) => ({
 
 const entriesArbitrary = () =>
   dictionary(
-    string().filter((key) => key !== "__proto__"),
+    string(),
     record({
       type: constantFrom(...typeNames),
       value: oneof(string(), integer(), boolean(), constant(undefined)),
@@ -111,9 +111,7 @@ describe("partial properties", () => {
     );
   });
 
-  // The new shape is filled by plain assignment, so an own "__proto__" key sets
-  // its prototype instead and the validator of that key is lost.
-  it.fails("keeps a validator whose key is __proto__", async () => {
+  it("keeps a validator whose key is __proto__", async () => {
     await assert(
       property(string(), (key) => {
         const source = object({ [key]: never("forbidden") });

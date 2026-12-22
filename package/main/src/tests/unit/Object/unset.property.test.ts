@@ -2,7 +2,6 @@ import {
   anything,
   array,
   assert,
-  constant,
   constantFrom,
   dictionary,
   integer,
@@ -109,17 +108,18 @@ describe("unset properties", () => {
     );
   });
 
-  // Returns {} for { a: 1, [Symbol("tag")]: 2 } and "a". The symbol property is
-  // not on the path, and unset keeps it when the path is missing.
-  it.fails("keeps symbol properties when it removes a string key", async () => {
+  it("keeps symbol properties beside the path", async () => {
     const tag = Symbol("tag");
     await assert(
-      property(constant("a"), integer(), (key, value) => {
-        expect(
-          Object.getOwnPropertySymbols(unset({ [key]: 1, [tag]: value }, key)),
-        ).toEqual([tag]);
+      property(segment, segment, integer(), (key, target, value) => {
+        const result = unset({ [key]: { [key]: 1, [tag]: value } }, [
+          key,
+          target,
+        ]);
+        expect(result[key][tag]).toBe(value);
+        expect(Object.hasOwn(result[key], key)).toBe(key !== target);
       }),
-      { examples: [["a", 2]] },
+      { examples: [["a", "a", 2]] },
     );
   });
 });

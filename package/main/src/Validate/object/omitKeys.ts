@@ -37,14 +37,10 @@ export const omitKeys = <T extends ObjectShape, K extends readonly (keyof T)[]>(
     InferObject<Omit<T, K[number]>>,
     InferObject<Omit<T, K[number]>>
   > => {
-  const sourceShape = validator.shape;
   const omittedKeys = new Set<keyof T>(keys);
-  const nextShape = {} as ObjectShape;
-  for (const key in sourceShape) {
-    if (!omittedKeys.has(key)) {
-      nextShape[key] = sourceShape[key];
-    }
-  }
+  const nextShape: ObjectShape = Object.fromEntries(
+    Object.entries(validator.shape).filter(([key]) => !omittedKeys.has(key)),
+  );
   return object(nextShape, message) as unknown as ObjectValidator<
     Omit<T, K[number]>
   > &

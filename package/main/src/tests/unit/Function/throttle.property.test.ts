@@ -2,6 +2,7 @@ import {
   anything,
   array,
   assert,
+  boolean,
   constantFrom,
   integer,
   object,
@@ -13,7 +14,8 @@ import {
 import { throttle } from "@/Function/throttle";
 
 type Operation =
-  { type: "call" | "cancel" | "flush" } | { type: "advance"; ms: number };
+  | { type: "call" | "cancel" | "flush" }
+  | { type: "advance"; ms: number };
 
 interface Invocation {
   time: number;
@@ -169,24 +171,46 @@ describe("throttle properties", () => {
     );
   });
 
-  // The context is cleared after the invocation, which also drops the one of a
-  // call made by the function itself: flush() and its timer throw a TypeError.
-  it.fails("invokes a call made from inside the throttled function", async () => {
+  it("invokes a call made from inside the function at the end of the window or on flush", async () => {
     await assert(
-      property(integer({ min: 1, max: 100 }), (wait) => {
-        vi.useFakeTimers();
-        const log: unknown[] = [];
-        const throttled = throttle((value) => {
-          log.push(value);
-          if (value === "outer") {
-            throttled("inner");
+      property(
+        integer({ min: 1, max: 100 }),
+        integer({ min: 1, max: 5 }),
+        boolean(),
+        (wait, depth, isFlushed) => {
+          vi.useFakeTimers();
+          const start = Date.now();
+          const log: Invocation[] = [];
+          const throttled = throttle((value) => {
+            log.push({ time: Date.now() - start, value });
+            if (log.length <= depth) {
+              throttled(log.length);
+            }
+          }, wait);
+          throttled(0);
+          for (let call = 0; call < depth; call++) {
+            expect(throttled.pending()).toBe(true);
+            if (isFlushed) {
+              throttled.flush();
+            } else {
+              vi.advanceTimersByTime(wait);
+            }
           }
-        }, wait);
-        throttled("outer");
-        throttled.flush();
-        expect(log).toEqual(["outer", "inner"]);
-      }),
-      { examples: [[10]] },
+          expect(log).toEqual(
+            Array.from({ length: depth + 1 }, (_, value) => ({
+              time: isFlushed ? 0 : wait * value,
+              value,
+            })),
+          );
+          expect(throttled.pending()).toBe(false);
+        },
+      ),
+      {
+        examples: [
+          [10, 1, true],
+          [10, 1, false],
+        ],
+      },
     );
   });
 });

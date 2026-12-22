@@ -20,20 +20,6 @@ export const ultraNumberSort = (
   // more general element kind, which makes every later element access slower.
   const result = array.slice();
 
-  if (length === 2) {
-    if (result[0] > result[1] === ascending) {
-      const temporary = result[0];
-      result[0] = result[1];
-      result[1] = temporary;
-    }
-    return result;
-  }
-
-  if (length === 3) {
-    inlineSort3(result, ascending);
-    return result;
-  }
-
   // For small-medium arrays, skip integer/range analysis
   if (length <= 128) {
     for (let index = 0; index < length; index++) {
@@ -42,6 +28,21 @@ export const ultraNumberSort = (
         return handleNaNSort(result, ascending);
       }
     }
+
+    if (length === 2) {
+      if (result[0] > result[1] === ascending) {
+        const temporary = result[0];
+        result[0] = result[1];
+        result[1] = temporary;
+      }
+      return result;
+    }
+
+    if (length === 3) {
+      inlineSort3(result, ascending);
+      return result;
+    }
+
     numericQuickSort(result, length - 1, ascending);
     return result;
   }

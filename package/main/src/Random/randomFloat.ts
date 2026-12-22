@@ -1,3 +1,13 @@
+const previousDouble = (value: number): number => {
+  const halfStep = Math.max(
+    Math.abs(value) * (Number.EPSILON / 2),
+    Number.MIN_VALUE,
+  );
+  const lower = value - halfStep;
+  // Half a step can round back to the value itself.
+  return lower < value ? lower : value - 2 * halfStep;
+};
+
 /**
 Returns a random float in the half-open interval `[min, max)`.
 @param {number} min - Inclusive lower bound
@@ -6,5 +16,8 @@ Returns a random float in the half-open interval `[min, max)`.
 @example
 randomFloat(0, 1); // 0.000... up to but not including 1
 */
-export const randomFloat = (min: number, max: number): number =>
-  Math.random() * (max - min) + min;
+export const randomFloat = (min: number, max: number): number => {
+  const value = Math.random() * (max - min) + min;
+  // Rounding can carry the sum up to max or slightly above it.
+  return value >= max && min < max ? previousDouble(max) : value;
+};

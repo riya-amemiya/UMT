@@ -18,10 +18,7 @@ import {
 import { formatString } from "@/String/formatString";
 
 const identifier = stringMatching(/^[a-z]\w{0,8}$/);
-// U+0000 and U+0001 stand for escaped braces inside formatString.
-const text = string({ unit: "binary" }).map((value) =>
-  value.replaceAll("\u0000", "").replaceAll("\u0001", ""),
-);
+const text = string({ unit: "binary" });
 const literal = text.map((value) => value.replaceAll(/[{}]/g, ""));
 const value = oneof(text, integer(), double(), boolean());
 const parts = array(tuple(literal, value), { minLength: 1 });
@@ -75,9 +72,7 @@ describe("formatString properties", () => {
     );
   });
 
-  // Returns "{" for ("{0}", "\u0000"): the value is caught by the step that
-  // turns the internal brace markers back into braces. Expected "\u0000".
-  it.fails("inserts any string verbatim", async () => {
+  it("inserts any string verbatim", async () => {
     await assert(
       property(string({ unit: "binary" }), (item) => {
         expect(formatString("{0}", item)).toBe(item);

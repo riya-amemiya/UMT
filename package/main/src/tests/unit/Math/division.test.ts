@@ -110,4 +110,27 @@ describe("division function", () => {
     expect(division(2, 0.5)).toBe(4);
     expect(division(0.5, 2)).toBe(0.25);
   });
+
+  it("should round the quotient of decimals only once", () => {
+    expect(division(0.3, 1)).toBe(0.3);
+    expect(division(7, 0.25)).toBe(28);
+    expect(division(29, 0.25, false)).toEqual([116, 4]);
+  });
+
+  it("should divide numbers that print with an exponent", () => {
+    expect(division(1.5e-7, 1)).toBe(1.5e-7);
+    expect(division(1.5e-30, 1)).toBe(1.5e-30);
+    expect(division(1, 1e-30)).toBe(1e30);
+    expect(division(1.5e21, 0.5)).toBe(3e21);
+    expect(division(1.5e21, 7, false)).toEqual([
+      Math.floor(1.5e21 / 7),
+      1.5e21 % 7,
+    ]);
+  });
+
+  it("should stay finite when only the scaled values overflow", () => {
+    expect(division(1e308, 2.5)).toBe(4e307);
+    expect(division(0.5, 1e308)).toBe(5e-309);
+    expect(division(1e300, 1e-300)).toBe(Number.POSITIVE_INFINITY);
+  });
 });

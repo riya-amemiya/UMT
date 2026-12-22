@@ -124,14 +124,14 @@ describe("addDuration properties", () => {
     );
   });
 
-  // For year 0 the length of the target month is read from 1900, so January 31
-  // plus one month gives February 28. Year 0 is a leap year: expected February 29.
-  it.fails("reaches February 29 in leap years below 100", async () => {
+  it("reaches February 29 in leap years below 100", async () => {
     await assert(
       property(nat(24), (cycle) => {
         const date = new Date(0);
         date.setFullYear(cycle * 4, 0, 31);
-        expect(addDuration(date, 1, "M").getDate()).toBe(29);
+        const leapDay = addDuration(date, 1, "M");
+        expect(leapDay.getDate()).toBe(29);
+        expect(addDuration(leapDay, cycle * -4, "y").getDate()).toBe(29);
       }),
       { examples: [[0]] },
     );

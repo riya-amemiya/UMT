@@ -44,9 +44,7 @@ describe("deburr properties", () => {
     );
   });
 
-  // Returns "" for "^": \p{Diacritic} also holds the ASCII characters "^" and
-  // "`", which are not combining marks. Expected "^".
-  it.fails("keeps printable ASCII text unchanged", async () => {
+  it("keeps printable ASCII text unchanged", async () => {
     await assert(
       property(string(), (text) => {
         expect(deburr(text)).toBe(text);
@@ -55,20 +53,7 @@ describe("deburr properties", () => {
     );
   });
 
-  it("keeps printable ASCII text without ^ and ` unchanged", async () => {
-    await assert(
-      property(
-        string().map((text) => text.replaceAll(/[`^]/g, "")),
-        (text) => {
-          expect(deburr(text)).toBe(text);
-        },
-      ),
-    );
-  });
-
-  // Returns "コヒ" for "コーヒー": the prolonged sound mark is a letter with the
-  // Diacritic property, not a combining mark. Expected "コーヒー".
-  it.fails("keeps katakana without voiced marks unchanged", async () => {
+  it("keeps katakana without voiced marks unchanged", async () => {
     await assert(
       property(string({ unit: constantFrom("コ", "ヒ", "ー") }), (text) => {
         expect(deburr(text)).toBe(text);

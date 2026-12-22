@@ -54,9 +54,7 @@ describe("gcd properties", () => {
     );
   });
 
-  // Returns 0 for gcd(1e-7, 2e-7), because neither "1e-7" nor "2e-7" contains a
-  // decimal point and both are rounded to 0; 1e-7 is expected.
-  it.fails("returns the greatest common divisor of numbers below 1e-6", async () => {
+  it("returns the greatest common divisor of numbers below 1e-6", async () => {
     await assert(
       property(
         integer({ min: 1, max: 999 }),

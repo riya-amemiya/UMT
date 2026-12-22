@@ -24,5 +24,6 @@ export const sumPrecise = (numbers: number[]): number => {
     sum = t;
   }
 
-  return sum + compensation;
+  // The compensation is NaN once the sum is infinite
+  return Number.isFinite(sum) ? sum + compensation : sum;
 };

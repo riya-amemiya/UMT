@@ -93,9 +93,7 @@ describe("correlationCoefficient properties", () => {
     );
   });
 
-  // Returns about 0.403 instead of 1 for [1.5e-7, 2.5e-7, 4.5e-7] against
-  // [15, 25, 45], because average returns 0 for the small side.
-  it.fails("does not depend on the scale of one side", async () => {
+  it("does not depend on the scale of one side", async () => {
     await assert(
       property(points, integer({ min: 6, max: 12 }), (pairs, scale) => {
         expect(

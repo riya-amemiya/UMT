@@ -232,6 +232,33 @@ describe("pickDeep function", () => {
     expect(result.a).not.toBe(object.a);
   });
 
+  test("should pick array elements into an object", () => {
+    const object = { a: ["x", "y"] };
+
+    const result = pickDeep(object, "a.1");
+
+    expect(result).toEqual({ a: { "1": "y" } });
+  });
+
+  test("should ignore inherited properties", () => {
+    const object = Object.create({ a: { b: 1 } }) as { a: { b: number } };
+
+    expect(pickDeep(object, "a")).toEqual({});
+    expect(pickDeep(object, "a.b")).toEqual({});
+  });
+
+  test("should copy an own __proto__ property as an own property", () => {
+    const object = JSON.parse('{"__proto__": {"a": 1, "b": 2}}') as Record<
+      string,
+      unknown
+    >;
+
+    const result = pickDeep(object, "__proto__.a");
+
+    expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
+    expect(Object.entries(result)).toEqual([["__proto__", { a: 1 }]]);
+  });
+
   test("should handle undefined values as valid leaves", () => {
     const object = { a: { b: undefined, c: 1 } };
 

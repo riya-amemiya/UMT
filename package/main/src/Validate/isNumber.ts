@@ -11,13 +11,9 @@ const isNumber = <T extends boolean>(
   number: unknown,
   loose: T = true as T,
 ): number is T extends true ? number | string : number => {
-  if (typeof number === "object" || Array.isArray(number)) {
-    return false;
-  }
-  return number !== null && typeof number !== "boolean" && loose
-    ? // biome-ignore lint/suspicious/noGlobalIsFinite: ignore
-      isFinite(number as number)
-    : Number.isFinite(number);
+  return Number.isFinite(
+    loose && typeof number === "string" ? Number(number) : number,
+  );
 };
 
 export { isNumber };

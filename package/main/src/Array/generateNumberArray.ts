@@ -41,13 +41,9 @@ export const generateNumberArray = (
       }
       return result;
     }
+    const range = Math.floor(subtract(actualMax, min)) + 1;
     for (let index = 0; index < actualLength; index++) {
-      result[index] = addition(
-        Math.floor(
-          multiplication(Math.random(), addition(subtract(actualMax, min), 1)),
-        ),
-        min,
-      );
+      result[index] = addition(Math.floor(Math.random() * range), min);
     }
     return result;
   }

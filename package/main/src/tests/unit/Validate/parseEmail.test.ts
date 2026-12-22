@@ -1084,4 +1084,77 @@ describe("email", () => {
       parseEmail({ email: atLimit, options: { level: "basic" } }).valid,
     ).toBeTruthy();
   });
+
+  it("runs in linear time on long local parts with many atoms", () => {
+    const levels: ParseEmailLevel[] = [
+      "basic",
+      "rfc822",
+      "rfc2822",
+      "rfc5321",
+      "rfc5322",
+    ];
+
+    // The longest input has 320 characters, the most that is evaluated
+    for (const count of [16, 24, 28, 64, 159]) {
+      const email = `""${".a".repeat(count)}`;
+      for (const level of levels) {
+        const start = performance.now();
+        expect(parseEmail({ email, options: { level } }).valid).toBe(false);
+        expect(performance.now() - start).toBeLessThan(1000);
+      }
+    }
+  });
+
+  it("RFC 5322: handles a quoted word followed by atoms", () => {
+    const validLocals = [
+      '"a".b',
+      '"".a.b.c',
+      '"a b".c-d.e+f',
+      `"a".${"b".repeat(64)}`,
+      `""${".a".repeat(150)}`,
+    ];
+    for (const local of validLocals) {
+      expect(
+        parseEmail({
+          email: `${local}@example.com`,
+          options: { level: "rfc5322" },
+        }),
+      ).toEqual({ valid: true, parts: { local, domain: "example.com" } });
+    }
+
+    const invalidEmails = [
+      '"a"b@example.com',
+      '"a".@example.com',
+      '"a"..b@example.com',
+      '"a".b.@example.com',
+      '"a".b c@example.com',
+      '"a".b.c',
+      `"a".${"b".repeat(65)}@example.com`,
+      `""${".a".repeat(150)}@example`,
+    ];
+    for (const email of invalidEmails) {
+      expect(parseEmail({ email, options: { level: "rfc5322" } })).toEqual({
+        valid: false,
+      });
+    }
+  });
+
+  it("RFC 5321/5322: requires a complete IPv4 tail in IPv6 literals", () => {
+    const levels: ParseEmailLevel[] = ["rfc5321", "rfc5322"];
+    const literals = [
+      { literal: "[IPv6:::ffff:192.0.2.1]", valid: true },
+      { literal: "[IPv6:0:0:0:0:0:ffff:192.0.2.1]", valid: true },
+      { literal: "[IPv6:192.0.2.1]", valid: false },
+      { literal: "[IPv6:::ffff:192.0.2]", valid: false },
+      { literal: "[IPv6:::ffff:192.0.2.1.1]", valid: false },
+      { literal: "[IPv6:::192.0.2.1:ffff]", valid: false },
+    ];
+    for (const level of levels) {
+      for (const { literal, valid } of literals) {
+        expect(
+          parseEmail({ email: `user@${literal}`, options: { level } }).valid,
+        ).toBe(valid);
+      }
+    }
+  });
 });

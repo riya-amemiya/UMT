@@ -4,10 +4,7 @@ import { decodeBase64Url } from "@/String/decodeBase64Url";
 import { encodeBase64Url } from "@/String/encodeBase64Url";
 import { toBase64 } from "@/String/toBase64";
 
-// fromBase64 drops a leading byte order mark; see its property tests.
-const text = string({ unit: "binary" }).filter(
-  (value) => !value.startsWith("\uFEFF"),
-);
+const text = string({ unit: "binary" });
 
 describe("decodeBase64Url properties", () => {
   it("inverts encodeBase64Url", async () => {
@@ -15,6 +12,7 @@ describe("decodeBase64Url properties", () => {
       property(text, (value) => {
         expect(decodeBase64Url(encodeBase64Url(value))).toBe(value);
       }),
+      { examples: [["\uFEFFa"]] },
     );
   });
 

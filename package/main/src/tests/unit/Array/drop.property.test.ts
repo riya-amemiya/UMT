@@ -83,33 +83,23 @@ describe("drop properties", () => {
     );
   });
 
-  it("returns an empty array when n exceeds the length for left", async () => {
+  it("returns an empty array when n exceeds the length", async () => {
     await assert(
-      property(array(anything()), integer({ min: 1 }), (values, excess) => {
-        expect(drop(values, values.length + excess, "left")).toEqual([]);
-      }),
-    );
-  });
-
-  // drop([1, 2, 3], 4, "right") returns [1, 2] instead of []: the end of the
-  // slice becomes negative and counts from the end of the array.
-  it.fails("returns an empty array when n exceeds the length for right", async () => {
-    await assert(
-      property(array(anything()), integer({ min: 1 }), (values, excess) => {
-        expect(drop(values, values.length + excess, "right")).toEqual([]);
-      }),
-      { examples: [[[1, 2, 3], 1]] },
-    );
-  });
-
-  // drop([1, 2, 3], 4, "between") returns [1, 2] instead of [], for the same
-  // reason.
-  it.fails("returns an empty array when n exceeds the length for between", async () => {
-    await assert(
-      property(array(anything()), integer({ min: 1 }), (values, excess) => {
-        expect(drop(values, values.length + excess, "between")).toEqual([]);
-      }),
-      { examples: [[[1, 2, 3], 1]] },
+      property(
+        array(anything()),
+        integer({ min: 1 }),
+        direction,
+        (values, excess, side) => {
+          expect(drop(values, values.length + excess, side)).toEqual([]);
+        },
+      ),
+      {
+        examples: [
+          [[1, 2, 3], 1, "left"],
+          [[1, 2, 3], 1, "right"],
+          [[1, 2, 3], 1, "between"],
+        ],
+      },
     );
   });
 });

@@ -65,22 +65,6 @@ describe("calculatorCore properties", () => {
     );
   });
 
-  it("multiplies the last two numbers before adding when both are positive", async () => {
-    await assert(
-      property(
-        nat(9999),
-        constantFrom("+", "-"),
-        factor,
-        factor,
-        (x, operator, y, z) => {
-          expect(calculatorCore(`${x}${operator}${y}*${z}`)).toBe(
-            String(operator === "+" ? x + y * z : x - y * z),
-          );
-        },
-      ),
-    );
-  });
-
   it("rounds a quotient to ten decimals", async () => {
     await assert(
       property(integer({ min: -9999, max: 9999 }), factor, (x, y) => {
@@ -99,9 +83,7 @@ describe("calculatorCore properties", () => {
     );
   });
 
-  // Returns "100" for "10-2*0" and "104" for "10-2^2", because "-2" is read as
-  // a negative factor and the operator is lost unless the result is negative.
-  it.fails("keeps the operator in front of a product or a power", async () => {
+  it("keeps the operator in front of a product or a power", async () => {
     await assert(
       property(
         nat(999),
@@ -118,9 +100,7 @@ describe("calculatorCore properties", () => {
     );
   });
 
-  // Returns "1" for "8/2*4", because products are resolved before quotients;
-  // "16" is expected.
-  it.fails("resolves products and quotients from left to right", async () => {
+  it("resolves products and quotients from left to right", async () => {
     await assert(
       property(factor, factor, factor, (x, y, z) => {
         expect(calculatorCore(`${x * y}/${y}*${z}`)).toBe(String(x * z));
@@ -129,9 +109,15 @@ describe("calculatorCore properties", () => {
     );
   });
 
-  // Returns "64" for "2^2*3", because the last operator is resolved first;
-  // "12" is expected.
-  it.fails("resolves a power before the product that follows it", async () => {
+  it("resolves a chain of powers from the right", async () => {
+    await assert(
+      property(nat(5), nat(3), nat(2), (x, y, z) => {
+        expect(calculatorCore(`${x}^${y}^${z}`)).toBe(String(x ** (y ** z)));
+      }),
+    );
+  });
+
+  it("resolves a power before the product that follows it", async () => {
     await assert(
       property(nat(9), nat(3), factor, (base, exponent, z) => {
         expect(calculatorCore(`${base}^${exponent}*${z}`)).toBe(
@@ -142,9 +128,7 @@ describe("calculatorCore properties", () => {
     );
   });
 
-  // Returns "0.000001" for "1/10000000+1", because the quotient "1e-7" is read
-  // back as "1e" followed by "-7+1"; "1.0000001" is expected.
-  it.fails("continues with quotients below 1e-6", async () => {
+  it("continues with quotients below 1e-6", async () => {
     await assert(
       property(
         integer({ min: 1, max: 9 }),
@@ -160,9 +144,7 @@ describe("calculatorCore properties", () => {
     );
   });
 
-  // Returns "964374239.0000001" for "964374239", because rounding to ten
-  // decimals multiplies by 1e10 beyond the safe integers.
-  it.fails("returns an integer unchanged", async () => {
+  it("returns an integer unchanged", async () => {
     await assert(
       property(nat(), (x) => {
         expect(calculatorCore(String(x))).toBe(String(x));

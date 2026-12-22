@@ -43,7 +43,7 @@ export function keyBy<T>(
 Normalizes the iteratee function
 */
 function normalizeIteratee<T>(iteratee?: Iteratee<T>): IterateeFunction<T> {
-  if (!iteratee) {
+  if (iteratee == null) {
     return (value) => value as unknown as PropertyName;
   }
   return typeof iteratee === "function"

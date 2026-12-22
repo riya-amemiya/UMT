@@ -85,9 +85,7 @@ describe("deviationValueSimple properties", () => {
     );
   });
 
-  // deviationValueSimple(60, [4.8]) returns 552000000000000060 instead of 50:
-  // the computed average is 4.800000000000001, so the spread is not quite zero.
-  it.fails("is 50 for any value when every score is the same decimal", async () => {
+  it("is 50 for any value when every score is the same decimal", async () => {
     await assert(
       property(
         score,
@@ -103,9 +101,7 @@ describe("deviationValueSimple properties", () => {
     );
   });
 
-  // deviationValueSimple(0.002, [0.001, 0.002]) returns 50 instead of 60: the
-  // squared differences (2.5e-7) are lost, so the spread looks like zero.
-  it.fails("gives two different scores 40 and 60 however close they are", async () => {
+  it("gives two different scores 40 and 60 however close they are", async () => {
     await assert(
       property(
         integer({ min: 1, max: 1000 }),

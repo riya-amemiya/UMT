@@ -7,8 +7,10 @@ import type { FormatData } from "$/string/formatString/formatData";
 import type { FormatOptions } from "$/string/formatString/formatOptions";
 import type { FormatValue } from "$/string/formatString/formatValue";
 
-const ESCAPED_OPEN_BRACE = "\u{0}";
-const ESCAPED_CLOSE_BRACE = "\u{1}";
+// Matches an escaped brace, or a placeholder whose content may hold escaped
+// braces. Runs of closing braces pair up from the left, so the brace that
+// closes a placeholder is never followed by another one.
+const TOKEN_PATTERN = /{{|}}|{((?:}}|[^}])[^}]*(?:}}[^}]*)*)}(?!})/g;
 
 /**
 Replaces placeholders in a template string with specified values.
@@ -111,10 +113,6 @@ export function formatString(
   optionsOrSecondValue?: FormatOptions | FormatValue,
   ...restValues: FormatValue[]
 ): string {
-  const escapedTemplate = template
-    .replaceAll("{{", ESCAPED_OPEN_BRACE)
-    .replaceAll("}}", ESCAPED_CLOSE_BRACE);
-
   const { data, options } = detectMode(
     dataOrFirstValue,
     optionsOrSecondValue,
@@ -123,9 +121,16 @@ export function formatString(
 
   const formatters = { ...defaultFormatters, ...options.formatters };
 
-  const result = escapedTemplate.replaceAll(
-    /{([^}]+)}/g,
-    (match, content: string) => {
+  return template.replaceAll(
+    TOKEN_PATTERN,
+    (match, escapedContent: string | undefined) => {
+      if (escapedContent === undefined) {
+        return match.charAt(0);
+      }
+
+      const content = escapedContent
+        .replaceAll("{{", "{")
+        .replaceAll("}}", "}");
       const [pathAndFormatter, defaultValue] = content
         .split("|")
         .map((part) => part.trim());
@@ -142,7 +147,7 @@ export function formatString(
 
       if (value === undefined || value === null) {
         if (defaultValue === undefined) {
-          return match;
+          return `{${content}}`;
         }
         value = defaultValue;
       }
@@ -152,8 +157,4 @@ export function formatString(
         : String(value);
     },
   );
-
-  return result
-    .replaceAll(ESCAPED_OPEN_BRACE, "{")
-    .replaceAll(ESCAPED_CLOSE_BRACE, "}");
 }

@@ -20,7 +20,8 @@ export const hslaToRgba = (
   l: number,
   a = 1,
 ): { r: number; g: number; b: number; a: number } => {
-  const hue = division(division(h, 360, false)[1], 360);
+  const degrees = h % 360;
+  const hue = division(degrees < 0 ? degrees + 360 : degrees, 360);
   const saturation = division(clamp(s, 0, 100), 100);
   const lightness = division(clamp(l, 0, 100), 100);
 

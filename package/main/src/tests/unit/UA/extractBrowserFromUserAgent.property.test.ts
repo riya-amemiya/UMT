@@ -124,22 +124,21 @@ describe("extractBrowserFromUserAgent properties", () => {
     );
   });
 
-  // Returns "edge" for Chrome on a Motorola Edge phone, because /edg(e)?/
-  // matches the device model; "chrome" is expected.
-  it.fails("is not misled by an Android device model named edge", async () => {
+  it("is not misled by an Android device model named edge", async () => {
     await assert(
       property(
-        constantFrom("motorola edge 30", "motorola edge 40 pro"),
+        constantFrom("motorola edge 30", "motorola edge 40 pro", "edge"),
         version,
-        (model, chromium) => {
+        constantFrom(["", "chrome"], [" EdgA/100.0.0.0", "edge"]),
+        (model, chromium, [suffix, browser]) => {
           expect(
             extractBrowserFromUserAgent(
-              `Mozilla/5.0 (Linux; Android 13; ${model}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromium} Mobile Safari/537.36`,
+              `Mozilla/5.0 (Linux; Android 13; ${model}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${chromium} Mobile Safari/537.36${suffix}`,
             ),
-          ).toBe("chrome");
+          ).toBe(browser);
         },
       ),
-      { examples: [["motorola edge 30", "100.0.0.0"]] },
+      { examples: [["motorola edge 30", "100.0.0.0", ["", "chrome"]]] },
     );
   });
 });

@@ -44,4 +44,22 @@ describe("subtract function", () => {
   it("should keep 0.3 - 0.1 exact", () => {
     expect(subtract(0.3, 0.1)).toBe(0.2);
   });
+
+  it("should subtract numbers that print with an exponent", () => {
+    expect(subtract(1, 1.5e-7)).toBe(0.999_999_85);
+    expect(subtract(1.5e-7, 0.5e-7)).toBe(1e-7);
+    expect(subtract(1.5e21, 0.5)).toBe(1.5e21);
+  });
+
+  it("should stay finite when only the scaled values overflow", () => {
+    expect(subtract(1e308, 0.25)).toBe(1e308);
+    expect(subtract(1e300, 1e-300)).toBe(1e300);
+  });
+
+  it("should stay within rounding error for numbers with 16 digits or more", () => {
+    expect(subtract(1.1, 0.123_456_789_012_345_68)).toBeCloseTo(
+      0.976_543_210_987_654_3,
+      14,
+    );
+  });
 });

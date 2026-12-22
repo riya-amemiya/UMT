@@ -157,7 +157,10 @@ const sortRange = <T>(
   compareFunction: CompareFunction<T>,
   insertionSortThreshold: number,
 ): void => {
+  // A threshold below 1 leaves empty and single-element ranges to this check;
+  // partition needs two elements.
   if (
+    start >= end ||
     applyInsertionSortIfNeeded(
       array,
       start,

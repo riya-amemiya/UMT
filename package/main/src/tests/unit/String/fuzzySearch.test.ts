@@ -65,4 +65,10 @@ describe("fuzzySearch", () => {
     const result = fuzzySearch("ab", ["da"], 0.5);
     expect(result).toEqual([]);
   });
+
+  it("should include an item whose score equals the threshold", () => {
+    expect(fuzzySearch("hello", ["helo"], 0.8)).toEqual([
+      { item: "helo", score: 0.8 },
+    ]);
+  });
 });

@@ -27,9 +27,7 @@ describe("toKelvin properties", () => {
     );
   });
 
-  // Returns 273.15 for toKelvin(1.5e-7), because numbers that print in exponent
-  // notation are rounded away; 273.15000015 is expected.
-  it.fails("shifts temperatures below 1e-6", async () => {
+  it("shifts temperatures below 1e-6", async () => {
     await assert(
       property(
         integer({ min: 1, max: 99 }),

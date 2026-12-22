@@ -1,4 +1,4 @@
-import { assert, constantFrom, integer, nat, property } from "fast-check";
+import { assert, integer, nat, property } from "fast-check";
 
 import { roundOf } from "@/Math/roundOf";
 
@@ -45,26 +45,14 @@ describe("roundOf properties", () => {
     );
   });
 
-  it("rounds to tens, hundreds and thousands for negative precision", async () => {
+  it("rounds to a multiple of a power of ten for negative precision", async () => {
     await assert(
-      property(units, constantFrom(-1, -2, -3), (value, precision) => {
-        const rounded = roundOf(value, precision);
-        expect(Number.isInteger(rounded / 10 ** -precision)).toBe(true);
+      property(units, integer({ min: 1, max: 9 }), (value, exponent) => {
+        const rounded = roundOf(value, -exponent);
+        expect(Number.isInteger(rounded / 10 ** exponent)).toBe(true);
         expect(Math.abs(rounded - value)).toBeLessThanOrEqual(
-          10 ** -precision / 2,
+          10 ** exponent / 2,
         );
-      }),
-    );
-  });
-
-  // Returns 99999.99999999999 or 100000.00000000001, depending on the engine,
-  // for roundOf(123456, -5), because 10 ** -5 is not exact; 100000 is expected.
-  it.fails("returns a multiple of the power of ten for precision below -3", async () => {
-    await assert(
-      property(units, integer({ min: 4, max: 9 }), (value, exponent) => {
-        expect(
-          Number.isInteger(roundOf(value, -exponent) / 10 ** exponent),
-        ).toBe(true);
       }),
       { examples: [[123_456, 5]] },
     );

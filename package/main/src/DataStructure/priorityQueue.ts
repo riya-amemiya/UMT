@@ -54,6 +54,9 @@ console.log(queue.peekPriority()); // 3
 export class PriorityQueue<T> {
   private heap: { value: T; priority: number }[] = [];
   private minPriority = 0;
+  // Insertion order of back elements whose priority could not be lowered.
+  private backOrders?: WeakMap<{ value: T; priority: number }, number>;
+  private backCount = 0;
   private readonly comparator?: (
     a: { value: T; priority: number },
     b: { value: T; priority: number },
@@ -140,7 +143,28 @@ export class PriorityQueue<T> {
   private precedes(index: number, index_: number): boolean {
     return this.comparator
       ? this.comparator(this.heap[index], this.heap[index_]) < 0
-      : this.heap[index].priority > this.heap[index_].priority;
+      : this.heap[index].priority > this.heap[index_].priority ||
+          this.precedesInTie(index, index_);
+  }
+
+  /**
+  Orders two elements of equal priority: back elements come out after the
+  others and in insertion order.
+  @param index - First index
+  @param index_ - Second index
+  @returns True if the first element comes out first
+  */
+  private precedesInTie(index: number, index_: number): boolean {
+    const orders = this.backOrders;
+    if (orders === undefined) {
+      return false;
+    }
+    const element = this.heap[index];
+    const other = this.heap[index_];
+    return (
+      element.priority === other.priority &&
+      (orders.get(element) ?? 0) < (orders.get(other) ?? 0)
+    );
   }
 
   /**
@@ -166,7 +190,8 @@ export class PriorityQueue<T> {
       const parentIndex = Math.floor((currentIndex - 1) / 2);
       const isOrdered = this.comparator
         ? this.comparator(this.heap[currentIndex], this.heap[parentIndex]) >= 0
-        : this.heap[currentIndex].priority <= this.heap[parentIndex].priority;
+        : this.heap[currentIndex].priority <= this.heap[parentIndex].priority &&
+          !this.precedesInTie(currentIndex, parentIndex);
       if (isOrdered) {
         break;
       }
@@ -268,7 +293,9 @@ export class PriorityQueue<T> {
   This element will be dequeued last (FIFO for equal lowest priority).
   It is assigned a priority one below the current minimum, so with a custom
   comparator its position follows how the comparator orders that priority.
-  
+  A minimum that subtracting one does not change (such as -Infinity) is used
+  as it is.
+
   @param value - The value to add
   @example
   ```typescript
@@ -285,7 +312,13 @@ export class PriorityQueue<T> {
   */
   enqueueBack(value: T): void {
     const newPriority = this.minPriority - 1;
-    this.heap.push({ value, priority: newPriority });
+    const element = { value, priority: newPriority };
+    if (newPriority === this.minPriority) {
+      this.backOrders ??= new WeakMap();
+      this.backCount += 1;
+      this.backOrders.set(element, this.backCount);
+    }
+    this.heap.push(element);
     this.minPriority = newPriority;
     this.heapifyUp(this.heap.length - 1);
   }
@@ -366,6 +399,7 @@ export class PriorityQueue<T> {
   clear(): void {
     this.heap = [];
     this.minPriority = 0;
+    this.backOrders = undefined;
   }
 
   /**

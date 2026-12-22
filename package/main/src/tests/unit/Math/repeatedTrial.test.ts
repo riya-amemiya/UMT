@@ -16,4 +16,11 @@ describe("repeatedTrial", () => {
     expect(repeatedTrial(2, 1, { x: 1, y: 2 })).toEqual([1, 2]);
     expect(repeatedTrial(3, 2, { x: 1, y: 3 })).toEqual([2, 9]);
   });
+
+  it("should return NaN for more successes than trials", () => {
+    expect(repeatedTrial(2, 3, { x: 1, y: 2 })).toEqual([
+      Number.NaN,
+      Number.NaN,
+    ]);
+  });
 });

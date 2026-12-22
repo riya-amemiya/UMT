@@ -2,7 +2,6 @@ import {
   anything,
   array,
   assert,
-  constant,
   constantFrom,
   dictionary,
   letrec,
@@ -16,7 +15,7 @@ import { isPlainObject } from "@/Object/isPlainObject";
 import { unflattenObject } from "@/Object/unflattenObject";
 
 const separator = constantFrom(".", "/", "::", "->", "__");
-const key = string({ minLength: 1 }).filter((text) => !/[./:>_-]/.test(text));
+const key = string().filter((text) => !/[./:>_-]/.test(text));
 const { tree } = letrec<{ tree: Record<string, unknown> }>((tie) => ({
   tree: dictionary(
     key,
@@ -31,7 +30,7 @@ const { tree } = letrec<{ tree: Record<string, unknown> }>((tie) => ({
 }));
 
 describe("flattenObject properties", () => {
-  it("is undone by unflattenObject when no key is empty or contains the separator", async () => {
+  it("is undone by unflattenObject when no key contains the separator", async () => {
     await assert(
       property(tree, separator, (object, glue) => {
         expect(unflattenObject(flattenObject(object, glue), glue)).toEqual(
@@ -64,15 +63,14 @@ describe("flattenObject properties", () => {
     );
   });
 
-  // Returns { a: 1 } for { "": { a: 1 } }. The joined path of ["", "a"] is ".a".
-  it.fails("prefixes the children of an empty top-level key with the separator", async () => {
+  it("prefixes the children of an empty top-level key with the separator", async () => {
     await assert(
-      property(constant(""), key, constant(1), (top, child, value) => {
-        expect(flattenObject({ [top]: { [child]: value } })).toEqual({
-          [`${top}.${child}`]: value,
+      property(key, (child) => {
+        expect(flattenObject({ "": { [child]: 1 } })).toEqual({
+          [`.${child}`]: 1,
         });
       }),
-      { examples: [["", "a", 1]] },
+      { examples: [["a"]] },
     );
   });
 });

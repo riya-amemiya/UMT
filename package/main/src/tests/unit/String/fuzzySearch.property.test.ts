@@ -10,17 +10,15 @@ import {
 import { fuzzySearch } from "@/String/fuzzySearch";
 import { stringSimilarity } from "@/String/stringSimilarity";
 
-const word = string({ unit: constantFrom("a", "b", "A", "B", "é", "😀") });
+const word = string({ unit: constantFrom("a", "b", "A", "é", "İ", "😀") });
 const query = string({
   minLength: 1,
-  unit: constantFrom("a", "b", "A", "B", "é", "😀"),
+  unit: constantFrom("a", "b", "A", "é", "İ", "😀"),
 });
 const threshold = double({ max: 1, min: 0, noNaN: true });
 
 describe("fuzzySearch properties", () => {
-  // Returns [] for ("hello", ["helo"], 0.8) although "helo" scores 0.8: the
-  // allowed distance is floor(5 * (1 - 0.8)) = floor(0.9999999999999998) = 0.
-  it.fails("finds every item whose score reaches the threshold", async () => {
+  it("finds the items whose score reaches the threshold and no others", async () => {
     await assert(
       property(query, array(word), threshold, (text, items, limit) => {
         expect(
@@ -41,30 +39,7 @@ describe("fuzzySearch properties", () => {
     );
   });
 
-  it("splits items at the threshold, up to rounding noise at the boundary", async () => {
-    await assert(
-      property(query, array(word), threshold, (text, items, limit) => {
-        const found = fuzzySearch(text, items, limit).map(({ item }) => item);
-        for (const item of items) {
-          const score = stringSimilarity(
-            text.toLowerCase(),
-            item.toLowerCase(),
-          );
-          if (Math.abs(score - limit) > 1e-9) {
-            expect(found.filter((other) => other === item)).toHaveLength(
-              score > limit
-                ? items.filter((other) => other === item).length
-                : 0,
-            );
-          }
-        }
-      }),
-    );
-  });
-
-  // Returns a score of 1 for ("İa", ["İb"]): "İ" grows to two code units in
-  // lower case, but the comparison stops at the original length.
-  it.fails("gives a score of 1 only to items equal in lower case", async () => {
+  it("gives a score of 1 only to items equal in lower case", async () => {
     await assert(
       property(
         string({ minLength: 1, unit: "grapheme" }),

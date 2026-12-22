@@ -67,9 +67,7 @@ describe("convertCurrency properties", () => {
     );
   });
 
-  // Returns "R$5" for the rates { R: 8, R$: 30 }, because the shorter symbol
-  // matches first and the search stops there; "150" is expected.
-  it.fails("finds a symbol that starts with another configured symbol", async () => {
+  it("finds a symbol that starts with another configured symbol", async () => {
     await assert(
       property(nat(999), nat(99), nat(99), (amount, randRate, realRate) => {
         expect(

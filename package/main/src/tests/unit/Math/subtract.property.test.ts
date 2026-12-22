@@ -37,9 +37,7 @@ describe("subtract properties", () => {
     );
   });
 
-  // Returns 1 for subtract(1, 1.5e-7) and 1.5e-10 for subtract(1.5e-7, 0),
-  // because the exponent of "1.5e-7" is miscounted as decimal places.
-  it.fails("returns the exact decimal difference of numbers below 1e-6", async () => {
+  it("returns the exact decimal difference of numbers below 1e-6", async () => {
     const smallDecimal = tuple(integer({ min: -99, max: 99 }), nat(12));
     await assert(
       property(smallDecimal, array(smallDecimal), (minuend, subtrahends) => {
