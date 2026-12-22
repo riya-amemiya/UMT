@@ -1,73 +1,59 @@
-import { getDecimalScale } from "@/Math/helpers/getDecimalScale";
-import { isExponential } from "@/Math/helpers/isExponential";
-import { shiftDecimal } from "@/Math/helpers/shiftDecimal";
+import { toDecimalUnits } from "./decimalHelpers/toDecimalUnits";
 
-const addNative = (numbers: number[]): number => {
+import { getDecimalScale } from "@/Math/helpers/getDecimalScale";
+
+const sumScaled = (numbers: number[], factor: number): number => {
   const length = numbers.length;
-  let result = 0;
+  let total = 0;
   for (let index = 0; index < length; index++) {
-    result += numbers[index];
+    total += Math.round(numbers[index] * factor);
   }
-  return result;
+  return total / factor;
+};
+
+const sumExact = (numbers: number[], scale: number): number => {
+  let total = 0n;
+  for (const number of numbers) {
+    total += toDecimalUnits(number, scale);
+  }
+  return Number(`${total}e-${scale}`);
 };
 
 /**
 Returns the sum of an array of numbers
+Adds the decimal values of the numbers exactly and rounds the result once.
 @param {number[]} x Array of numbers
 @returns Sum of the array elements
 @example sum([1, 2, 3]); // 6
+@example sum([0.1, 0.2]); // 0.3
 */
 export const sum = (x: number[]): number => {
   const length = x.length;
-
-  if (length === 0) {
-    return 0;
-  }
-
-  // Performance: determine decimal precision once for the entire array,
-  // rather than adding pairwise, which redundantly checks
-  // Number.isInteger() and getDecimalScale() on every accumulator step.
-  // This reduces overhead from O(n) getDecimalScale calls on the
-  // accumulator to a single pass over the input values.
-  let maxDecimal = 0;
-  let hasExponential = false;
-
+  let native = 0;
+  let magnitude = 0;
+  let scale = 0;
+  let allFinite = true;
   for (let index = 0; index < length; index++) {
-    if (Number.isInteger(x[index])) {
+    const number = x[index];
+    native += number;
+    magnitude += Math.abs(number);
+    // Stryker disable next-line ConditionalExpression: integers have no decimals and are finite
+    if (Number.isInteger(number)) {
       continue;
     }
-
-    const decimals = getDecimalScale(x[index]);
-    if (decimals > maxDecimal) {
-      maxDecimal = decimals;
-    }
-    hasExponential ||= isExponential(x[index]);
+    scale = Math.max(scale, getDecimalScale(number));
+    allFinite &&= Number.isFinite(number);
   }
 
-  // Fast path: all integers, just sum directly
-  if (maxDecimal === 0) {
-    return addNative(x);
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: only skips the slower paths
+  if (!allFinite || (scale === 0 && magnitude <= Number.MAX_SAFE_INTEGER)) {
+    return native;
   }
-
-  // Scale to integers, sum, then scale back. Numbers that print with an
-  // exponent can need powers of ten that are not exact, so their decimal
-  // strings are shifted instead.
-  if (hasExponential) {
-    let shifted = 0;
-    for (let index = 0; index < length; index++) {
-      shifted += shiftDecimal(x[index], maxDecimal);
-    }
-    return Number.isSafeInteger(shifted)
-      ? shiftDecimal(shifted, -maxDecimal)
-      : addNative(x);
-  }
-
-  // Single multiplication factor computed once instead of per-element.
-  const scale = 10 ** maxDecimal;
-  let scaled = 0;
-  for (let index = 0; index < length; index++) {
-    scaled += Math.round(x[index] * scale);
-  }
-  // The scaled values can overflow although the sum itself is finite
-  return Number.isFinite(scaled) ? scaled / scale : addNative(x);
+  // Powers of ten are exact up to 10 ** 22, and below 2 ** 50 Math.round
+  // restores every scaled number exactly
+  const factor = 10 ** scale;
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: only skips the slower exact path
+  return scale <= 22 && magnitude * factor < 2 ** 50
+    ? sumScaled(x, factor)
+    : sumExact(x, scale);
 };

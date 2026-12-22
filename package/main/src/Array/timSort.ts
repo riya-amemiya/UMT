@@ -28,6 +28,7 @@ const merge = <T>(
     return;
   }
 
+  // Stryker disable next-line EqualityOperator: one more copied element is never read
   for (let index = 0; index < length1; index++) {
     temporary[index] = array[start + index];
   }
@@ -95,14 +96,17 @@ export const timSort = <T>(
   const n = end - start + 1;
   const minRun = getMinRunLength(n);
 
+  // Stryker disable next-line EqualityOperator: a run of one element is already sorted
   for (let runStart = start; runStart <= end; runStart += minRun) {
     const runEnd = Math.min(runStart + minRun - 1, end);
     insertionSortRange(result, compareFunction, runStart, runEnd);
   }
 
+  // Stryker disable next-line ArrayDeclaration: merge overwrites the elements before it reads them
   const temporary: T[] = [];
 
   for (let size = minRun; size < n; size *= 2) {
+    // Stryker disable next-line EqualityOperator: a part of one element has nothing to merge with
     for (let left = start; left <= end; left += 2 * size) {
       const mid = left + size - 1;
       const right = Math.min(left + 2 * size - 1, end);

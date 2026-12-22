@@ -23,7 +23,7 @@ export const getArraysDiff = <O, T extends unknown[] = unknown[]>(
   const result: unknown[] = [];
   for (const value of merged) {
     if (!duplicates.has(value)) {
-      result.push(value === 0 ? 0 : value);
+      result.push(value);
     }
   }
   return result as unknown as O;
