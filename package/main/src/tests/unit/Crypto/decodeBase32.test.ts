@@ -63,4 +63,8 @@ describe("decodeBase32", () => {
   test("treats a surrogate pair as one non-alphabet symbol", () => {
     expect(Array.from(decodeBase32("\u{1F600}7"))).toEqual([7]);
   });
+
+  test("reads the character after U+FFFF, which is one code unit", () => {
+    expect(Array.from(decodeBase32("\u{FFFF}B"))).toEqual([0]);
+  });
 });

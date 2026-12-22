@@ -61,10 +61,8 @@ export const debounceAsync = <A extends unknown[], R>(
   }) as DebouncedAsyncFunction<A, R>;
 
   debounced.cancel = (): void => {
-    if (timer) {
-      clearTimeout(timer);
-      timer = undefined;
-    }
+    clearTimeout(timer);
+    timer = undefined;
     const { rejecters } = flushPromises();
     for (const rejecter of rejecters) {
       rejecter(new Error("debounceAsync cancelled"));

@@ -14,7 +14,7 @@ export interface RetryOptions {
 const computeDelay = (
   baseDelay: number,
   attemptNumber: number,
-  backoff: NonNullable<RetryOptions["backoff"]>,
+  backoff: RetryOptions["backoff"],
   jitter: boolean,
 ): number => {
   let waitMs = baseDelay;
@@ -51,7 +51,7 @@ export const retry = async <T>(
   const {
     retries = 3,
     delay = 1000,
-    backoff = "fixed",
+    backoff,
     jitter: isJitter = false,
     maxDelay = Number.POSITIVE_INFINITY,
     shouldRetry = () => true,
