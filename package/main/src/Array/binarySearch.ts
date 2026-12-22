@@ -6,6 +6,7 @@ Binary search implementation
 */
 export const binarySearch = (array: number[], target: number): number => {
   let left = 0;
+  // Stryker disable next-line ArithmeticOperator: positions after the end only add steps, and the index of any equal element is right
   let right = array.length - 1;
 
   while (left <= right) {
@@ -15,6 +16,7 @@ export const binarySearch = (array: number[], target: number): number => {
     if (midValue === target) {
       return mid;
     }
+    // Stryker disable next-line EqualityOperator: equal values were returned above
     if (midValue < target) {
       left = mid + 1;
     } else {

@@ -56,4 +56,36 @@ describe("mergeSort", () => {
     const numericCompare = (a: string, b: string) => Number(a) - Number(b);
     expect(mergeSort(array, numericCompare)).toEqual(["1", "2", "10"]);
   });
+
+  it("should keep the order of equal elements", () => {
+    const items = [
+      { key: 1, id: 0 },
+      { key: 0, id: 1 },
+      { key: 1, id: 2 },
+      { key: 0, id: 3 },
+    ];
+    expect(
+      mergeSort(items, (a, b) => a.key - b.key).map((item) => item.id),
+    ).toEqual([1, 3, 0, 2]);
+  });
+
+  it("should not modify the original array", () => {
+    const array = [2, 3, 1];
+    expect(mergeSort(array)).toEqual([1, 2, 3]);
+    expect(array).toEqual([2, 3, 1]);
+  });
+
+  it("should return a new array for short arrays, too", () => {
+    for (const array of [[], [1], [1, 2]]) {
+      expect(mergeSort(array)).toEqual(array);
+      expect(mergeSort(array)).not.toBe(array);
+    }
+  });
+
+  it("should turn holes into undefined", () => {
+    const array = new Array<number>(3);
+    array[0] = 2;
+    array[1] = 1;
+    expect(mergeSort(array)).toStrictEqual([1, 2, undefined]);
+  });
 });

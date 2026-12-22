@@ -2,6 +2,7 @@ import { orderedUnique } from "./setHelpers/orderedUnique";
 
 /**
 Extract common elements from multiple arrays
+Without additional arrays, the result is a copy of the first array.
 @param {T[]} array The first array
 @param {T[][]} arrays Additional arrays to compare
 @returns {O} Array containing common elements
@@ -12,13 +13,14 @@ export const getArraysCommon = <O, T extends unknown[] = unknown[]>(
   ...arrays: T[]
 ): O => {
   if (arrays.length === 0) {
-    return array as unknown as O;
+    return array.slice() as unknown as O;
   }
 
   const THRESHOLD = 120;
 
   // Convert other arrays to Sets for O(1) lookup if they are large enough
   const otherCollections = arrays.map((array_) =>
+    // Stryker disable next-line ConditionalExpression,EqualityOperator: a Set only makes the lookup faster
     array_.length > THRESHOLD ? new Set(array_) : array_,
   );
 
