@@ -1,4 +1,4 @@
-import { assert, property, string } from "fast-check";
+import { array, assert, constantFrom, property, string } from "fast-check";
 
 import { decodeBase64Url } from "@/String/decodeBase64Url";
 import { encodeBase64Url } from "@/String/encodeBase64Url";
@@ -26,6 +26,22 @@ describe("decodeBase64Url properties", () => {
           ),
         ).toBe(value);
       }),
+    );
+  });
+
+  it("ignores ASCII whitespace between any characters", async () => {
+    await assert(
+      property(
+        text,
+        array(constantFrom("", "\t", "\n", "\f", "\r", " "), { minLength: 1 }),
+        (value, gaps) => {
+          const spaced = Array.from(
+            encodeBase64Url(value),
+            (char, index) => char + gaps[index % gaps.length],
+          );
+          expect(decodeBase64Url(gaps[0] + spaced.join(""))).toBe(value);
+        },
+      ),
     );
   });
 
