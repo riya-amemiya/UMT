@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noNodejsModules: values of another realm need node:vm
 import { createContext, runInContext } from "node:vm";
 
 import { isDeepEqual } from "@/Validate/isDeepEqual";
@@ -134,7 +135,10 @@ describe("isDeepEqual", () => {
 
     it("should compare the errors of an AggregateError", () => {
       const aggregate = (...messages: string[]) =>
-        new AggregateError(messages.map((message) => new Error(message)));
+        new AggregateError(
+          messages.map((message) => new Error(message)),
+          "several",
+        );
       expect(isDeepEqual(aggregate("a", "b"), aggregate("a", "b"))).toBe(true);
       expect(isDeepEqual(aggregate("a", "b"), aggregate("a", "c"))).toBe(false);
     });
