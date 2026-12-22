@@ -114,6 +114,19 @@ describe("TTLCache", () => {
   });
 
   describe("maxSize", () => {
+    it("should keep every entry when a full cache updates a key", () => {
+      const cache = new TTLCache<string, number>({
+        defaultTTL: 5000,
+        maxSize: 2,
+      });
+      cache.set("a", 1);
+      cache.set("b", 2);
+      cache.set("b", 3);
+
+      expect(cache.get("a")).toBe(1);
+      expect(cache.get("b")).toBe(3);
+    });
+
     it("should evict oldest entry when maxSize exceeded", () => {
       const cache = new TTLCache<string, number>({
         defaultTTL: 5000,
