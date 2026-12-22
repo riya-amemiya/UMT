@@ -28,6 +28,7 @@ export const mask = (string_: string, options: MaskOptions = {}): string => {
   const { start = 1, end = 1, char = "*" } = options;
   const graphemes = [...string_];
   const length = graphemes.length;
+  // Stryker disable next-line EqualityOperator: at equality the two visible parts are the whole string
   if (start + end >= length) {
     return string_;
   }

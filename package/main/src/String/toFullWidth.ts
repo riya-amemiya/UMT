@@ -1,5 +1,3 @@
-import { unwrap } from "@/Tool/unwrap";
-
 const FULL_WIDTH_CHARS = Array.from({ length: 128 }, (_, code) => {
   const isAlphanumeric =
     (code >= 48 && code <= 57) ||
@@ -20,10 +18,8 @@ toFullWidth("Abc123"); // "Ａｂｃ１２３"
 export const toFullWidth = (string_: string): string => {
   let result = "";
   for (const character of string_) {
-    const code = unwrap(
-      character.codePointAt(0),
-      "panic: invalid toFullWidth string",
-    );
+    // eslint-disable-next-line unicorn/prefer-code-point
+    const code = character.charCodeAt(0);
     result += code < 128 ? FULL_WIDTH_CHARS[code] : character;
   }
   return result;

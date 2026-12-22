@@ -21,7 +21,6 @@ and values beyond the Unicode maximum (>0x10FFFF).
 */
 const isSafeCodePoint = (codePoint: number): boolean => {
   return !(
-    codePoint === 0 ||
     codePoint === 0x7f ||
     codePoint > 0x10_ff_ff ||
     (codePoint >= 0xd8_00 && codePoint <= 0xdf_ff) ||

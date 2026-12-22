@@ -55,6 +55,21 @@ describe("applyFormatter function", () => {
       expect(result).toMatch(/\$1,234\.56/);
     });
 
+    test("should pass the parsed arguments to the formatter", () => {
+      const formatters = {
+        list: (_: unknown, ...arguments_: string[]) =>
+          JSON.stringify(arguments_),
+      };
+
+      expect(applyFormatter("x", "list", formatters)).toBe("[]");
+      expect(applyFormatter("x", "list( a , b )", formatters)).toBe(
+        '["a","b"]',
+      );
+      expect(applyFormatter("x", 'list("it\'s",b)', formatters)).toBe(
+        '["it\'s","b"]',
+      );
+    });
+
     test("should trim whitespace in arguments", () => {
       expect(applyFormatter(42, "pad( 4 , 0 )", mockFormatters)).toBe("0042");
       expect(applyFormatter(5, "multiply( 3 )", mockFormatters)).toBe("15");
@@ -128,6 +143,10 @@ describe("applyFormatter function", () => {
       expect(applyFormatter("test", "with space", invalidFormatters)).toBe(
         "test",
       );
+    });
+
+    test("should reject other characters before the formatter name", () => {
+      expect(applyFormatter("test", "!upper", mockFormatters)).toBe("test");
     });
   });
 });

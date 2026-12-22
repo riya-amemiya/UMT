@@ -21,6 +21,7 @@ export const truncateMiddle = (
     return string_;
   }
   const available = length - separator.length;
+  // Stryker disable next-line EqualityOperator: at 0 the head and the tail are empty and the whole separator is left
   if (available <= 0) {
     return separator.slice(0, Math.max(0, length));
   }

@@ -16,5 +16,5 @@ export const words = (string_: string, pattern?: RegExp): string[] => {
   const withBoundaries = string_
     .replaceAll(/([\p{Ll}\p{N}])(\p{Lu})/gu, "$1 $2")
     .replaceAll(/(\p{Lu})(\p{Lu}\p{Ll})/gu, "$1 $2");
-  return withBoundaries.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  return withBoundaries.match(/[\p{L}\p{N}]+/gu) ?? [];
 };

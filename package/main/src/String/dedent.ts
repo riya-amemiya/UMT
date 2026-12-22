@@ -43,12 +43,10 @@ export const dedent = (
       continue;
     }
     let indent = 0;
-    while (
-      indent < line.length &&
-      (line[indent] === " " || line[indent] === "\t")
-    ) {
+    while (line[indent] === " " || line[indent] === "\t") {
       indent += 1;
     }
+    // Stryker disable next-line EqualityOperator: an equal indent assigns the same value
     if (indent < minIndent) {
       minIndent = indent;
     }

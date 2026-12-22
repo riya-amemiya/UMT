@@ -30,14 +30,12 @@ export function detectMode(
   options: FormatOptions;
 } {
   const isFirstArgumentObject =
-    dataOrFirstValue !== undefined &&
     typeof dataOrFirstValue === "object" &&
     dataOrFirstValue !== null &&
     !Array.isArray(dataOrFirstValue) &&
     !(dataOrFirstValue instanceof Date);
 
   const isSecondArgumentOptions =
-    optionsOrSecondValue !== undefined &&
     typeof optionsOrSecondValue === "object" &&
     optionsOrSecondValue !== null &&
     !Array.isArray(optionsOrSecondValue) &&

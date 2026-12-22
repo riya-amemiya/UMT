@@ -31,6 +31,7 @@ export const randomString = (
   while (id.length < size) {
     globalThis.crypto.getRandomValues(buffer);
 
+    // Stryker disable next-line EqualityOperator: a read past the buffer is undefined and adds no character
     for (let index = 0; index < bufferSize && id.length < size; index++) {
       const value = buffer[index];
       // Rejection sampling: only use values less than the limit to ensure uniform distribution

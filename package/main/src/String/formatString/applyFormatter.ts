@@ -55,23 +55,21 @@ Parses comma-separated arguments while preserving quoted strings
 function parseArguments(argumentsString: string): string[] {
   const arguments_: string[] = [];
   const chars: string[] = [];
-  let isInQuotes = false;
-  let quoteChar = "";
+  // The quote that opened the current quoted part, undefined outside of one
+  let quoteChar: string | undefined;
 
   for (const char of argumentsString) {
-    if (!isInQuotes && (char === '"' || char === "'")) {
-      isInQuotes = true;
+    if (quoteChar === undefined && (char === '"' || char === "'")) {
       quoteChar = char;
       continue;
     }
 
-    if (isInQuotes && char === quoteChar) {
-      isInQuotes = false;
-      quoteChar = "";
+    if (char === quoteChar) {
+      quoteChar = undefined;
       continue;
     }
 
-    if (!isInQuotes && char === ",") {
+    if (quoteChar === undefined && char === ",") {
       const trimmed = chars.join("").trim();
       arguments_.push(trimmed === "" ? " " : trimmed);
       chars.length = 0;

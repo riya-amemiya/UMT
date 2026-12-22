@@ -2,6 +2,10 @@ import { damerauLevenshteinDistance } from "@/String/damerauLevenshteinDistance"
 import { levenshteinDistance } from "@/String/levenshteinDistance";
 
 describe("damerauLevenshteinDistance", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should compute distances from JSDoc examples", () => {
     expect(damerauLevenshteinDistance("ca", "ac")).toBe(1);
     expect(damerauLevenshteinDistance("kitten", "sitting")).toBe(3);
@@ -42,5 +46,15 @@ describe("damerauLevenshteinDistance", () => {
 
   it("should compare UTF-16 code units", () => {
     expect(damerauLevenshteinDistance("\u{1f600}", "\uDE00\uD83D")).toBe(1);
+  });
+
+  it("should not read the characters of equal or empty strings", () => {
+    const spy = vi.spyOn(String.prototype, "charCodeAt");
+    damerauLevenshteinDistance("hello", "hello");
+    damerauLevenshteinDistance("", "hello");
+    damerauLevenshteinDistance("hello", "");
+    const readCount = spy.mock.calls.length;
+    spy.mockRestore();
+    expect(readCount).toBe(0);
   });
 });

@@ -15,20 +15,4 @@ export const padStart = (
   string_: string,
   targetLength: number,
   padString: string,
-): string => {
-  // Return original string if padString is empty or string is already long enough
-  if (padString === "" || string_.length >= targetLength) {
-    return string_;
-  }
-
-  let padding = "";
-  const paddingLength = targetLength - string_.length;
-
-  // Build padding by repeating padString
-  while (padding.length < paddingLength) {
-    padding += padString;
-  }
-
-  // Trim padding to exact length needed and concatenate with original string
-  return padding.slice(0, paddingLength) + string_;
-};
+): string => string_.padStart(targetLength, padString);

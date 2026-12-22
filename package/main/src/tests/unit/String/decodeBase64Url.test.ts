@@ -27,4 +27,8 @@ describe("decodeBase64Url", () => {
     const value = "\u{3053}\u{3093}\u{306B}\u{3061}\u{306F} ~?>/+";
     expect(decodeBase64Url(encodeBase64Url(value))).toBe(value);
   });
+
+  test("completes partial padding", () => {
+    expect(decodeBase64Url("Zg=")).toBe("f");
+  });
 });

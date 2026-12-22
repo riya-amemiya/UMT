@@ -10,6 +10,4 @@ removePrefix("https://example.com", "https://"); // "example.com"
 removePrefix("example.com", "https://"); // "example.com"
 */
 export const removePrefix = (string_: string, prefix: string): string =>
-  prefix !== "" && string_.startsWith(prefix)
-    ? string_.slice(prefix.length)
-    : string_;
+  string_.startsWith(prefix) ? string_.slice(prefix.length) : string_;

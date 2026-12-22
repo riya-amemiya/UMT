@@ -2,6 +2,10 @@ import { toBase64 } from "@/String";
 import { fromBase64 } from "@/String/fromBase64";
 
 describe("fromBase64", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should convert Base64 to normal string", () => {
     expect(fromBase64("dGVzdA==")).toBe("test");
     expect(fromBase64(toBase64("test"))).toBe("test");
@@ -40,5 +44,15 @@ describe("fromBase64", () => {
   it("should round-trip mixed ASCII, CJK, and emoji", () => {
     const input = "Hello 世界 🌊 A".repeat(16);
     expect(fromBase64(toBase64(input))).toBe(input);
+  });
+
+  it("should not decode an empty string", () => {
+    const spy = vi.spyOn(globalThis, "atob");
+    fromBase64("");
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it("should keep a leading byte order mark", () => {
+    expect(fromBase64("77u/YQ==")).toBe("\uFEFFa");
   });
 });

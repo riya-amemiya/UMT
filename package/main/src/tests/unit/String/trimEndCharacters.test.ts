@@ -41,4 +41,9 @@ describe("trimEndCharacters", () => {
     expect(trimEndCharacters("a😀", "\uDE00")).toBe("a😀");
     expect(trimEndCharacters("\uDE00", "\uDE00")).toBe("");
   });
+
+  it("should tell the first astral code point from the last BMP one", () => {
+    expect(trimEndCharacters("a\u{10000}", "\u{10000}")).toBe("a");
+    expect(trimEndCharacters("a\uFFFF！", "！")).toBe("a\uFFFF");
+  });
 });

@@ -33,4 +33,12 @@ describe("dedent", () => {
     `;
     expect(result).toBe("\na and b\n");
   });
+
+  it("ignores further arguments when called with a string", () => {
+    expect(dedent("ab", 1)).toBe("ab");
+  });
+
+  it("counts tabs as indentation", () => {
+    expect(dedent("\ta\n\t b")).toBe("a\n b");
+  });
 });

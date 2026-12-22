@@ -1,6 +1,10 @@
 import { levenshteinDistance } from "@/String/levenshteinDistance";
 
 describe("levenshteinDistance", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("should return 0 for identical strings", () => {
     expect(levenshteinDistance("hello", "hello")).toBe(0);
     expect(levenshteinDistance("", "")).toBe(0);
@@ -36,5 +40,15 @@ describe("levenshteinDistance", () => {
     expect(levenshteinDistance("café", "cafe")).toBe(1);
     expect(levenshteinDistance("😀", "😁")).toBe(1);
     expect(levenshteinDistance("こんにちは", "こんばんは")).toBe(2);
+  });
+
+  it("should not read the characters of equal or empty strings", () => {
+    const spy = vi.spyOn(String.prototype, "charCodeAt");
+    levenshteinDistance("hello", "hello");
+    levenshteinDistance("", "hello");
+    levenshteinDistance("hello", "");
+    const readCount = spy.mock.calls.length;
+    spy.mockRestore();
+    expect(readCount).toBe(0);
   });
 });

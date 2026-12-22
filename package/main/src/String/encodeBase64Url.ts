@@ -8,4 +8,4 @@ Convert string to URL-safe Base64 (RFC 4648 section 5) without padding
 @example encodeBase64Url("???>"); // "Pz8_Pg"
 */
 export const encodeBase64Url = (char: string): string =>
-  toBase64(char).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  toBase64(char).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
