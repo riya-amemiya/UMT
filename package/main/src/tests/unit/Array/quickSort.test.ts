@@ -212,4 +212,10 @@ describe("quickSort", () => {
       expect(Math.max(...depths) - Math.min(...depths)).toBeLessThan(20);
     });
   });
+
+  it("should not modify the original array", () => {
+    const array = [3, 1, 2];
+    expect(quickSort(array)).toEqual([1, 2, 3]);
+    expect(array).toEqual([3, 1, 2]);
+  });
 });

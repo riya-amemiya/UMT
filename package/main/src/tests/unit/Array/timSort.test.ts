@@ -193,4 +193,10 @@ describe("timSort", () => {
       items.toSorted((a, b) => a.key - b.key),
     );
   });
+
+  it("should not modify the original array", () => {
+    const array = [3, 1, 2];
+    expect(timSort(array)).toEqual([1, 2, 3]);
+    expect(array).toEqual([3, 1, 2]);
+  });
 });

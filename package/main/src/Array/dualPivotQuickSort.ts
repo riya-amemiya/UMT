@@ -170,6 +170,7 @@ const moveTiesToPivots = <T>(
   let start = leftPivotIndex + 1;
   let end = rightPivotIndex - 1;
   let current = start;
+  // Stryker disable next-line EqualityOperator: a tie that is left over is sorted with the rest
   while (current <= end) {
     const value = array[current];
     if (compareFunction(value, array[leftPivotIndex]) === 0) {

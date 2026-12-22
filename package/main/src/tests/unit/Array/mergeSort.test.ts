@@ -68,4 +68,10 @@ describe("mergeSort", () => {
       mergeSort(items, (a, b) => a.key - b.key).map((item) => item.id),
     ).toEqual([1, 3, 0, 2]);
   });
+
+  it("should not modify the original array", () => {
+    const array = [2, 3, 1];
+    expect(mergeSort(array)).toEqual([1, 2, 3]);
+    expect(array).toEqual([2, 3, 1]);
+  });
 });

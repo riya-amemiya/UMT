@@ -124,6 +124,11 @@ describe("dualPivotQuickSort", () => {
     { name: "two sorted", key: (i: number) => Number(i < 500), limit: 3550 },
     { name: "three", key: (i: number) => (i * i) % 3, limit: 4000 },
     { name: "twenty", key: (i: number) => (i * i) % 20, limit: 6050 },
+    {
+      name: "mostly equal",
+      key: (i: number) => (i < 600 ? 0 : i),
+      limit: 4900,
+    },
     { name: "hundred", key: (i: number) => (i * 7919) % 100, limit: 8900 },
   ])(
     "should need at most $limit comparisons for 1000 $name values",
@@ -158,5 +163,11 @@ describe("dualPivotQuickSort", () => {
     expect(dualPivotQuickSort([3, 1, 2], undefined, 0, Number.NaN)).toEqual([
       3, 1, 2,
     ]);
+  });
+
+  test("should not modify the original array", () => {
+    const array = [3, 1, 2];
+    expect(dualPivotQuickSort(array)).toEqual([1, 2, 3]);
+    expect(array).toEqual([3, 1, 2]);
   });
 });
