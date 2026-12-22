@@ -3,22 +3,17 @@ on:
   schedule:
     - cron: '17 18 * * *' # 03:17 JST
   workflow_dispatch:
-  push:
-    branches:
-      - ci/main-daily-mutation-test
 permissions:
   contents: read
 jobs:
   mutation:
-    name: Run Mutation Test (${{ matrix.shard }} ${{ matrix.attempt }})
+    name: Run Mutation Test (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         # "Others" takes every folder that has no job of its own, new ones included.
-        attempt: [1, 2, 3, 4, 5]
-        shard: [Array, Date, Math, String, Validate, Others]
         include:
           - {shard: Array, skip: 'src/!(Array)/**'}
           - {shard: Date, skip: 'src/!(Date)/**'}
@@ -61,15 +56,10 @@ jobs:
             | .clearTextReporter.reportMutants = true
             | .htmlReporter.fileName = "reports/mutation/mutation-\($shard).html"
           ' stryker.config.json > stryker.shard.config.json
-      - name: Draw fewer inputs
-        if: matrix.attempt > 3
-        run: |
-          sed -i 's/seed: 0/numRuns: 10/' vitest.stryker.setup.ts
-          cat vitest.stryker.setup.ts
       - name: Run Mutation Test
         run: make test-mutation STRYKER_ARGS=stryker.shard.config.json
       - name: Upload Mutation Report
-        if: ${{ !cancelled() && matrix.attempt == 1 }}
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: package/main/reports/mutation/mutation-${{ matrix.shard }}.html

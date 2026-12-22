@@ -8,6 +8,7 @@ describe("isValidIp", () => {
     "127.0.0.1",
     "192.168.1.1",
     "199.249.250.255",
+    "249.1.2.3",
     "255.255.255.255",
   ])("returns true for %s", (ip) => {
     expect(isValidIp(ip)).toBe(true);
