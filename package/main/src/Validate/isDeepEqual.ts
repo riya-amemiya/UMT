@@ -292,6 +292,8 @@ function hasSameErrorFields(
   );
 }
 
+const BOXED_TYPES = [Number, Boolean, BigInt, Symbol];
+
 /**
 Reads the value of a boxed primitive. A boxed string needs no such step,
 because its characters are enumerable properties.
@@ -299,10 +301,7 @@ because its characters are enumerable properties.
 @returns The boxed number, boolean, bigint or symbol, otherwise undefined
 */
 function unbox(value: object): unknown {
-  return value instanceof Number ||
-    value instanceof Boolean ||
-    value instanceof BigInt ||
-    value instanceof Symbol
+  return BOXED_TYPES.some((type) => value instanceof type)
     ? value.valueOf()
     : undefined;
 }
