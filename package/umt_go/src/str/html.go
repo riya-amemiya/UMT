@@ -50,32 +50,25 @@ var htmlEntityRe = regexp.MustCompile(`&(?:amp|lt|gt|quot|#39|#x27|#x2F|#x60|#x3
 // It handles named entities (&amp;, &lt;, &gt;, &quot;, &#39;, &#x27;, &#x2F;, &#x60;, &#x3D;),
 // decimal numeric references (&#65;), and hexadecimal numeric references (&#x41;).
 func UnescapeHtml(s string) string {
+	if !strings.Contains(s, "&") {
+		return s
+	}
 	return htmlEntityRe.ReplaceAllStringFunc(s, func(match string) string {
-		submatches := htmlEntityRe.FindStringSubmatch(match)
-
-		// Check decimal numeric reference (group 1)
-		if submatches[1] != "" {
-			codePoint, err := strconv.ParseInt(submatches[1], 10, 32)
-			if err != nil {
-				return match
-			}
-			return fmt.Sprintf("%c", rune(codePoint))
-		}
-
-		// Check hexadecimal numeric reference (group 2)
-		if submatches[2] != "" {
-			codePoint, err := strconv.ParseInt(submatches[2], 16, 32)
-			if err != nil {
-				return match
-			}
-			return fmt.Sprintf("%c", rune(codePoint))
-		}
-
-		// Named entity lookup
 		if unescaped, ok := htmlUnescapeMap[match]; ok {
 			return unescaped
 		}
 
-		return match
+		base := 10
+		digits := match[2 : len(match)-1]
+		if match[2] == 'x' {
+			base = 16
+			digits = match[3 : len(match)-1]
+		}
+
+		codePoint, err := strconv.ParseInt(digits, base, 32)
+		if err != nil {
+			return match
+		}
+		return fmt.Sprintf("%c", rune(codePoint))
 	})
 }
