@@ -1,3 +1,5 @@
+import { trimEndCharacters } from "@/String/trimEndCharacters";
+
 const SLASHES_ONLY_PATTERN = /^\/+$/;
 
 /**
@@ -36,7 +38,7 @@ export const joinPath = (...segments: string[]): string => {
       segment = segment.replace(/^\/+/, "");
     }
     if (index < lastIndex) {
-      segment = segment.replace(/\/+$/, "");
+      segment = trimEndCharacters(segment, "/");
     }
     if (segment.length > 0) {
       normalized.push(segment);
