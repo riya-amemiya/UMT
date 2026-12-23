@@ -1,7 +1,7 @@
 from collections.abc import Callable
 from typing import TypeVar
 
-from src.array.quick_sort import quick_sort
+from ...array.quick_sort import quick_sort
 
 T = TypeVar("T")
 CompareFunction = Callable[[T, T], int | float]

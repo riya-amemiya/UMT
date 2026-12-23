@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.date.birthday import birthday
+from ...date.birthday import birthday
 
 
 def _parse_date_string(date_str: str) -> tuple[int, int, int] | None:
