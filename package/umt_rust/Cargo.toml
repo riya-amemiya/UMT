@@ -16,7 +16,7 @@ path = "src/lib.rs"
 [dependencies]
 base64 = "0.23.1"
 chrono = "0.4.45"
-hc-re = "=1.7.0"
+hc-re = "=2.0.0"
 num-bigint = "0.5.1"
 num-traits = "0.2.19"
 rand = "0.10.2"
