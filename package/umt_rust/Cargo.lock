@@ -300,20 +300,26 @@ dependencies = [
 ]
 
 [[package]]
-name = "hc-re"
-version = "1.7.0"
+name = "hc-memchr"
+version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd2a5268aeb166a96fc1dd243f54213f521cce81bf02086b191f6a3b196a0480"
+checksum = "81cddc83c1fa5b363a85ae4557f6002dbcb7dd5ca78b121a7236aa15cceb74f4"
+
+[[package]]
+name = "hc-re"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e7f34472d9ac8c0fce16d879f07d7544519cfc12ba15674cfa90dce3858ef36"
 dependencies = [
+ "hc-memchr",
  "hc-ucd",
- "memchr",
 ]
 
 [[package]]
 name = "hc-ucd"
-version = "1.7.0"
+version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40998e62f942f94166b0d1f83075834f2b866cd9bdcecdd01abc92273ab6a421"
+checksum = "73b408796197ba63314311ba0384fc5a49afc6a9f1ba37f77f2e8d7c1b3566a3"
 
 [[package]]
 name = "iana-time-zone"
