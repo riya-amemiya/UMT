@@ -9,7 +9,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
-from src.validate.is_dictionary_object import is_dictionary_object
+from ..is_dictionary_object import is_dictionary_object
 
 
 class PropertyResult(Protocol):

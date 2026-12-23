@@ -1,7 +1,7 @@
 import math
 from collections.abc import Callable
 
-from src.math.xoshiro256 import xoshiro256
+from ..math.xoshiro256 import xoshiro256
 
 
 def _hash_string_to_seed(value: str) -> int:

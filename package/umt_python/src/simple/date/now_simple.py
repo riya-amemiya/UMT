@@ -1,8 +1,8 @@
 import math
 from datetime import datetime
 
-from src.date.date_now import date_now
-from src.math.js_string_to_number import js_string_to_number
+from ...date.date_now import date_now
+from ...math.js_string_to_number import js_string_to_number
 
 
 def now_simple(time_difference: int | str = 9) -> datetime:
