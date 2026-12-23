@@ -39,6 +39,11 @@ describe("joinPath", () => {
     expect(joinPath("a", "", "b")).toBe("a/b");
   });
 
+  it("should stay fast for long runs of slashes inside a segment", () => {
+    const segment = `a${"/".repeat(200_000)}b`;
+    expect(joinPath(segment, "c")).toBe(`${segment}/c`);
+  });
+
   it("should return a single segment of slashes unchanged", () => {
     expect(joinPath("/")).toBe("/");
   });
