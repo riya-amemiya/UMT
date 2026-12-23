@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from src.array.range_array import range_array
+from ..array.range_array import range_array
 
 
 def range_advance(

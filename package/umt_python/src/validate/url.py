@@ -1,5 +1,4 @@
-from src.url.is_absolute_url import is_absolute_url
-
+from ..url.is_absolute_url import is_absolute_url
 from .string import StringRule
 
 

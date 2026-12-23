@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from src.date.day_of_week import day_of_week
+from ...date.day_of_week import day_of_week
 
 
 def _parse_date_string(date_str: str) -> tuple[int, int, int] | None:

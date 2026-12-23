@@ -4,7 +4,39 @@ requires = ["setuptools>=84.2.1", "wheel"]
 
 [tool.setuptools]
 package-dir = { "umt_python" = "src" }
-packages = ["umt_python"]
+packages = [
+  "umt_python",
+  "umt_python.advance",
+  "umt_python.array",
+  "umt_python.async_util",
+  "umt_python.color",
+  "umt_python.consts",
+  "umt_python.crypto",
+  "umt_python.data_structure",
+  "umt_python.date",
+  "umt_python.error",
+  "umt_python.function",
+  "umt_python.ip",
+  "umt_python.iterator",
+  "umt_python.map",
+  "umt_python.math",
+  "umt_python.number",
+  "umt_python.object",
+  "umt_python.predicate",
+  "umt_python.random",
+  "umt_python.simple",
+  "umt_python.simple.array",
+  "umt_python.simple.date",
+  "umt_python.simple.math",
+  "umt_python.string",
+  "umt_python.time",
+  "umt_python.tool",
+  "umt_python.ua",
+  "umt_python.unit",
+  "umt_python.url",
+  "umt_python.validate",
+  "umt_python.validate.object",
+]
 
 [project]
 authors = [{ name = "riya-amemiya", email = "riyaamemiya@gmail.com" }]
