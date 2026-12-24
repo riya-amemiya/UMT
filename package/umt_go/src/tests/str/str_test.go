@@ -722,6 +722,9 @@ func TestUnescapeHtml(t *testing.T) {
 		{"mixed named and hex", "&lt;&#x41;&gt;", "<A>"},
 		{"comparison with double ampersand", "5 &lt; 10 &amp;&amp; 10 &gt; 5", "5 < 10 && 10 > 5"},
 		{"hex slash in path", "path&#x2F;to", "path/to"},
+		{"max int32 decimal stays encoded", "&#2147483648;", "&#2147483648;"},
+		{"max int32 hex stays encoded", "&#x80000000;", "&#x80000000;"},
+		{"ampersand without entity", "Tom & Jerry", "Tom & Jerry"},
 	}
 
 	for _, tt := range tests {
