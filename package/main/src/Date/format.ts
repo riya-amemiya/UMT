@@ -44,44 +44,72 @@ export const format = (
     throw new TypeError("Invalid Date in format");
   }
 
-  const hours = date.getHours();
-  const year = date.getFullYear();
-  const yearDigits = padStart(String(Math.abs(year)), 4, "0");
-  const monthString = String(date.getMonth() + 1);
-  const dateString = String(date.getDate());
-  const hourString = String(hours);
-  const minuteString = String(date.getMinutes());
-  const secondString = String(date.getSeconds());
-  const millisecondString = String(date.getMilliseconds());
-  const dayString = String(date.getDay());
-  const ampm = hours < 12 ? "AM" : "PM";
-  const timezoneOffsetString = getTimezoneOffsetString(date);
-
-  const matches: Record<string, string> = {
-    YY: yearDigits.slice(-2),
-    YYYY: year < 0 ? `-${yearDigits}` : yearDigits,
-    M: monthString,
-    MM: padStart(monthString, 2, "0"),
-    D: dateString,
-    DD: padStart(dateString, 2, "0"),
-    d: dayString,
-    H: hourString,
-    HH: padStart(hourString, 2, "0"),
-    h: String(hours % 12 || 12),
-    hh: padStart(String(hours % 12 || 12), 2, "0"),
-    a: ampm.toLowerCase(),
-    A: ampm,
-    m: minuteString,
-    mm: padStart(minuteString, 2, "0"),
-    s: secondString,
-    ss: padStart(secondString, 2, "0"),
-    SSS: padStart(millisecondString, 3, "0"),
-    Z: timezoneOffsetString,
-    ZZ: timezoneOffsetString.replace(":", ""),
-  };
-
   return formatString.replaceAll(
     /\[([^[\]]+)]|(YYYY|YY|M{1,2}|D{1,2}|d|H{1,2}|h{1,2}|a|A|m{1,2}|s{1,2}|Z{1,2}|SSS)/g,
-    (_match, $1, $2) => $1 ?? matches[$2],
+    (_match, escaped: string | undefined, token: string) => {
+      if (escaped !== undefined) {
+        return escaped;
+      }
+      if (token === "YY") {
+        return padStart(String(Math.abs(date.getFullYear())), 4, "0").slice(-2);
+      }
+      if (token === "YYYY") {
+        const year = date.getFullYear();
+        const yearDigits = padStart(String(Math.abs(year)), 4, "0");
+        return year < 0 ? `-${yearDigits}` : yearDigits;
+      }
+      if (token === "M") {
+        return String(date.getMonth() + 1);
+      }
+      if (token === "MM") {
+        return padStart(String(date.getMonth() + 1), 2, "0");
+      }
+      if (token === "D") {
+        return String(date.getDate());
+      }
+      if (token === "DD") {
+        return padStart(String(date.getDate()), 2, "0");
+      }
+      if (token === "d") {
+        return String(date.getDay());
+      }
+      if (token === "H") {
+        return String(date.getHours());
+      }
+      if (token === "HH") {
+        return padStart(String(date.getHours()), 2, "0");
+      }
+      if (token === "h") {
+        return String(date.getHours() % 12 || 12);
+      }
+      if (token === "hh") {
+        return padStart(String(date.getHours() % 12 || 12), 2, "0");
+      }
+      if (token === "a") {
+        return date.getHours() < 12 ? "am" : "pm";
+      }
+      if (token === "A") {
+        return date.getHours() < 12 ? "AM" : "PM";
+      }
+      if (token === "m") {
+        return String(date.getMinutes());
+      }
+      if (token === "mm") {
+        return padStart(String(date.getMinutes()), 2, "0");
+      }
+      if (token === "s") {
+        return String(date.getSeconds());
+      }
+      if (token === "ss") {
+        return padStart(String(date.getSeconds()), 2, "0");
+      }
+      if (token === "SSS") {
+        return padStart(String(date.getMilliseconds()), 3, "0");
+      }
+      if (token === "Z") {
+        return getTimezoneOffsetString(date);
+      }
+      return getTimezoneOffsetString(date).replace(":", "");
+    },
   );
 };
