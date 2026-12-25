@@ -21,7 +21,7 @@ Located in `package/main`.
 
 *   **Runtime**: Uses [Bun](https://bun.sh/).
 *   **Setup**: `bun install`
-*   **Testing**: `bun run test` (runs Vitest). A single file is `make test VITEST_ARGS=src/tests/unit/.../file.test.ts` (`bun run test <path>` is ignored by Make). CI Node matrix is 22 / 24 / 26.
+*   **Testing**: `bun run test` (runs Vitest). A single file is `make test VITEST_ARGS=src/tests/unit/.../file.test.ts` (`bun run test <path>` is ignored by Make). CI Node matrix is 22 / 24 / 26 / 27 (`allow-alpha` on 27). Mergify waits for 22 / 24 / 26 only.
 *   **Linting**: `bun run lint` (runs ESLint, Biome, and TSC)
 *   **Formatting**: `bun run format` (runs Biome)
 *   **Nix**: `nix fmt` only. Scripts call `make` directly.

@@ -7,7 +7,7 @@ This package supports the following runtime environments:
 - Node.js 22.x, 24.x, 26.x
 - Bun 1.2.x
 
-CI uses `oven-sh/setup-bun` with `bun-version: latest` (not a pinned 1.2.x).
+CI uses `oven-sh/setup-bun` with `bun-version: latest` (not a pinned 1.2.x). The Node job (`.github/workflows/main-package-node.yml`) also runs 27.x with `allow-alpha: true`. Mergify waits for 22 / 24 / 26 only. Node 27 is a CI check, not a listed supported runtime.
 
 ## Toolchain (devDependencies)
 
@@ -17,13 +17,13 @@ Do not merge Dependabot bumps to TypeScript 7.x until these work:
 
 - `typescript-eslint` 8.x currently refuses to load under TypeScript 7.0, so `bun run lint:ci` fails in `package/main`, `package/umt_i18n`, and `package/umt_wasm`.
 - `package/umt_i18n` and `package/umt_wasm` still load `jest.config.ts` through Jest. `ts-node` 10.9.2 cannot parse that file under TypeScript 7.0.
-- `package/main` tests are Vitest (`vitest.config.ts`, `npx vitest run` on Node 22 / 24 / 26). They no longer go through Jest. Coverage is collected from the Bun job; `src/tests/**` is excluded.
+- `package/main` tests are Vitest (`vitest.config.ts`, `npx vitest run` on Node 22 / 24 / 26 / 27). They no longer go through Jest. Coverage is collected from the Bun job; `src/tests/**` is excluded.
 
 Hold `typescript` at 6.0.3 (revert the version in those three `package.json` files if Dependabot moves it). `biome` formatting-only follow-ups from the same bump are fine.
 
-## Module format (v5)
+## Module format (v5 and later)
 
-`umt` v5 is ESM-only (`"type": "module"`). The package `exports` map exposes `import` and `types` only — there is no `require` condition, and the CommonJS / Babel build was removed.
+`umt` v5 and **6.0.0** are ESM-only (`"type": "module"`). The package `exports` map exposes `import` and `types` only — there is no `require` condition, and the CommonJS / Babel build was removed.
 
 ```ts
 import { chunk, isBetween } from "umt";
@@ -64,7 +64,7 @@ IP helpers (`umt/IP`) are IPv4 only. TypeScript does not validate dotted-decimal
 
 `countOccurrences` (`umt/String`) is non-overlapping (`"aaaa"` / `"aa"` → `2`). Empty search → `0`. Python `count_occurrences`, Rust `umt_count_occurrences`, Go `CountOccurrences`, and wasm match. Native Python `str.count("")` is length+1; the port special-cases empty to `0`.
 
-`gcd` / `lcm` (`umt/Math`) are variadic and scale decimals (`gcd(2.5, 1.5)` is `0.5`; `lcm(0.5, 1.5)` is `1.5`). Any `0` argument makes `lcm` return `0`. Python matches (returns float). Rust `umt_gcd` / `umt_lcm` and Go `GCD` / `LCM` are binary integers. Rust `umt_gcd_multiple` / `umt_lcm_multiple` panic on fewer than 2 values.
+`gcd` / `lcm` (`umt/Math`) are variadic and scale decimals (`gcd(2.5, 1.5)` is `0.5`; `lcm(0.5, 1.5)` is `1.5`). Any `0` argument makes `lcm` return `0`. TypeScript `gcd(0, 6, 4)` is `2`: a `0` does not hide later arguments. Python returns a float and, when either of the first two arguments is `0`, ignores the rest (`gcd(0, 6, 4)` and `gcd(6, 0, 4)` are `6.0`; `gcd(6, 4, 0)` is `2.0`). Rust `umt_gcd` / `umt_lcm` and Go `GCD` / `LCM` are binary integers. Rust `umt_gcd_multiple(&[0, 6, 4])` is `2`. Rust `umt_gcd_multiple` / `umt_lcm_multiple` panic on fewer than 2 values.
 
 `factorial` (`umt/Math`) returns `1` for `x <= 1` (including negatives). TypeScript uses IEEE `number` and loops through `Math.max(1, x)`, so `factorial(2.5)` is `2`; `n ≥ 19` exceeds `Number.MAX_SAFE_INTEGER`. Python is `int`-typed (`x <= 1` → `1`, otherwise `math.factorial`); floats are not accepted. Rust / wasm `umt_factorial` is `i32` (`13!` does not fit). Go `Factorial` takes `int`.
 
@@ -108,9 +108,36 @@ UA helpers (`umt/UA`) return coarse labels, not a full parser. Opera (`OPR/`) is
 
 `joinPath` (`umt/URL`) is a slash-normalizing string join. It does not resolve `.` / `..` and does not use OS separators. Leading `/` is kept only on the first segment; trailing `/` only on the last. Empty segments are dropped. Wasm `joinPath` takes an array of strings, not rest arguments.
 
+`parseQueryString` (`umt/URL`) accepts a raw query or a URL. TypeScript reads hierarchical URLs (`scheme://…`) and opaque URLs whose `?` comes before any `=` or `&` (`mailto:a@b.c?subject=Hi` → `{ subject: "Hi" }`). `"time:start=why?"` stays a raw query (`{ "time:start": "why?" }`) because `=` comes first. `http:` / `https:` / `ws:` / `wss:` / `ftp:` without a host stay a raw query. Python / Rust / Go treat the input as a URL only when it contains `://`, so `mailto:a@b.c?subject=Hi` becomes `{ "mailto:a@b.c?subject": "Hi" }`. A `://` later in the string still switches those ports into URL mode (`mailto:a@b.c?body=https://x.y` → `{ body: "https://x.y" }`).
+
 `escapeRegExp` (`umt/Tool`) does not escape `-` or `/`. Wasm's generated name is `escapeRegexp` (lowercase `p`); TypeScript and Go use `escapeRegExp` / `EscapeRegExp`.
 
 `addBusinessDays` / `businessDaysBetween` (`umt/Date`) use `isBusinessDay` (weekday, not a listed holiday). Holidays are compared by local calendar day (`isSameDay`). The start day is excluded and the end day is included. Weekend holidays and duplicate calendar days do not extra-count; a holiday on `start` is ignored, a holiday on `end` is subtracted. `addBusinessDays` preserves the time of day; `businessDaysBetween` ignores it. Neither counts a day that the local time zone skipped, such as 2011-12-30 in Samoa. Python / Rust match, except that they work without a time zone and count such a day. Go has `IsBusinessDay` / `IsWeekend` / `IsSameDay` but not `AddBusinessDays` / `BusinessDaysBetween`. Wasm skips the `DateTime<Utc>` helpers.
+
+## umt 6.0.0
+
+`umt` 6.0.0 publishes corrected results from 5.3.1. No export was added or removed. ESM import is unchanged. Upgrade when a call below is part of your code; some now throw or return a different value.
+
+Calls that throw in TypeScript:
+
+| Call | 6.0.0 |
+| --- | --- |
+| `parseCidr("192.168.1.1")` / `parseCidr("")` | `TypeError: Invalid CIDR notation` |
+| `subtract()` | `TypeError: subtract requires at least one number` |
+| `convertTime("abc", "h", "m")`, also `""` and `NaN` | `TypeError: Invalid value in convertTime` |
+| `weightedChoice([{ value: "a", weight: 0 }])` | `TypeError: weightedChoice needs an item with a positive weight` |
+| `getObjectsDiff(null)` / `getObjectsCommon(null)` | `TypeError` |
+
+Calls that return a different value:
+
+| Call | 6.0.0 |
+| --- | --- |
+| `gcd(0, 6, 4)` | `2` (Python still returns `6.0`) |
+| `calculator("1+2+a")` | `"1+2+a"` |
+| `parseQueryString("mailto:a@b.c?subject=Hi")` | `{ subject: "Hi" }` |
+| `division(13.158716331236064, 44)` | `0.29906173480081966` |
+
+Rust `umt_gcd_multiple(&[0, 6, 4])` is `2`, matching TypeScript. Python still returns `6.0`. `parseQueryString` in Python / Rust / Go still treats a string as a URL only when it contains `://`. Date, String, Object, and Validate notes that already landed in the README stay there (`format`, `fromUnix`, `camelCase`, `words`, …).
 
 ## Versioning
 

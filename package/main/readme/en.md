@@ -32,4 +32,4 @@ pnpm add umt
 bun add umt
 ```
 
-v5 is ESM-only (`import`, not `require`). See [COMPATIBILITY.md](../COMPATIBILITY.md) for supported runtimes and the Date / IP helper notes in the main [README](../README.md).
+`umt` 6.0.0 is ESM-only (`import`, not `require`), same as v5. See [COMPATIBILITY.md](../COMPATIBILITY.md) for supported runtimes, 6.0.0 upgrade notes, and the Date / IP helper notes in the main [README](../README.md).
