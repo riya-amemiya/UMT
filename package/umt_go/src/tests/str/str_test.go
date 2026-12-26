@@ -194,6 +194,9 @@ func TestTrimCharacters(t *testing.T) {
 		{"keep in middle", "---Hello-World---", "-", "Hello-World"},
 		{"empty input", "", "-", ""},
 		{"empty chars", "Hello World", "", "Hello World"},
+		{"emoji both ends", "😀😀hi😀", "😀", "hi"},
+		{"invalid utf-8 replaced", string([]byte{0xff}) + "hi" + string([]byte{0xff}), "x", "\uFFFDhi\uFFFD"},
+		{"invalid utf-8 trimmed as replacement", string([]byte{'-', 0xff, '-'}) + "hi" + string([]byte{'-', 0xff, '-'}), "-\uFFFD", "hi"},
 	}
 
 	for _, tt := range tests {
@@ -228,6 +231,10 @@ func TestTrimStartCharacters(t *testing.T) {
 		// Non-ASCII characters
 		{"japanese period", "\u3002\u3002\u3002\u3053\u3093\u306b\u3061\u306f", "\u3002", "\u3053\u3093\u306b\u3061\u306f"},
 		{"full-width exclamation", "\uff01\uff01Hello", "\uff01", "Hello"},
+		{"emoji", "😀😀hi", "😀", "hi"},
+		{"invalid utf-8 replaced", string([]byte{0xff, 'h', 'i'}), "x", "\uFFFDhi"},
+		{"invalid utf-8 trimmed as replacement", string([]byte{0xff, 'h', 'i'}), "\uFFFD", "hi"},
+		{"empty chars replaces invalid utf-8", string([]byte{0xff, 'h', 'i'}), "", "\uFFFDhi"},
 	}
 
 	for _, tt := range tests {
@@ -262,6 +269,10 @@ func TestTrimEndCharacters(t *testing.T) {
 		// Non-ASCII characters
 		{"japanese period", "\u3053\u3093\u306b\u3061\u306f\u3002\u3002\u3002", "\u3002", "\u3053\u3093\u306b\u3061\u306f"},
 		{"full-width exclamation", "Hello\uff01\uff01", "\uff01", "Hello"},
+		{"emoji", "hi😀😀", "😀", "hi"},
+		{"invalid utf-8 replaced", "hi" + string([]byte{0xff}), "x", "hi\uFFFD"},
+		{"invalid utf-8 trimmed as replacement", "hi" + string([]byte{0xff}), "\uFFFD", "hi"},
+		{"empty chars replaces invalid utf-8", "hi" + string([]byte{0xff}), "", "hi\uFFFD"},
 	}
 
 	for _, tt := range tests {

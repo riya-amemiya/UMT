@@ -1,30 +1,30 @@
 package str
 
-import "strings"
+import (
+	"strings"
+	"unicode/utf8"
+)
+
+func utf8OrReplace(s string) string {
+	if utf8.ValidString(s) {
+		return s
+	}
+	return string([]rune(s))
+}
 
 // TrimStartCharacters removes specified characters from the start of a string.
 func TrimStartCharacters(s string, chars string) string {
-	runes := []rune(s)
-	startIndex := 0
-	for startIndex < len(runes) && strings.ContainsRune(chars, runes[startIndex]) {
-		startIndex++
-	}
-	return string(runes[startIndex:])
+	return strings.TrimLeft(utf8OrReplace(s), chars)
 }
 
 // TrimEndCharacters removes specified characters from the end of a string.
 func TrimEndCharacters(s string, chars string) string {
-	runes := []rune(s)
-	endIndex := len(runes) - 1
-	for endIndex >= 0 && strings.ContainsRune(chars, runes[endIndex]) {
-		endIndex--
-	}
-	return string(runes[:endIndex+1])
+	return strings.TrimRight(utf8OrReplace(s), chars)
 }
 
 // TrimCharacters removes specified characters from both ends of a string.
 func TrimCharacters(s string, chars string) string {
-	return TrimEndCharacters(TrimStartCharacters(s, chars), chars)
+	return strings.Trim(utf8OrReplace(s), chars)
 }
 
 // PadStart pads the start of a string with another string until the target length is reached.
