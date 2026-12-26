@@ -381,6 +381,39 @@ func TestFormatDate(t *testing.T) {
 			t.Errorf("FormatDate h:mm a = %s, want 9:05 am", got)
 		}
 	})
+
+	t.Run("literal leftovers and unclosed escapes", func(t *testing.T) {
+		d := time.Date(2023, 6, 10, 15, 30, 45, 123000000, time.UTC)
+		if got := date.FormatDate(d, ""); got != "" {
+			t.Errorf("FormatDate empty = %q, want empty", got)
+		}
+		if got := date.FormatDate(d, "Y"); got != "Y" {
+			t.Errorf("FormatDate leftover Y = %s, want Y", got)
+		}
+		if got := date.FormatDate(d, "YYYYY"); got != "2023Y" {
+			t.Errorf("FormatDate YYYYY = %s, want 2023Y", got)
+		}
+		if got := date.FormatDate(d, "dd"); got != "66" {
+			t.Errorf("FormatDate dd = %s, want 66", got)
+		}
+		if got := date.FormatDate(d, "[xyz YYYY"); got != "[xyz 2023" {
+			t.Errorf("FormatDate unclosed escape = %s, want [xyz 2023", got)
+		}
+		if got := date.FormatDate(d, "[]"); got != "" {
+			t.Errorf("FormatDate empty escape = %q, want empty", got)
+		}
+	})
+
+	t.Run("year padding", func(t *testing.T) {
+		small := time.Date(5, 1, 2, 3, 4, 5, 0, time.UTC)
+		if got := date.FormatDate(small, "YYYY-YY"); got != "0005-05" {
+			t.Errorf("FormatDate small year = %s, want 0005-05", got)
+		}
+		negative := time.Date(-5, 1, 2, 3, 4, 5, 0, time.UTC)
+		if got := date.FormatDate(negative, "YYYY-YY"); got != "-005--5" {
+			t.Errorf("FormatDate negative year = %s, want -005--5", got)
+		}
+	})
 }
 
 // --- NewDate tests ---
