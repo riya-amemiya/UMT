@@ -8,7 +8,7 @@ Module path: `github.com/riya-amemiya/umt-go`. Import packages from `src/<name>`
 go get github.com/riya-amemiya/umt-go
 ```
 
-Requires Go 1.24.1 (`go.mod`). There is no GitHub Actions workflow for this package; run the Makefile targets locally.
+Requires Go 1.24.1 (`go.mod`). CI is `.github/workflows/go-package-ci.yml`: `make fmt` (then `git diff --exit-code`), `make check`, `make build`, and `make test`. Mergify does not currently wait for those jobs.
 
 ## Quick start
 
@@ -141,6 +141,7 @@ _, err := str.FromBase64("SGVsbG8gV29ybGQ")      // error: Invalid Base64 string
 | --- | --- |
 | `color.HexaToRgba` | `#` plus 3, 6, or 8 hex digits → `RGBA`. Invalid input returns an error. TypeScript `hexaToRgba` does not validate. |
 | `urlutil.IsAbsoluteUrl` | RFC 3986 scheme check. Protocol-relative URLs (`"//example.com"`) are not absolute. |
+| `urlutil.ParseQueryString` | Raw query or a URL. Treated as a URL only when the string contains `://`. `mailto:a@b.c?subject=Hi` stays a raw query (`"mailto:a@b.c?subject"` → `"Hi"`). TypeScript 6.0.0 reads that `mailto:` URL (`{ subject: "Hi" }`). A later `://` still switches this port into URL mode. |
 | `urlutil.JoinPath` | Slash-normalizing string join, not `path.Join`. Keeps the first segment's leading `/` and the last segment's trailing `/`. Empty pieces are dropped. No `.` / `..` resolution. No segments → `""`. |
 | `tool.EscapeRegExp` | Escapes `$ ( ) * + . ? [ \ ] ^ { | }`. Hyphen and `/` are not escaped. Character scan, not a regex. |
 
@@ -154,6 +155,8 @@ import (
 rgba, _ := color.HexaToRgba("#FF0000") // {R: 255, G: 0, B: 0, A: 1}
 _ = urlutil.IsAbsoluteUrl("https://example.com") // true
 _ = urlutil.IsAbsoluteUrl("//example.com")       // false
+_ = urlutil.ParseQueryString("https://example.com?a=1")          // map[a:1]
+_ = urlutil.ParseQueryString("mailto:a@b.c?subject=Hi")         // map[mailto:a@b.c?subject:Hi]
 _ = urlutil.JoinPath("https://example.com/", "/api/", "/users") // "https://example.com/api/users"
 _ = urlutil.JoinPath("a", "", "b")                             // "a/b"
 _ = tool.EscapeRegExp("a.b")                                   // "a\\.b"

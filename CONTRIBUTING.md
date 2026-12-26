@@ -74,7 +74,9 @@ requests through its merge queue.
 
 - Path-filtered CI for the files you touched must be green (see
   [README.md](README.md#ci-and-troubleshooting)). A docs-only change does not
-  wait for Python or Rust jobs it did not trigger.
+  wait for Python or Rust jobs it did not trigger. Go and i18n pull requests
+  still run `go-package-ci.yml` and `i18n-package-ci.yml`; Mergify does not
+  currently wait for those jobs.
 - Pull requests from contributors need an approving review from
   `riya-amemiya`.
 - The maintainer's own pull requests enter the queue when they carry the

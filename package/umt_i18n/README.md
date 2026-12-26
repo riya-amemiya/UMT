@@ -99,7 +99,7 @@ i18n.translate("items", { count: 5, params: { count: 5 } }); // "5個のアイ�
 ## Constraints
 
 - Not a drop-in for `i18next` / `FormatJS`. No ICU message format.
-- Depends on `umt` 5.x types (`umt/types`). Main `umt` v5 is ESM-only. The companion CommonJS package `umt-i18n-common` is no longer built; an optional Babel ES5 build remains (`bun run build:babel` → `module/es5`).
+- Depends on `umt` 5.3.1 types (`umt/types`). Main `umt` is 6.0.0 and remains ESM-only, same as v5. The companion CommonJS package `umt-i18n-common` is no longer built; an optional Babel ES5 build remains (`bun run build:babel` → `module/es5`).
 - `setLocale` does not change the default locale.
 
 ## Development
@@ -111,6 +111,8 @@ bun run test      # Jest + SWC (`src/tests`)
 bun run lint
 bun run build     # tsc + tsc-alias → `module/`
 ```
+
+CI is `.github/workflows/i18n-package-ci.yml` (`bun run lint:ci`, `bun run build`, `bun run test`). Mergify does not currently wait for those jobs.
 
 ## License
 

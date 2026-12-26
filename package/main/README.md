@@ -20,7 +20,7 @@ pnpm add umt
 bun add umt
 ```
 
-v5 is ESM-only. Use `import`; `require("umt")` is not supported. Runtime matrix and migration notes: [COMPATIBILITY.md](./COMPATIBILITY.md).
+`umt` 6.0.0 is ESM-only, same as v5. Use `import`; `require("umt")` is not supported. Runtime matrix, 6.0.0 upgrade notes, and port differences: [COMPATIBILITY.md](./COMPATIBILITY.md).
 
 ```ts
 import { isBetween, addBusinessDays, fromUnix } from "umt";
@@ -378,7 +378,7 @@ Go splits the custom-pattern case into `Words` vs `WordsWithPattern`.
 
 ## Color and URL helpers
 
-`hexaToRgba` (`umt/Color`) and `isAbsoluteUrl` / `joinPath` (`umt/URL`). Python, Rust, and Go ports exist.
+`hexaToRgba` (`umt/Color`) and `isAbsoluteUrl` / `joinPath` / `parseQueryString` (`umt/URL`). Python, Rust, and Go ports exist.
 
 | Function                | Behavior                                                                                                                                                                                                                                                                                                         |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -387,11 +387,12 @@ Go splits the custom-pattern case into `Words` vs `WordsWithPattern`.
 | `getContrastRatio(a, b)` | WCAG 2.1 contrast `1`–`21`. Argument order does not matter. Black / white is `21`. Identical colors are `1`.                                                                                                                                                                                                  |
 | `isAbsoluteUrl(url)`    | RFC 3986 scheme check: letter, then letters / digits / `+` / `.` / `-`, then `:`.`mailto:` and `tel:` are absolute. Protocol-relative (`"//example.com"`), relative paths, and schemes starting with a digit are not.                                                                                            |
 | `joinPath(...segments)` | String join, not `path.join` and not a URL parser. Keeps the first segment's leading `/` and the last segment's trailing `/`. Strips leading `/` from later segments and trailing `/` from earlier ones, then drops empty pieces. No `.` / `..` resolution. No segments → `""`. A single `"///"` stays `"///"`.  |
+| `parseQueryString(query)` | Parses a raw query (`"foo=bar"`, `"?page=1"`) or a URL. Hierarchical URLs (`https://…`) and opaque URLs whose `?` comes before any `=` / `&` (`mailto:a@b.c?subject=Hi`) use `URL.search`. A raw pair whose `=` comes first stays a query (`"time:start=why?"` → `{ "time:start": "why?" }`). `http:` / `https:` / `ws:` / `wss:` / `ftp:` without a host stay a raw query so `URL` does not throw. Duplicate keys keep the last value. Does **not** strip `__proto__` / `constructor` / `prototype`. Python / Rust / Go treat a string as a URL only when it contains `://`, so `parseQueryString("mailto:a@b.c?subject=Hi")` is `{ subject: "Hi" }` here and `{ "mailto:a@b.c?subject": "Hi" }` in those ports. |
 | `stringifyQuery(params)` | Inverse of `parseQueryString`. `application/x-www-form-urlencoded`, no leading `?`. Empty → `""`. `"hello world"` → `"hello+world"`. Wasm skips it (`HashMap`).                                                                                                                                               |
 
 ```ts
 import { getContrastRatio, getLuminance, hexaToRgba } from "umt/Color";
-import { isAbsoluteUrl, joinPath, stringifyQuery } from "umt/URL";
+import { isAbsoluteUrl, joinPath, parseQueryString, stringifyQuery } from "umt/URL";
 
 hexaToRgba("#FF0000"); // { r: 255, g: 0, b: 0, a: 1 }
 hexaToRgba("#F00"); // { r: 255, g: 0, b: 0, a: 1 }
@@ -409,6 +410,9 @@ joinPath("/a/", "/b/", "/c"); // "/a/b/c"
 joinPath("a", "", "b"); // "a/b"
 joinPath(); // ""
 stringifyQuery({ q: "hello world", tag: "a&b" }); // "q=hello+world&tag=a%26b"
+parseQueryString("https://example.com?a=1&b=2"); // { a: "1", b: "2" }
+parseQueryString("mailto:a@b.c?subject=Hi"); // { subject: "Hi" }
+parseQueryString("time:start=why?"); // { "time:start": "why?" }
 ```
 
 Wasm codegen skips `umt_hexa_to_rgba` (custom `Result`) and generates `isAbsoluteUrl` / `joinPath` / `normalizeWhitespace` / `unescapeHtml` / `escapeHtml` / `camelCase` / `slugify` / `sanitizeString` / `deleteSpaces` / `countOccurrences` / `toFullWidth` / `toHalfWidth` / `escapeRegexp` / `encodeBase64Url` / `decodeBase64Url`. Wasm `slugify` follows Rust and drops CJK (`"japanese"`), matching TypeScript. Wasm `escapeHtml` / `toHalfWidth` follow Rust (no backtick or `/` escaping; half-width conversion is alnum-only). Wasm's JS name is `escapeRegexp` (lowercase `p`); TypeScript is `escapeRegExp`.
@@ -529,12 +533,12 @@ Expression utilities in `umt/Math`. Python, Rust, and Go ports exist (`calculato
 | `subtract(...numbers)`               | First argument is the minuend. `subtract(0.3, 0.1)` is `0.2`; `subtract(1, 0.1, 0.2)` is `0.7`. Empty `subtract()` **throws** a `TypeError` in TypeScript. Python `subtraction()`, Rust `umt_subtract(&[])`, and Go `Subtraction()` return `0`. Wasm follows Rust.                                                                                                                                                                                              |
 | `multiplication(...numbers)`         | Decimal-safe product. Empty → `1`. `multiplication(0.1, 0.2)` is `0.02`; `multiplication(0.1, 0.2, 0.3)` is `0.006`. Python / Rust / Go / wasm match.                                                                                                                                                                                                                                                                                            |
 | `division(x, y, isFloor?)`           | **Binary**, not variadic. Default `isFloor` true returns the quotient (`division(0.1, 0.2)` is `0.5`). `false` returns `[quotient, remainder]` of the **decimal-stripped integers** (`division(10, 3, false)` → `[3, 1]`; `division(1.5, 0.7, false)` → `[2, 1]`). Divisor `0` → `NaN` (or `[NaN, NaN]`). Python matches (remainder values are floats). Rust `umt_division` has no remainder flag; `umt_division_with_remainder` is separate and wasm-skipped. Go `Division` is **variadic** (`Division(10, 2, 5)` is `1`) with no remainder mode; empty → `0`. |
-| `calculator(expression, exchange?)`  | Strips whitespace. If the string contains `=`, solves a single-variable equation (`"x=5"` → `"5"`, `"2x=6"` → `"3"`). Otherwise evaluates `+ - * / ^` and parentheses. Incomplete input is returned as-is (`"1+"` → `"1+"`, `"x="` → `"x="`). `^` reduces the last pair first (`"2^2^2"` → `"16"`). Optional `exchange` replaces `symbol` + digits (`"$10*2"` with `{ $: 100 }` → `"2000"`). Finite results are rounded to 10 decimal places before `toString()`.  |
+| `calculator(expression, exchange?)`  | Strips whitespace. If the string contains `=`, solves a single-variable equation (`"x=5"` → `"5"`, `"2x=6"` → `"3"`). Otherwise evaluates `+ - * / ^` and parentheses. Incomplete or unevaluable input is returned as-is (`"1+"` → `"1+"`, `"x="` → `"x="`, `"1+2+a"` → `"1+2+a"`). `^` reduces the last pair first (`"2^2^2"` → `"16"`). Optional `exchange` replaces `symbol` + digits (`"$10*2"` with `{ $: 100 }` → `"2000"`). Finite results are rounded to 10 decimal places before `toString()`.  |
 | `calculatorInitialization(exchange)` | Returns `(expression) => calculator(expression, exchange)`.                                                                                                                                                                                                                                                                                                                                                                                      |
 | `mathConverter(equation)`            | Rewrites `n*n` or `n^2` as a sum of simpler products (`"1250*1250"` → `"1500*1000+400*100+200*100+50*50"`). Unequal `*` operands, `+` and powers other than 2 (`"10^3"`) are left unchanged. Only the first product or power of two numbers is rewritten, and the text around it stays (`"1+12*12"` → `"1+14*10+2*2"`). A square that is subtracted or is an operand of `*`, `/` or `^` is left unchanged, because a sum there would change the value. Python / Rust / Go expand every power as a square and drop the text around it. Wasm follows Rust.                                                                                                                                                                                                                                                                                     |
 | `toBaseN(value, radix?)`             | `Number#toString(radix)`. Default radix is **2** (`toBaseN(10)` → `"1010"`), not JavaScript's default 10. Hex digits are lowercase (`toBaseN(255, 16)` → `"ff"`). Radix outside `2`–`36` throws `RangeError`. Python `to_base_n` also defaults to 2 and takes `int` (`True` → `"1"`). Rust `umt_to_base_n` has no default radix; invalid radix returns the string `"Invalid radix"` (not `Err`). Go `ToBaseN` panics via `strconv.FormatInt` if the base is outside `2`–`36`. |
 | `degToRad(degrees)` / `radToDeg(radians)` | Goes through `multiplication` / `division`, not native `*` `/`. Does **not** wrap to 0–360 (`radToDeg((5 * Math.PI) / 2)` is 450). `radToDeg(Math.PI)` is `180`; `degToRad(180)` is `Math.PI`. `NaN` / `Infinity` propagate. Python matches. Rust / Go / wasm use native float multiply (`x * 180 / PI`). |
-| `gcd(x, y, ...z)`                    | Greatest common divisor. Decimals are scaled to integers then scaled back (`gcd(2.5, 1.5)` is `0.5`). `gcd(0, n)` is `abs(n)`; `gcd(0, 0)` is `0`. Negatives use absolute values (`gcd(-56, 48)` is `8`). Python matches (returns float). Rust `umt_gcd` / Go `GCD` are **binary integers** (Rust also has `umt_gcd_multiple` / `umt_gcd_many`; `_multiple` panics on fewer than 2 values). Wasm generates the Rust integer helpers. |
+| `gcd(x, y, ...z)`                    | Greatest common divisor. Decimals are scaled to integers then scaled back (`gcd(2.5, 1.5)` is `0.5`). `gcd(0, n)` is `abs(n)`; `gcd(0, 0)` is `0`. A leading `0` does not hide later arguments (`gcd(0, 6, 4)` is `2`). Negatives use absolute values (`gcd(-56, 48)` is `8`). Python returns a float and, when either of the first two arguments is `0`, ignores the rest (`gcd(0, 6, 4)` and `gcd(6, 0, 4)` are `6.0`). Rust `umt_gcd` / Go `GCD` are **binary integers** (Rust also has `umt_gcd_multiple` / `umt_gcd_many`; `_multiple` panics on fewer than 2 values; `umt_gcd_multiple(&[0, 6, 4])` is `2`). Wasm generates the Rust integer helpers. |
 | `lcm(x, y, ...z)`                    | Least common multiple. Any `0` → `0`. Decimals are scaled like `gcd` (`lcm(0.5, 1.5)` is `1.5`). Negatives use absolute values (`lcm(-2, 3, -5)` is `30`). Python matches (`lcm(2, 3, 4)` is `12.0`). Rust `umt_lcm` / Go `LCM` are **binary integers**; Rust `umt_lcm_multiple` panics on fewer than 2 values. Wasm generates both. |
 | `factorial(x)`                       | Loop from 2 through `Math.max(1, x)`: `0` / `1` / negatives → `1`; non-integers use that bound (`factorial(2.5)` is `2`, `factorial(1.5)` is `1`). IEEE `number`: `n ≥ 19` exceeds `Number.MAX_SAFE_INTEGER`. Python is `int`-typed (`x <= 1` → `1`, otherwise `math.factorial`); do not pass floats. Rust / wasm `umt_factorial` is `i32` (`13!` does not fit). Go `Factorial` takes `int` (`<= 1` including negatives → `1`). |
 | `nCr(n, r)`                          | Combinations. Invalid (`n < r`, negatives) → `NaN`. `nCr(0, 0)` is `1`. Multiplicative formula with `k = min(r, n - r)` so large results stay finite when they fit in a double (`nCr(1000, 500)` is `2.7028824094543666e299`). Exceeds `Number.MAX_VALUE` → `Infinity` (`nCr(1030, 515)`). Python `n_cr` matches (`nan` / `inf`). Rust / wasm `umt_ncr` is `i32` and returns **`0`** for invalid arguments and for results that do not fit. Go `NCr` returns **`-1`** for invalid inputs. |
@@ -577,6 +581,7 @@ calculator("1+2"); // "3"
 calculator("(2+3)*4"); // "20"
 calculator("2^2^2"); // "16"
 calculator("1+"); // "1+"
+calculator("1+2+a"); // "1+2+a"
 calculator("$10*2", { $: 100 }); // "2000"
 calculatorInitialization({ $: 100 })("$1"); // "100"
 mathConverter("1250*1250"); // "1500*1000+400*100+200*100+50*50"
@@ -589,6 +594,7 @@ radToDeg(Math.PI); // 180
 degToRad(180); // 3.141592653589793
 gcd(12, 18); // 6
 gcd(2.5, 1.5); // 0.5
+gcd(0, 6, 4); // 2
 lcm(2, 3, 4); // 12
 lcm(0.5, 1.5); // 1.5
 factorial(5); // 120

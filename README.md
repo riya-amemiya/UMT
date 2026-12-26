@@ -25,7 +25,7 @@ TypeScript (`package/main`) is the source of truth. Other language ports should 
 | [`umt_rust`](package/umt_rust/doc/index.md) | Rust | `package/umt_rust` | Port with `umt_`-prefixed functions. Nightly toolchain (edition 2024). |
 | [`umt-plugin-wasm`](package/umt_wasm/doc/index.md) | WebAssembly | `package/umt_wasm` | wasm-bindgen wrappers over `umt_rust`. |
 | [`umt-i18n`](package/umt_i18n/README.md) | TypeScript | `package/umt_i18n` | Nested-key translator (`UMT_i18n`). Not a port of `umt`. npm name `umt-i18n`. |
-| [`umt-go`](package/umt_go/README.md) | Go | `package/umt_go` | Partial Go port. Import `github.com/riya-amemiya/umt-go/src/<pkg>`. No CI workflow. |
+| [`umt-go`](package/umt_go/README.md) | Go | `package/umt_go` | Partial Go port. Import `github.com/riya-amemiya/umt-go/src/<pkg>`. CI is `go-package-ci.yml`. |
 
 ## Development
 
@@ -72,18 +72,18 @@ Workflows are path-filtered. Typical failures:
 | Check | Workflow | What to do |
 | --- | --- | --- |
 | Main lint / build / 100% coverage | `main-package-bun.yml` | `cd package/main && bun run lint:ci && bun run test`. Tests are Vitest (`vitest.config.ts`). Coverage must be 100% statements, branches, functions, and lines or the job fails. On pull requests it also comments with the metric table, files under 100%, and the coverage table. `isBrowser` / `isNode` / `isBun` / `isNodeWebkit` and `src/tests/**` are excluded from coverage. A single file is `make test VITEST_ARGS=src/tests/unit/.../file.test.ts` (`bun run test <path>` is ignored by Make). |
-| Node runtime matrix | `main-package-node.yml` | Node 22 / 24 / 26 via `npx vitest run`. Node 20 is not in this matrix. Node ESM consumers need the `.js` extensions on relative imports in `module/` (`tsc-alias --resolve-full-paths`, since `umt` 5.2.1). |
+| Node runtime matrix | `main-package-node.yml` | Node 22 / 24 / 26 / 27 via `npx vitest run`. Node 27 uses `allow-alpha: true`. Node 20 is not in this matrix. Mergify waits for 22 / 24 / 26 only. Node ESM consumers need the `.js` extensions on relative imports in `module/` (`tsc-alias --resolve-full-paths`, since `umt` 5.2.1). |
 | Daily mutation test | `main-package-mutation.yml` | Runs on `main` every day at 18:17 UTC (03:17 JST), or manually with `workflow_dispatch`. Not a pull request check. One job per large folder of `src/`, plus one for the rest; a job fails when a mutant is not detected. The job log lists those mutants, and the HTML reports are attached to the run. Add a test for each one, or a `// Stryker disable next-line` comment with the reason when the mutant cannot change behavior. Property tests use a fixed seed here (`vitest.stryker.setup.ts`), so a local run gives the same result: `cd package/main && make test-mutation STRYKER_ARGS="--mutate 'src/Math/division.ts'"`. |
 | Python format / lint / typecheck / test | `python-package-ci.yml` | `cd package/umt_python && make all`. Matrix 3.10–3.15. |
 | Rust format / clippy / build | `rust-package-ci.yml` | `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo build`. **Does not run `cargo test`**. Run `cd package/umt_rust && cargo test` locally. |
 | Wasm codegen drift | `wasm-plugin-ci.yml` `codegen-sync` | `cd package/umt_wasm && bun run gen` and commit `src/generated.rs` + `doc/generated.md`. |
+| i18n lint / build / test | `i18n-package-ci.yml` | `cd package/umt_i18n && bun run lint:ci && bun run build && bun run test`. Tests are Jest. Mergify does not wait for these jobs. |
+| Go format / vet / build / test | `go-package-ci.yml` | `cd package/umt_go && make fmt && git diff --exit-code && make check && make build && make test`. Format drift fails the job. Mergify does not wait for these jobs. |
 | Nix formatting | `nix-fmt.yml` | `nix fmt` at repo root and in `package/main`, `package/umt_i18n`, `package/umt_wasm`. |
 | PR body attribution | `pr-body.yml` | Strips Claude Code attribution lines from pull request bodies targeting `main` (`opened` / `edited` / `reopened` / `synchronize`). |
 | PR benchmarks | `benchmark-pr.yml` | Add the `benchmark` label. Compares base vs head on Bun latest and Node 22 / 24 / 26, then updates a single PR comment. Manual `chunk` / `sort` runs use `main-package-benchmark.yml` (`workflow_dispatch`). |
 
-There is no Go CI. `package/umt_go` is validated only by `make test` locally.
-
-Mergify (`.mergify.yml`) will not merge to `main` until the **path-filtered** checks above are green. A Python-only PR still needs the Python matrix; a docs-only PR that does not touch those paths skips the corresponding jobs and does not wait for them.
+Mergify (`.mergify.yml`) will not merge to `main` until the **path-filtered** checks it lists are green. A Python-only PR still needs the Python matrix; a docs-only PR that does not touch those paths skips the corresponding jobs and does not wait for them. Go and i18n workflows still run on matching pull requests, but Mergify does not require them. Node 27.x is in the Node matrix and is not a Mergify condition.
 
 Review and queue rules (see [CONTRIBUTING.md](CONTRIBUTING.md)):
 
@@ -95,7 +95,7 @@ Dependabot may propose `typescript` 7.x in `package/main`, `package/umt_i18n`, a
 
 ## Compatibility
 
-- TypeScript `umt` v5 is ESM-only. See [package/main/COMPATIBILITY.md](package/main/COMPATIBILITY.md). CI runs Node 22 / 24 / 26 (Bun latest for coverage).
+- TypeScript `umt` 6.0.0 is ESM-only (same as v5). See [package/main/COMPATIBILITY.md](package/main/COMPATIBILITY.md) for the 6.0.0 upgrade notes. Supported runtimes are Node 22 / 24 / 26; CI also runs Node 27.x with `allow-alpha`. Bun latest collects coverage.
 - Python requires 3.10+. CI currently runs 3.10–3.15.
 - Go IP / CIDR signatures are not the TypeScript ones (CIDR strings, dotted `GetNetworkAddress`). See [package/umt_go/README.md](package/umt_go/README.md).
 - Decimal-safe `addition` / `subtract` / `multiplication`. TypeScript `division` is binary (optional remainder pair); Go `Division` is variadic. `countOccurrences` is non-overlapping (empty search → `0`). `gcd` / `lcm` scale decimals in TypeScript / Python (Rust / Go are binary integers). `factorial` / `nCr` / `nPr` overflow and invalid-input sentinels differ by language (`NaN` / `0` / `-1`). String distances: TypeScript is UTF-16 units; Python / Rust / Go are Unicode scalars. `addBusinessDays` / `businessDaysBetween` skip listed weekday holidays (start excluded, end included); Go has `IsBusinessDay` only. See [package/main/README.md](package/main/README.md).

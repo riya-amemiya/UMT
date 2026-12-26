@@ -179,6 +179,7 @@ assert_eq!(umt_from_base64("gA==").unwrap_err(), "Invalid UTF-8 sequence");
 | --- | --- |
 | `umt_hexa_to_rgba` | `#` plus 3, 6, or 8 hex digits → `Rgba`. Invalid input is `Err`. Wasm skips this (`Result<Rgba, HexColorError>`). TypeScript `hexaToRgba` does not validate. |
 | `umt_get_luminance` / `umt_get_contrast_ratio` | WCAG 2.1 relative luminance and contrast. Wasm skips both (`RgbaInput`). |
+| `umt_parse_query_string` | Raw query or a URL. Treated as a URL only when the string contains `://`. `mailto:a@b.c?subject=Hi` stays a raw query (`"mailto:a@b.c?subject"` → `"Hi"`). TypeScript 6.0.0 reads that `mailto:` URL (`{ subject: "Hi" }`). A later `://` still switches this crate into URL mode. Wasm skips it (`HashMap`). |
 | `umt_stringify_query` | Inverse of `umt_parse_query_string`. No leading `?`. Wasm skips it (`HashMap`). |
 | `umt_is_absolute_url` | RFC 3986 scheme check. Protocol-relative URLs are not absolute. Generated for wasm. |
 | `umt_join_path` | Slash-normalizing string join (`&[&str]`), not `std::path::Path`. Keeps the first segment's leading `/` and the last segment's trailing `/`. Empty pieces are dropped. No `.` / `..` resolution. Uses `trim_start_matches` / `trim_end_matches`, not a regex. Generated for wasm. |
@@ -238,7 +239,7 @@ assert!(!umt_parse_email("user@localhost", Some(rfc5321)).valid);
 
 `umt_addition` / `umt_subtract` / `umt_multiplication` take `&[f64]`. Empty addition is `0.0`; empty multiplication is `1.0`; empty subtract is `0.0` (TypeScript `subtract()` throws). `umt_division(x, y)` is binary with no remainder flag. Remainder is `umt_division_with_remainder` → `Option<DivisionResult>` (wasm-skipped). Go `Division` is variadic. Wasm generates `addition` / `subtract` / `multiplication` / `division`.
 
-`umt_gcd` / `umt_lcm` are **binary `i32`**. TypeScript / Python `gcd` / `lcm` are variadic and scale decimals. `umt_gcd_multiple` / `umt_lcm_multiple` fold a slice and **panic** on fewer than 2 values. `umt_gcd_many` returns `0` for an empty slice. Any `0` makes `umt_lcm` return `0`. Wasm generates these integer helpers.
+`umt_gcd` / `umt_lcm` are **binary `i32`**. TypeScript / Python `gcd` / `lcm` are variadic and scale decimals. `umt_gcd_multiple` / `umt_lcm_multiple` fold a slice and **panic** on fewer than 2 values. `umt_gcd_many` returns `0` for an empty slice. `umt_gcd_multiple(&[0, 6, 4])` is `2`, matching TypeScript `gcd(0, 6, 4)`. Python `gcd(0, 6, 4)` is `6.0`. Any `0` makes `umt_lcm` return `0`. Wasm generates these integer helpers.
 
 `umt_factorial` is `i32`. `0` and negatives → `1`. `13!` (`6_227_020_800`) does not fit in `i32` (TypeScript / Python / 64-bit Go do). Wasm follows this `i32`.
 
