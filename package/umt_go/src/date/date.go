@@ -2,6 +2,7 @@ package date
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -92,6 +93,32 @@ func GetDayName(dayNum int, lang string) string {
 	return days[0]
 }
 
+var formatDateTokens = []string{
+	"YYYY", "SSS", "YY", "MM", "DD", "HH", "hh", "mm", "ss", "M", "D", "d", "H", "h", "m", "s", "A", "a",
+}
+
+func writePaddedInt(b *strings.Builder, n, width int) {
+	var buf [12]byte
+	digits := strconv.AppendInt(buf[:0], int64(n), 10)
+	if n < 0 {
+		b.WriteByte('-')
+		digits = digits[1:]
+		width--
+	}
+	for i := len(digits); i < width; i++ {
+		b.WriteByte('0')
+	}
+	b.Write(digits)
+}
+
+func hour12(hours int) int {
+	h12 := hours % 12
+	if h12 == 0 {
+		return 12
+	}
+	return h12
+}
+
 // FormatDate formats a time.Time value using a custom format string.
 // Supported tokens:
 //   - YYYY: Full year (e.g., 2025)
@@ -113,74 +140,71 @@ func GetDayName(dayNum int, lang string) string {
 //   - A: AM/PM
 //   - a: am/pm
 func FormatDate(t time.Time, format string) string {
-	hours := t.Hour()
-	year := t.Year()
-	month := int(t.Month())
-	day := t.Day()
-	minute := t.Minute()
-	second := t.Second()
-	ms := t.Nanosecond() / 1e6
-	weekday := int(t.Weekday())
-
-	ampm := "AM"
-	if hours >= 12 {
-		ampm = "PM"
-	}
-
-	h12 := hours % 12
-	if h12 == 0 {
-		h12 = 12
-	}
-
-	matches := map[string]string{
-		"YYYY": fmt.Sprintf("%04d", year),
-		"YY":   fmt.Sprintf("%02d", year%100),
-		"MM":   fmt.Sprintf("%02d", month),
-		"M":    fmt.Sprintf("%d", month),
-		"DD":   fmt.Sprintf("%02d", day),
-		"D":    fmt.Sprintf("%d", day),
-		"d":    fmt.Sprintf("%d", weekday),
-		"HH":   fmt.Sprintf("%02d", hours),
-		"H":    fmt.Sprintf("%d", hours),
-		"hh":   fmt.Sprintf("%02d", h12),
-		"h":    fmt.Sprintf("%d", h12),
-		"mm":   fmt.Sprintf("%02d", minute),
-		"m":    fmt.Sprintf("%d", minute),
-		"ss":   fmt.Sprintf("%02d", second),
-		"s":    fmt.Sprintf("%d", second),
-		"SSS":  fmt.Sprintf("%03d", ms),
-		"A":    ampm,
-		"a":    strings.ToLower(ampm),
-	}
-
-	result := []byte{}
+	var b strings.Builder
+	b.Grow(len(format) + 8)
 	i := 0
-	fmtBytes := []byte(format)
-
-	for i < len(fmtBytes) {
-		// Handle escaped characters [...]
-		if fmtBytes[i] == '[' {
+	for i < len(format) {
+		if format[i] == '[' {
 			end := i + 1
-			for end < len(fmtBytes) && fmtBytes[end] != ']' {
+			for end < len(format) && format[end] != ']' {
 				end++
 			}
-			if end < len(fmtBytes) {
-				result = append(result, fmtBytes[i+1:end]...)
+			if end < len(format) {
+				b.WriteString(format[i+1 : end])
 				i = end + 1
 				continue
 			}
 		}
 
-		// Try to match tokens in order of decreasing length
 		matched := false
-		// Order matters: longer tokens must be tried first
-		tokens := []string{
-			"YYYY", "SSS", "YY", "MM", "DD", "HH", "hh", "mm", "ss", "M", "D", "d", "H", "h", "m", "s", "A", "a",
-		}
-
-		for _, token := range tokens {
-			if i+len(token) <= len(fmtBytes) && string(fmtBytes[i:i+len(token)]) == token {
-				result = append(result, []byte(matches[token])...)
+		for _, token := range formatDateTokens {
+			if i+len(token) <= len(format) && format[i:i+len(token)] == token {
+				switch token {
+				case "YYYY":
+					writePaddedInt(&b, t.Year(), 4)
+				case "YY":
+					writePaddedInt(&b, t.Year()%100, 2)
+				case "MM":
+					writePaddedInt(&b, int(t.Month()), 2)
+				case "M":
+					writePaddedInt(&b, int(t.Month()), 1)
+				case "DD":
+					writePaddedInt(&b, t.Day(), 2)
+				case "D":
+					writePaddedInt(&b, t.Day(), 1)
+				case "d":
+					writePaddedInt(&b, int(t.Weekday()), 1)
+				case "HH":
+					writePaddedInt(&b, t.Hour(), 2)
+				case "H":
+					writePaddedInt(&b, t.Hour(), 1)
+				case "hh":
+					writePaddedInt(&b, hour12(t.Hour()), 2)
+				case "h":
+					writePaddedInt(&b, hour12(t.Hour()), 1)
+				case "mm":
+					writePaddedInt(&b, t.Minute(), 2)
+				case "m":
+					writePaddedInt(&b, t.Minute(), 1)
+				case "ss":
+					writePaddedInt(&b, t.Second(), 2)
+				case "s":
+					writePaddedInt(&b, t.Second(), 1)
+				case "SSS":
+					writePaddedInt(&b, t.Nanosecond()/1e6, 3)
+				case "A":
+					if t.Hour() < 12 {
+						b.WriteString("AM")
+					} else {
+						b.WriteString("PM")
+					}
+				case "a":
+					if t.Hour() < 12 {
+						b.WriteString("am")
+					} else {
+						b.WriteString("pm")
+					}
+				}
 				i += len(token)
 				matched = true
 				break
@@ -188,12 +212,12 @@ func FormatDate(t time.Time, format string) string {
 		}
 
 		if !matched {
-			result = append(result, fmtBytes[i])
+			b.WriteByte(format[i])
 			i++
 		}
 	}
 
-	return string(result)
+	return b.String()
 }
 
 // Now returns the current time.
