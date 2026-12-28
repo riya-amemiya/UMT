@@ -51,45 +51,52 @@ def date_format(date: Any, format_string: str = "YYYY-MM-DDTHH:mm:ssZ") -> str: 
         raise TypeError("Invalid Date in format")
 
     hours = date.hour
-    year_string = str(date.year)
-    month_string = str(date.month)
-    date_string = str(date.day)
-    hour_string = str(hours)
-    minute_string = str(date.minute)
-    second_string = str(date.second)
-    millisecond_string = str(date.microsecond // 1000)
-    day_string = str((date.weekday() + 1) % 7)
-    ampm = "AM" if hours < 12 else "PM"
-    timezone_offset_string = get_timezone_offset_string(date)
-
-    matches = {
-        "YY": year_string[-2:],
-        "YYYY": year_string.zfill(4),
-        "M": month_string,
-        "MM": month_string.zfill(2),
-        "D": date_string,
-        "DD": date_string.zfill(2),
-        "d": day_string,
-        "H": hour_string,
-        "HH": hour_string.zfill(2),
-        "h": str(hours % 12 or 12),
-        "hh": str(hours % 12 or 12).zfill(2),
-        "a": ampm.lower(),
-        "A": ampm,
-        "m": minute_string,
-        "mm": minute_string.zfill(2),
-        "s": second_string,
-        "ss": second_string.zfill(2),
-        "SSS": millisecond_string.zfill(3),
-        "Z": timezone_offset_string,
-        "ZZ": timezone_offset_string.replace(":", ""),
-    }
 
     def replacer(match: re.Match[str]) -> str:
         escaped = match.group(1)
         token = match.group(2)
         if escaped:
             return escaped
-        return matches.get(token) or match.group(0)
+        if token == "YY":
+            return str(date.year)[-2:]
+        if token == "YYYY":
+            return str(date.year).zfill(4)
+        if token == "M":
+            return str(date.month)
+        if token == "MM":
+            return str(date.month).zfill(2)
+        if token == "D":
+            return str(date.day)
+        if token == "DD":
+            return str(date.day).zfill(2)
+        if token == "d":
+            return str((date.weekday() + 1) % 7)
+        if token == "H":
+            return str(hours)
+        if token == "HH":
+            return str(hours).zfill(2)
+        if token == "h":
+            return str(hours % 12 or 12)
+        if token == "hh":
+            return str(hours % 12 or 12).zfill(2)
+        if token == "a":
+            return "am" if hours < 12 else "pm"
+        if token == "A":
+            return "AM" if hours < 12 else "PM"
+        if token == "m":
+            return str(date.minute)
+        if token == "mm":
+            return str(date.minute).zfill(2)
+        if token == "s":
+            return str(date.second)
+        if token == "ss":
+            return str(date.second).zfill(2)
+        if token == "SSS":
+            return str(date.microsecond // 1000).zfill(3)
+        if token == "Z":
+            return get_timezone_offset_string(date)
+        if token == "ZZ":
+            return get_timezone_offset_string(date).replace(":", "")
+        return match.group(0)
 
     return _TOKEN_PATTERN.sub(replacer, format_string)
