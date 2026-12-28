@@ -22,13 +22,8 @@ def mask(string_: str, start: int = 1, end: int = 1, char: str = "*") -> str:
         >>> mask("abc", start=2, end=1)
         'abc'
     """
-    graphemes = list(string_)
-    length = len(graphemes)
+    length = len(string_)
     if start + end >= length:
         return string_
     middle_length = length - start - end
-    return (
-        "".join(graphemes[:start])
-        + char * middle_length
-        + "".join(graphemes[length - end :])
-    )
+    return string_[:start] + char * middle_length + string_[length - end :]
