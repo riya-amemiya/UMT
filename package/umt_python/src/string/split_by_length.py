@@ -18,7 +18,4 @@ def split_by_length(string_: str, length: int) -> list[str]:
         >>> split_by_length("", 3)
         []
     """
-    chars = list(string_)
-    return [
-        "".join(chars[index : index + length]) for index in range(0, len(chars), length)
-    ]
+    return [string_[index : index + length] for index in range(0, len(string_), length)]
