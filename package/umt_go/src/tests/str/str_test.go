@@ -1723,6 +1723,8 @@ func TestSplitByLength(t *testing.T) {
 		{"keeps the remainder in the last chunk", "abcdefg", 3, []string{"abc", "def", "g"}},
 		{"returns a single chunk when length exceeds the string", "abc", 10, []string{"abc"}},
 		{"is surrogate-pair safe", "😀😁😂😃", 2, []string{"😀😁", "😂😃"}},
+		{"splits Japanese by rune", "あいうえお", 2, []string{"あい", "うえ", "お"}},
+		{"replaces invalid utf-8", string([]byte{0xff, 'a', 'b', 0xfe}), 2, []string{"\uFFFDa", "b\uFFFD"}},
 		{"returns an empty slice for an empty string", "", 3, []string{}},
 	}
 	for _, tt := range tests {
