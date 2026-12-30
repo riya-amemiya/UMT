@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // DeleteSpaces removes all whitespace characters from a string.
@@ -158,6 +159,48 @@ func CountOccurrences(s string, search string) int {
 //
 //	SplitByLength("abcdefg", 3) // []string{"abc", "def", "g"}
 func SplitByLength(s string, length int) []string {
+	if length > 0 {
+		ascii := true
+		for index := 0; index < len(s); index++ {
+			if s[index] >= utf8.RuneSelf {
+				ascii = false
+				break
+			}
+		}
+		if ascii {
+			if s == "" {
+				return []string{}
+			}
+			result := make([]string, 0, (len(s)+length-1)/length)
+			for index := 0; index < len(s); index += length {
+				end := index + length
+				if end > len(s) {
+					end = len(s)
+				}
+				result = append(result, s[index:end])
+			}
+			return result
+		}
+		if utf8.ValidString(s) {
+			runeCount := utf8.RuneCountInString(s)
+			result := make([]string, 0, (runeCount+length-1)/length)
+			start := 0
+			count := 0
+			for index := range s {
+				if count == length {
+					result = append(result, s[start:index])
+					start = index
+					count = 0
+				}
+				count++
+			}
+			if count > 0 {
+				result = append(result, s[start:])
+			}
+			return result
+		}
+	}
+
 	chars := []rune(s)
 	result := []string{}
 	for index := 0; index < len(chars); index += length {
