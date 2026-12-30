@@ -9,15 +9,15 @@
     "@babel/core": "8.1.9",
     "@babel/preset-env": "8.1.5",
     "@babel/preset-typescript": "8.1.8",
-    "@biomejs/biome": "2.6.11",
+    "@biomejs/biome": "2.6.12",
     "@eslint/js": "10.0.1",
-    "@swc/core": "1.16.31",
+    "@swc/core": "1.16.32",
     "@swc/jest": "0.2.39",
     "@types/jest": "30.0.0",
     "@types/lodash": "4.17.28",
     "@types/node": "26.6.12",
-    "@typescript-eslint/eslint-plugin": "8.76.0",
-    "@typescript-eslint/parser": "8.76.0",
+    "@typescript-eslint/eslint-plugin": "8.77.0",
+    "@typescript-eslint/parser": "8.77.0",
     "bun-types": "1.5.0",
     "dependency-cruiser": "18.9.1",
     "eslint": "10.17.0",
@@ -26,7 +26,7 @@
     "gh-pages": "6.3.0",
     "jest": "30.5.2",
     "lodash": "4.18.1",
-    "ts-jest": "29.4.15",
+    "ts-jest": "29.4.16",
     "ts-node": "10.9.2",
     "tsc-alias": "1.9.12",
     "typedoc": "0.28.20",
@@ -71,6 +71,6 @@
   "types": "module/index.d.js",
   "version": "1.2.0",
   "dependencies": {
-    "umt": "5.3.1"
+    "umt": "6.0.0"
   }
 }
