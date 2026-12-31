@@ -1750,6 +1750,9 @@ func TestMask(t *testing.T) {
 		{"returns input unchanged when start+end == length", "abc", str.MaskOptions{Start: 2, End: 1}, "abc"},
 		{"returns input unchanged when start+end exceeds length", "abc", str.MaskOptions{Start: 5, End: 5}, "abc"},
 		{"handles surrogate pairs as single graphemes", "\U0001F600abcde\U0001F600", str.MaskOptions{Start: 1, End: 1}, "\U0001F600*****\U0001F600"},
+		{"masks Japanese by rune", "あいうえお", str.MaskOptions{Start: 1, End: 1}, "あ***お"},
+		{"replaces invalid utf-8 when masking", string([]byte{0xff, 'a', 'b', 'c', 0xfe}), str.MaskOptions{}, "\uFFFD***\uFFFD"},
+		{"returns invalid utf-8 unchanged when start+end >= length", string([]byte{0xff, 'a'}), str.MaskOptions{}, string([]byte{0xff, 'a'})},
 		{"returns input unchanged for empty string", "", str.MaskOptions{}, ""},
 	}
 	for _, tt := range tests {
