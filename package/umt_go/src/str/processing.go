@@ -247,6 +247,55 @@ func Mask(s string, options MaskOptions) string {
 		char = "*"
 	}
 
+	if start > 0 && end > 0 {
+		ascii := true
+		for index := 0; index < len(s); index++ {
+			if s[index] >= utf8.RuneSelf {
+				ascii = false
+				break
+			}
+		}
+		if ascii {
+			length := len(s)
+			if start+end >= length {
+				return s
+			}
+			return s[:start] + strings.Repeat(char, length-start-end) + s[length-end:]
+		}
+
+		headEnd := 0
+		valid := true
+		for i := 0; i < start && headEnd < len(s); i++ {
+			r, size := utf8.DecodeRuneInString(s[headEnd:])
+			if r == utf8.RuneError && size == 1 {
+				valid = false
+				break
+			}
+			headEnd += size
+		}
+		if valid {
+			tailStart := len(s)
+			for i := 0; i < end && tailStart > 0; i++ {
+				r, size := utf8.DecodeLastRuneInString(s[:tailStart])
+				if r == utf8.RuneError && size == 1 {
+					valid = false
+					break
+				}
+				tailStart -= size
+			}
+			if valid {
+				if headEnd >= tailStart {
+					return s
+				}
+				middle := s[headEnd:tailStart]
+				if utf8.ValidString(middle) {
+					middleLength := utf8.RuneCountInString(middle)
+					return s[:headEnd] + strings.Repeat(char, middleLength) + s[tailStart:]
+				}
+			}
+		}
+	}
+
 	graphemes := []rune(s)
 	length := len(graphemes)
 	if start+end >= length {
