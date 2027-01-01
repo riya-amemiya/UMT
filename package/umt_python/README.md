@@ -50,7 +50,7 @@ Public names are re-exported from `src/__init__.py`. Grouped the same way as Typ
 | `consts` | `ONE_DAY_MS`, `HttpStatus` |
 | `crypto` | `encode_base32`, `decode_base32`, `decode_base58`, `encode_hex`, `decode_hex` (see below) |
 | `data_structure` | `LRUCache`, `TTLCache`, `PriorityQueue`, `Deque` |
-| `date` | `is_between`, `is_same`, `add_business_days`, `parse_date`, `from_unix` (see below) |
+| `date` | `is_between`, `is_same`, `add_business_days`, `date_format`, `parse_date`, `from_unix` (see below) |
 | `error` | `safe_execute`, `safe_execute_async`, `match_result`, `unwrap_or`, `map_error` |
 | `function` | `debounce`, `memoize`, `throttle` |
 | `ip` | `ip_to_long`, `cidr_to_long`, `is_in_range`, `is_private_ip`, `is_valid_ip`, `parse_cidr` (see below) |
@@ -62,7 +62,7 @@ Public names are re-exported from `src/__init__.py`. Grouped the same way as Typ
 | `predicate` | `every`, `some`, `is_nullish` |
 | `random` | `random_choice`, `seeded_random` |
 | `simple` | `birthday_simple`, `now_simple` |
-| `string` | `format_string`, `slugify`, `strip_ansi`, `strip_tags`, `words`, `normalize_whitespace`, `unescape_html`, `escape_html`, `camel_case`, `kebab_case`, `sanitize_string`, `delete_spaces`, `count_occurrences`, `levenshtein_distance`, `damerau_levenshtein_distance`, `to_full_width`, `to_half_width`, `to_base64`, `from_base64`, `encode_base64_url`, `decode_base64_url` (see below) |
+| `string` | `format_string`, `slugify`, `strip_ansi`, `strip_tags`, `words`, `normalize_whitespace`, `unescape_html`, `escape_html`, `camel_case`, `kebab_case`, `sanitize_string`, `delete_spaces`, `count_occurrences`, `levenshtein_distance`, `damerau_levenshtein_distance`, `mask`, `split_by_length`, `to_full_width`, `to_half_width`, `to_base64`, `from_base64`, `encode_base64_url`, `decode_base64_url` (see below) |
 | `time` | `convert_time`, `format_duration` |
 | `tool` | `pipe` (fluent `Pipe` only; see below), `unwrap`, `parse_json`, `escape_regexp` (see below) |
 | `ua` | `parse_user_agent`, `extract_browser_from_user_agent`, `extract_device_from_user_agent`, `extract_os_from_user_agent` (see below) |
@@ -70,7 +70,7 @@ Public names are re-exported from `src/__init__.py`. Grouped the same way as Typ
 | `url` | `build_url`, `parse_query_string`, `stringify_query`, `is_absolute_url`, `join_path` (see below) |
 | `validate` | `is_number`, `array_of`, `parse_email` (see below) |
 
-Not every TypeScript helper is ported yet. There is no date `format` (TypeScript `format` / Rust `umt_format` / Go `FormatDate`). `is_same`, `count_by`, `partition`, `sliding`, `map_series`, and `safe_execute_async` are ported. TypeScript `umt/Pipe` operators and data-first `pipe(value, fn, ...)` are not.
+Not every TypeScript helper is ported yet. `date_format` is the port of TypeScript `format` / Rust `umt_format` / Go `FormatDate` (see Date helpers). `is_same`, `count_by`, `partition`, `sliding`, `map_series`, and `safe_execute_async` are ported. TypeScript `umt/Pipe` operators and data-first `pipe(value, fn, ...)` are not.
 
 ## Date helpers
 
@@ -86,6 +86,7 @@ Local-time calendar helpers aligned with TypeScript `package/main/src/Date`. Wee
 | `is_same` | `(left, right, unit=None) -> bool` | Same truncation rules as `is_after`. Omit `unit` for exact timestamps. | `is_same(datetime(2025, 4, 15, 1), datetime(2025, 4, 15, 23), "day")  # True` |
 | `is_after` / `is_before` | `(date, compare, unit=None) -> bool` | Strict comparison. Omit `unit` for exact timestamps; with a unit, both dates are truncated with `start_of` first. | `is_after(datetime(2025, 4, 16), datetime(2025, 4, 15))  # True` / `is_before(datetime(2025, 4, 15, 1), datetime(2025, 4, 15, 23), "day")  # False` |
 | `days_in_month` | `(date) -> int` | Days in the month of `date` (28–31) | `days_in_month(datetime(2024, 2, 1))  # 29` |
+| `date_format` | `(date, format_string="YYYY-MM-DDTHH:mm:ssZ") -> str` | Token formatter matching TypeScript `format` for the documented tokens and `[text]` escapes. Requires a `datetime` (`TypeError` otherwise). `YYYY` pads with `zfill(4)` (`"0005"` for year 5). `YY` is the last two characters of `str(year)` and is **not** padded (`"5"` for year 5; TypeScript is `"05"`). `d` is Sunday-start. A naive datetime's `Z` / `ZZ` use the process local offset (`astimezone()`). Leftover runs are **not** split like TypeScript: `"YYY"` stays `"YYY"` and `"dd"` stays `"dd"` (TypeScript / Rust / Go write `"25Y"` / `"55"`). `datetime` has no year 0 or negative years. | `date_format(datetime(2025, 4, 4), "YYYY-MM-DD")  # "2025-04-04"` / `date_format(datetime(2025, 4, 4), "YYY")  # "YYY"` |
 | `parse_date` | `(string, format_string) -> datetime \| None` | Inverse of `date_format` with the same tokens and `[text]` escapes. `YY` is 2000–2099. Missing fields default to 1970-01-01 00:00:00. `Z` / `ZZ` give an aware datetime in that offset; otherwise naive local. Returns `None` on mismatch, out-of-range fields, a disagreeing `d`, or year 0. | `parse_date("2025-04-04", "YYYY-MM-DD")  # datetime(2025, 4, 4, 0, 0)` / `parse_date("2025-13-01", "YYYY-MM-DD")  # None` |
 | `get_quarter` | `(date) -> int` | Local month → 1–4 (Jan–Mar = 1) | `get_quarter(datetime(2025, 4, 15))  # 2` |
 | `week_of_year` | `(date) -> int` | Sunday-start week index. Week 1 contains January 1 of that year. Not ISO-8601. | `week_of_year(datetime(2025, 1, 1))  # 1` / `week_of_year(datetime(2025, 1, 5))  # 2` |
@@ -121,6 +122,8 @@ Unicode-aware helpers aligned with TypeScript `package/main/src/String`.
 | `from_base64` | `(base64_string: str) -> str` | Standard Base64 → UTF-8. Empty → `""`. **Requires padding.** Invalid Base64, missing padding, and invalid UTF-8 raise `ValueError("Invalid Base64 string")`. TypeScript `fromBase64` accepts missing padding (`"SGVsbG8gV29ybGQ"`) and maps invalid UTF-8 to U+FFFD. | `from_base64("SGVsbG8gV29ybGQ=")  # "Hello World"` |
 | `encode_base64_url` | `(char: str) -> str` | UTF-8 → URL-safe Base64 (RFC 4648 section 5, `-` and `_`). No `=` padding. Empty → `""`. | `encode_base64_url("Hello World")  # "SGVsbG8gV29ybGQ"` / `encode_base64_url("???>")  # "Pz8_Pg"` |
 | `decode_base64_url` | `(base64_url_string: str) -> str` | URL-safe Base64 → UTF-8. Padding optional (missing `=` is added up to a multiple of 4 first). `+`, `/`, whitespace, a length of `4n + 1`, and invalid UTF-8 raise `ValueError("Invalid Base64 string")`. TypeScript `decodeBase64Url` does not validate and maps invalid UTF-8 to U+FFFD. | `decode_base64_url("SGVsbG8gV29ybGQ")  # "Hello World"` / `decode_base64_url("Zg==")  # "f"` |
+| `mask` | `(string_, start=1, end=1, char="*") -> str` | Keeps `start` leading and `end` trailing **code points** and fills the middle with `char`. `start + end >= length` returns the input. `start=0` hides the first character (`"*****t"`). Combining marks count separately. `char` is repeated as a string. Go `Mask` treats `Start` / `End` `0` as the default `1`. | `mask("secret")  # "s****t"` / `mask("1234567890", start=2, end=4)  # "12****7890"` |
+| `split_by_length` | `(string_, length) -> list[str]` | Chunks of `length` **code points**. Remainder stays in the last chunk. Empty → `[]`. Length `0` raises `ValueError` (`range()` step). A negative length returns `[]`. TypeScript `splitByLength` treats a length below `1` as `1`. Rust / wasm return `[]` on `0`. Go panics on a negative length and does not return on `0`. | `split_by_length("abcdefg", 3)  # ["abc", "def", "g"]` / `split_by_length("😀😁😂😃", 2)  # ["😀😁", "😂😃"]` |
 
 ## IP helpers
 
@@ -319,6 +322,8 @@ Fixed regexes in this package are compiled once at module level (`re.compile`): 
 - `join_path` does not resolve `.` / `..` and does not use OS separators.
 - `escape_regexp` does not escape `-` or `/`.
 - `pipe(value)` returns a fluent `Pipe` (`map` / `when` / `tap` / `filter_strict` / `filter_with_default` / `filter_result` / `end`). Extra positional functions are **not** accepted. TypeScript 5.3.0 `pipe(value, fn, ...)` is data-first and `umt/Pipe` operators (`filter`, `transform`, `fold`, …) are TypeScript-only. `filter_strict` raises `ValueError`; TypeScript throws `Error`.
+- `date_format` is ported. Leftover token runs stay unchanged (`"YYY"`, `"dd"`). `YY` for year 5 is `"5"`. A naive `datetime` uses the process local offset for `Z` / `ZZ`.
+- `mask` / `split_by_length` count Unicode code points. `split_by_length(..., 0)` raises `ValueError`; a negative length returns `[]`.
 
 ## Development
 

@@ -104,7 +104,7 @@ businessDaysBetween(new Date(2025, 3, 18), new Date(2025, 3, 21), [
 businessDaysBetween(new Date(2025, 3, 21, 9), new Date(2025, 3, 21, 18)); // 0
 ```
 
-Python and Rust ports of these helpers live in `package/umt_python` and `package/umt_rust`. Holiday comparison is by calendar day in all three, and the start-excluded / end-included range matches. Python and Rust work on calendar fields without a time zone, so they also count a day that a zone skipped. Rust treats `DateTime<Utc>` calendar fields as wall-clock values except `fromUnix` / `toUnix`, which use real epoch timestamps. Rust `umt_from_unix` cuts fractional milliseconds, and Python `from_unix` keeps microseconds. `isSame` is in TypeScript, Python, and Rust. Date `format` is not ported to Python. Rust `umt_format` takes an explicit `timezone_offset_minutes` (no default pattern; use `umt_format_iso` for the ISO-like default). Rust and Go count the sign as one of the four characters of `YYYY` (`"-005"`) and keep it in `YY` (`"-5"`); Rust does not pad `YY` (`"5"` for the year 5). Go has `IsBusinessDay` / `IsWeekend` / `IsSameDay` / `FormatDate` (no `Z` / `ZZ`) but not `IsBetween`, `AddBusinessDays`, `BusinessDaysBetween`, unix conversion, `IsSame`, or `ParseDate`. Wasm skips Date helpers that take `DateTime<Utc>` (`umt_format`, `umt_parse_date`, `umt_is_same`, `umt_is_after`, `umt_add_business_days`, `umt_business_days_between`, …).
+Python and Rust ports of these helpers live in `package/umt_python` and `package/umt_rust`. Holiday comparison is by calendar day in all three, and the start-excluded / end-included range matches. Python and Rust work on calendar fields without a time zone, so they also count a day that a zone skipped. Rust treats `DateTime<Utc>` calendar fields as wall-clock values except `fromUnix` / `toUnix`, which use real epoch timestamps. Rust `umt_from_unix` cuts fractional milliseconds, and Python `from_unix` keeps microseconds. `isSame` is in TypeScript, Python, and Rust. Python `date_format` is the port of `format` (same default pattern, `[text]` escapes, and `Z` / `ZZ`). A naive `datetime` uses the process local offset. Python does not split leftover token runs the way TypeScript does: `date_format(dt, "YYY")` stays `"YYY"` and `"dd"` stays `"dd"` (TypeScript / Rust / Go write `"25Y"` and `"55"` for 2025-04-04). Python `YY` for year 5 is `"5"` (TypeScript pads to `"05"`). `datetime` has no year 0 or negative years. Rust `umt_format` takes an explicit `timezone_offset_minutes` (no default pattern; use `umt_format_iso` for the ISO-like default). Rust and Go count the sign as one of the four characters of `YYYY` (`"-005"`) and keep it in `YY` (`"-5"`); Rust does not pad `YY` (`"5"` for the year 5). Go has `IsBusinessDay` / `IsWeekend` / `IsSameDay` / `FormatDate` (no `Z` / `ZZ`) but not `IsBetween`, `AddBusinessDays`, `BusinessDaysBetween`, unix conversion, `IsSame`, or `ParseDate`. Wasm skips Date helpers that take `DateTime<Utc>` (`umt_format`, `umt_parse_date`, `umt_is_same`, `umt_is_after`, `umt_add_business_days`, `umt_business_days_between`, …).
 
 ## IP helpers
 
@@ -306,6 +306,8 @@ Unicode-aware string utilities in `umt/String`. Python, Rust, and Go ports exist
 | `fromBase64(string)`          | Standard Base64 → UTF-8 string. Empty → `""`. Uses `atob` then `TextDecoder`. **Missing padding is accepted** (`"SGVsbG8gV29ybGQ"` → `"Hello World"`). ASCII whitespace is ignored. Other invalid characters throw `InvalidCharacterError`. Invalid UTF-8 becomes U+FFFD (`"gA=="` → `"�"`). Python / Rust / Go **require** padding and error on invalid Base64. Rust also errors on invalid UTF-8; Go returns the raw bytes; Python raises `ValueError`. Wasm follows Rust. |
 | `encodeBase64Url(string)`     | UTF-8 → RFC 4648 section 5 (`-` `_`), **no `=` padding**. Empty → `""`. `"Hello World"` → `"SGVsbG8gV29ybGQ"`. `"???>"` → `"Pz8_Pg"`. Python / Rust / wasm match. Go has no URL-safe helpers.                                                                                                                                                  |
 | `decodeBase64Url(string)`     | URL-safe Base64 → UTF-8. Padding optional. TypeScript drops ASCII whitespace (`"Zg\n"` → `"f"`), rewrites `-`/`_` then calls `fromBase64` (invalid UTF-8 → U+FFFD). Python / Rust require the URL-safe alphabet and error on whitespace and other invalid Base64; Rust also errors on invalid UTF-8. Wasm generates both from Rust.              |
+| `mask(string, options?)`      | Keeps `start` leading and `end` trailing **code points** (defaults `1` / `1`) and fills the middle with `char` (default `"*"`). `mask("secret")` is `"s****t"`. `start + end >= length` returns the input. Fractional counts are truncated (`start: 1.5` is `1`). `start: 0` hides the first character (`"*****t"`). Combining marks count separately (`"cafe\u0301"` with defaults is `"c***\u0301"`). Emoji is one unit. `char` is repeated as a string (`"ab"` → `"sababababt"`). Python / Rust match the defaults and code-point counting. Go `Mask` treats `Start` / `End` `0` as the default `1`, so the first or last character cannot be hidden that way. Wasm skips `umt_mask` (`MaskOptions`). |
+| `splitByLength(string, length)` | Chunks of `length` **code points**. The remainder stays in the last chunk. Empty input → `[]`. A fractional length is floored; a length below `1` is treated as `1` (`splitByLength("abc", 0)` is `["a", "b", "c"]`). Combining marks count separately. Python `split_by_length` raises `ValueError` on `0` and returns `[]` on a negative length. Rust `umt_split_by_length(s, 0)` is empty. Go `SplitByLength` panics on a negative length and does not return on `0`. Wasm generates `splitByLength` from Rust (`usize`; `0` is empty). |
 
 ```ts
 import {
@@ -317,8 +319,10 @@ import {
   escapeHtml,
   fromBase64,
   levenshteinDistance,
+  mask,
   sanitizeString,
   slugify,
+  splitByLength,
   stripAnsi,
   stripTags,
   toBase64,
@@ -372,6 +376,12 @@ encodeBase64Url("???>"); // "Pz8_Pg"
 decodeBase64Url("SGVsbG8gV29ybGQ"); // "Hello World"
 decodeBase64Url("Zg=="); // "f"
 decodeBase64Url("Zg\n"); // "f" (whitespace ignored in TypeScript)
+mask("secret"); // "s****t"
+mask("1234567890", { start: 2, end: 4 }); // "12****7890"
+mask("secret", { start: 0 }); // "*****t"
+splitByLength("abcdefg", 3); // ["abc", "def", "g"]
+splitByLength("😀😁😂😃", 2); // ["😀😁", "😂😃"]
+splitByLength("abc", 0); // ["a", "b", "c"]
 ```
 
 Go splits the custom-pattern case into `Words` vs `WordsWithPattern`.
