@@ -40,15 +40,43 @@ pub fn umt_mask(s: &str, options: &MaskOptions) -> String {
     let end = options.end.unwrap_or(1);
     let mask_char = options.char.as_deref().unwrap_or("*");
 
-    let graphemes: Vec<char> = s.chars().collect();
-    let length = graphemes.len();
+    if s.is_ascii() {
+        let length = s.len();
+        if start + end >= length {
+            return s.to_string();
+        }
+        let middle_length = length - start - end;
+        return format!(
+            "{}{}{}",
+            &s[..start],
+            mask_char.repeat(middle_length),
+            &s[length - end..]
+        );
+    }
+
+    let length = s.chars().count();
     if start + end >= length {
         return s.to_string();
     }
 
+    let head_end = s
+        .char_indices()
+        .nth(start)
+        .map_or(s.len(), |(index, _)| index);
+    let tail_start = if end == 0 {
+        s.len()
+    } else {
+        s.char_indices()
+            .rev()
+            .nth(end - 1)
+            .map_or(0, |(index, _)| index)
+    };
     let middle_length = length - start - end;
-    let head: String = graphemes[..start].iter().collect();
-    let tail: String = graphemes[length - end..].iter().collect();
 
-    format!("{head}{}{tail}", mask_char.repeat(middle_length))
+    format!(
+        "{}{}{}",
+        &s[..head_end],
+        mask_char.repeat(middle_length),
+        &s[tail_start..]
+    )
 }
