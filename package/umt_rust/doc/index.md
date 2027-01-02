@@ -30,9 +30,9 @@ cargo doc --open
 | `iterator`, `map`, `math`, `number`, `object` | |
 | `predicate`, `random`, `simple`, `string`, `time`, `tool`, `ua`, `unit`, `url`, `validate` | `umt_pipe` is fluent-only (see below). |
 
-Runtime dependencies include `chrono`, `hc-re`, `serde`, `rand`, and others listed in `Cargo.toml` (the crate is not dependency-free).
+Runtime dependencies include `chrono`, `matchador`, `serde`, `rand`, and others listed in `Cargo.toml` (the crate is not dependency-free).
 
-Regexes are `hc_re::Regex` values from happy-cracking's regex engine. `umt_words` and `umt_regex_match` take an `hc_re::Regex`, and its methods take byte slices, so a caller passes `s.as_bytes()`. Fixed regexes are compiled once in `std::sync::LazyLock` statics (`umt_strip_ansi`, `umt_strip_tags`, `umt_words`, `umt_normalize_whitespace`, `umt_unescape_html`, `umt_is_absolute_url`, `umt_hexa_to_rgba`, `umt_format` escaped-text `[...]`, `umt_parse_date` format tokens, `umt_math_converter`, `umt_literal_expression`, `apply_formatter`, `get_value`, `parse_email`, UA extractors). Patterns built from caller input stay inline (`format_string` placeholder `{...}`, calculator, `umt_regex_match`). Date `umt_format` is not string `format_string`. Prefer `LazyLock` over compiling the same pattern on every call.
+Regexes are `matchador::Regex` values. `umt_words` and `umt_regex_match` take a `matchador::Regex`, and its methods take byte slices, so a caller passes `s.as_bytes()`. Fixed regexes are compiled once in `std::sync::LazyLock` statics (`umt_strip_ansi`, `umt_strip_tags`, `umt_words`, `umt_normalize_whitespace`, `umt_unescape_html`, `umt_is_absolute_url`, `umt_hexa_to_rgba`, `umt_format` escaped-text `[...]`, `umt_parse_date` format tokens, `umt_math_converter`, `umt_literal_expression`, `apply_formatter`, `get_value`, `parse_email`, UA extractors). Patterns built from caller input stay inline (`format_string` placeholder `{...}`, calculator, `umt_regex_match`). Date `umt_format` is not string `format_string`. Prefer `LazyLock` over compiling the same pattern on every call.
 
 ## Date helpers
 
@@ -128,7 +128,7 @@ Unicode-aware string utilities in `src/string/`. Most helpers match TypeScript `
 | `umt_camel_case` | Lowercases only the first alphanumeric character. Does not split acronyms (`"HELLO"` → `"hELLO"`). |
 | `umt_kebab_case` | Inserts dashes on case boundaries. Splits acronyms (`"XMLHttpRequest"` → `"xml-http-request"`). |
 | `umt_slugify` | NFD, drop combining marks, lowercase, hyphenate. ASCII letters and digits only, so CJK is dropped (`"Japanese: こんにちは"` → `"japanese"`). TypeScript / Python / wasm match. Generated for wasm. |
-| `umt_to_base64` | UTF-8 → standard Base64 (`STANDARD` engine). Empty → `""`. `"Hello World"` → `"SGVsbG8gV29ybGQ="`. Generated for wasm. |
+| `umt_to_base64` | UTF-8 → standard Base64. Empty → `""`. `"Hello World"` → `"SGVsbG8gV29ybGQ="`. Generated for wasm. |
 | `umt_from_base64` | `Result<String, String>`. Empty → `Ok("")`. **Requires padding.** Invalid Base64 → `Err("Invalid Base64 string")`. Invalid UTF-8 (`"gA=="`) → `Err("Invalid UTF-8 sequence")`. TypeScript `fromBase64` accepts missing padding and maps invalid UTF-8 to U+FFFD. Generated for wasm. |
 | `umt_encode_base64_url` | RFC 4648 section 5, no padding. `"Hello World"` → `"SGVsbG8gV29ybGQ"`. Generated for wasm. |
 | `umt_decode_base64_url` | Padding optional. Invalid Base64 → `Err("Invalid Base64 string")`. Invalid UTF-8 → `Err("Invalid UTF-8 sequence")`. Generated for wasm. |

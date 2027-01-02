@@ -14,15 +14,14 @@ name = "umt_rust"
 path = "src/lib.rs"
 
 [dependencies]
-base64 = "0.23.1"
 chrono = "0.4.45"
-hc-re = "=2.2.0"
-num-bigint = "0.5.1"
-num-traits = "0.2.19"
+digitan = "1.0.0"
+matchador = "1.0.0"
+ninjson = "2.0.0"
+radixty = "1.0.0"
 rand = "0.10.2"
+runicode = "1.0.0"
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.151"
-unicode-normalization = "0.1.25"
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 getrandom = { version = "0.4", features = ["wasm_js"] }

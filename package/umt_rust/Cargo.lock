@@ -48,12 +48,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
-name = "base64"
-version = "0.23.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
-
-[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -239,6 +233,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5"
 
 [[package]]
+name = "digitan"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5c8b8da6092e3bad66d1533e48d750eabb77f7f59263b1493636d28e3d19997"
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -300,26 +300,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "hc-memchr"
-version = "2.2.0"
+name = "haymdall"
+version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bcbb263a2fb07adae84d77b82bfc5e091eb28940465fcba8e05d4e2d8c563d54"
-
-[[package]]
-name = "hc-re"
-version = "2.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dee22d9e3cac415a8297767728953beaa0d9f99549ededd5c1030af3c432276d"
-dependencies = [
- "hc-memchr",
- "hc-ucd",
-]
-
-[[package]]
-name = "hc-ucd"
-version = "2.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "670e349475417637ddf5db0f59386a0d9df9a0fa328be23c99738cf703d588a5"
+checksum = "1f0027bd892d2773fd129dc6feacccf88e752bd2a087383b954348477d05aa5a"
 
 [[package]]
 name = "iana-time-zone"
@@ -385,29 +369,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "matchador"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9a3463120bbf1f0e1fc406c8c974675e06cb3fc7309f5521828a60ecf98b39a4"
+dependencies = [
+ "haymdall",
+ "runicode",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
-name = "num-bigint"
-version = "0.5.1"
+name = "ninjson"
+version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "93e7820bc0a80a0238e650327316f929ba18d5be054b647490a3a6a339f3e7c0"
-dependencies = [
- "num-integer",
- "num-traits",
-]
-
-[[package]]
-name = "num-integer"
-version = "0.1.47"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
-dependencies = [
- "num-traits",
-]
+checksum = "dc2f8b65dca3604abf70ddb504642f80ed4b08418f17ab3ebda95edc4ee293e9"
 
 [[package]]
 name = "num-traits"
@@ -493,6 +474,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
+name = "radixty"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b5d02254b0641e6c46eb204e199698181cd673bc8e062760f8e183e7eea214bc"
+
+[[package]]
 name = "rand"
 version = "0.10.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -557,6 +544,12 @@ name = "regex-syntax"
 version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
+
+[[package]]
+name = "runicode"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3703419097a9c7168903292e317a199a65d000c9fbb418d5b2a26e154119c690"
 
 [[package]]
 name = "rustversion"
@@ -661,12 +654,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "tinyvec"
-version = "1.13.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
-
-[[package]]
 name = "tokio"
 version = "1.55.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -679,17 +666,16 @@ dependencies = [
 name = "umt_rust"
 version = "0.8.0"
 dependencies = [
- "base64",
  "chrono",
  "criterion",
+ "digitan",
  "getrandom",
- "hc-re",
- "num-bigint",
- "num-traits",
+ "matchador",
+ "ninjson",
+ "radixty",
  "rand",
+ "runicode",
  "serde",
- "serde_json",
- "unicode-normalization",
 ]
 
 [[package]]
@@ -697,15 +683,6 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
-
-[[package]]
-name = "unicode-normalization"
-version = "0.1.26"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
-dependencies = [
- "tinyvec",
-]
 
 [[package]]
 name = "walkdir"

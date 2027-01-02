@@ -1,5 +1,5 @@
 use crate::re;
-use hc_re::Regex;
+use matchador::Regex;
 use std::borrow::Cow;
 use std::sync::LazyLock;
 

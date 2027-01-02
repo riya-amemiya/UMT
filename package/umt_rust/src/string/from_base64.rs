@@ -1,5 +1,3 @@
-use base64::{Engine, engine::general_purpose::STANDARD};
-
 /// Converts Base64 to string
 ///
 /// # Arguments
@@ -15,12 +13,11 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 /// ```
 #[inline]
 pub fn umt_from_base64(base64_string: &str) -> Result<String, String> {
-    if base64_string.is_empty() {
-        return Ok(String::new());
+    if !base64_string.len().is_multiple_of(4) {
+        return Err("Invalid Base64 string".to_string());
     }
 
-    STANDARD
-        .decode(base64_string)
+    radixty::decode(base64_string.as_bytes())
         .map_err(|_| "Invalid Base64 string".to_string())
         .and_then(|bytes| {
             String::from_utf8(bytes).map_err(|_| "Invalid UTF-8 sequence".to_string())

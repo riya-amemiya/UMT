@@ -1,6 +1,7 @@
+use super::json_deserializer::JsonDeserializer;
 use crate::object::remove_prototype::DANGEROUS_KEYS;
+use ninjson::Value;
 use serde::de::DeserializeOwned;
-use serde_json;
 
 /// Error type for JSON parsing failures
 #[derive(Debug, Clone, PartialEq)]
@@ -16,8 +17,16 @@ impl std::fmt::Display for JsonParseError {
 
 impl std::error::Error for JsonParseError {}
 
-impl From<serde_json::Error> for JsonParseError {
-    fn from(err: serde_json::Error) -> Self {
+impl From<ninjson::Error> for JsonParseError {
+    fn from(err: ninjson::Error) -> Self {
+        JsonParseError {
+            message: err.to_string(),
+        }
+    }
+}
+
+impl From<serde::de::value::Error> for JsonParseError {
+    fn from(err: serde::de::value::Error) -> Self {
         JsonParseError {
             message: err.to_string(),
         }
@@ -25,30 +34,23 @@ impl From<serde_json::Error> for JsonParseError {
 }
 
 /// Removes prototype-polluting keys from every object in a parsed JSON value.
-fn strip_dangerous_keys(value: &mut serde_json::Value) {
+fn strip_dangerous_keys(value: Value) -> Value {
     match value {
-        serde_json::Value::Object(map) => {
-            for key in DANGEROUS_KEYS {
-                map.remove(key);
-            }
-            for nested in map.values_mut() {
-                strip_dangerous_keys(nested);
-            }
-        }
-        serde_json::Value::Array(items) => {
-            for nested in items {
-                strip_dangerous_keys(nested);
-            }
-        }
-        _ => {}
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .filter(|(key, _)| !DANGEROUS_KEYS.contains(&key.as_str()))
+                .map(|(key, nested)| (key, strip_dangerous_keys(nested)))
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.into_iter().map(strip_dangerous_keys).collect()),
+        _ => value,
     }
 }
 
 /// Parses a JSON string into a typed Rust value.
 ///
 /// Like the TypeScript `parseJson`, the keys `__proto__`, `constructor` and
-/// `prototype` are stripped from every parsed object. Input that cannot
-/// contain those keys is deserialized directly in a single pass.
+/// `prototype` are stripped from every parsed object.
 ///
 /// # Arguments
 ///
@@ -78,18 +80,10 @@ fn strip_dangerous_keys(value: &mut serde_json::Value) {
 /// ```
 #[inline]
 pub fn umt_parse_json<T: DeserializeOwned>(json: &str) -> Result<T, JsonParseError> {
-    let may_contain_dangerous_key =
-        json.contains('\\') || DANGEROUS_KEYS.iter().any(|key| json.contains(key));
-    if !may_contain_dangerous_key {
-        return serde_json::from_str(json).map_err(JsonParseError::from);
-    }
-
-    let mut value: serde_json::Value = serde_json::from_str(json)?;
-    strip_dangerous_keys(&mut value);
-    serde_json::from_value(value).map_err(JsonParseError::from)
+    T::deserialize(JsonDeserializer(umt_parse_json_value(json)?)).map_err(JsonParseError::from)
 }
 
-/// Parses a JSON string into a serde_json::Value.
+/// Parses a JSON string into a ninjson::Value.
 ///
 /// This is useful when you don't know the structure of the JSON beforehand.
 ///
@@ -99,7 +93,7 @@ pub fn umt_parse_json<T: DeserializeOwned>(json: &str) -> Result<T, JsonParseErr
 ///
 /// # Returns
 ///
-/// Returns `Ok(serde_json::Value)` on success,
+/// Returns `Ok(ninjson::Value)` on success,
 /// or `Err(JsonParseError)` if parsing fails.
 ///
 /// # Example
@@ -109,9 +103,16 @@ pub fn umt_parse_json<T: DeserializeOwned>(json: &str) -> Result<T, JsonParseErr
 ///
 /// let json = r#"{"key": "value"}"#;
 /// let value = umt_parse_json_value(json).unwrap();
-/// assert_eq!(value["key"], "value");
+/// assert_eq!(value.get("key").unwrap().as_str(), Some("value"));
 /// ```
 #[inline]
-pub fn umt_parse_json_value(json: &str) -> Result<serde_json::Value, JsonParseError> {
-    umt_parse_json(json)
+pub fn umt_parse_json_value(json: &str) -> Result<ninjson::Value, JsonParseError> {
+    let value = ninjson::parse(json)?;
+    let may_contain_dangerous_key =
+        json.contains('\\') || DANGEROUS_KEYS.iter().any(|key| json.contains(key));
+    Ok(if may_contain_dangerous_key {
+        strip_dangerous_keys(value)
+    } else {
+        value
+    })
 }

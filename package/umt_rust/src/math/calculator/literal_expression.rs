@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use hc_re::Regex;
+use matchador::Regex;
 
 use super::core::umt_calculator_core;
 use crate::math::{umt_division, umt_gcd};

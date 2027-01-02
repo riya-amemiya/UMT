@@ -1,4 +1,4 @@
-use unicode_normalization::UnicodeNormalization;
+use crate::nfd::nfd;
 
 /// Convert a string to a URL-friendly slug
 ///
@@ -23,7 +23,7 @@ pub fn umt_slugify(s: &str) -> String {
     let mut result = String::with_capacity(s.len());
     let mut pending_dash = false;
 
-    for c in s.nfd() {
+    for c in nfd(s).chars() {
         if ('\u{0300}'..='\u{036F}').contains(&c) {
             continue;
         }

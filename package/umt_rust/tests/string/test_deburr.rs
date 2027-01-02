@@ -45,3 +45,14 @@ fn test_keeps_combining_marks_without_diacritic_property() {
     assert_eq!(umt_deburr("\u{e01}\u{e38}"), "\u{e01}\u{e38}");
     assert_eq!(umt_deburr("e\u{20d0}"), "e\u{20d0}");
 }
+
+#[test]
+fn test_orders_remaining_combining_marks_canonically() {
+    assert_eq!(umt_deburr("e\u{20d0}\u{20e8}"), "e\u{20e8}\u{20d0}");
+    assert_eq!(umt_deburr("e\u{20d0}\u{20e8}x"), "e\u{20e8}\u{20d0}x");
+}
+
+#[test]
+fn test_decomposes_hangul_syllables() {
+    assert_eq!(umt_deburr("\u{ac01}"), "\u{1100}\u{1161}\u{11a8}");
+}

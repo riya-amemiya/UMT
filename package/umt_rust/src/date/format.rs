@@ -4,7 +4,7 @@
 
 use crate::re;
 use chrono::{DateTime, Datelike, Timelike, Utc};
-use hc_re::Regex;
+use matchador::Regex;
 use std::fmt::Write;
 use std::sync::LazyLock;
 

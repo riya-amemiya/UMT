@@ -122,12 +122,22 @@ mod tests {
             name: String,
         }
 
-        #[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
+        #[derive(Debug, Clone, PartialEq, Deserialize)]
         struct ProcessedObject {
             id: i32,
             name: String,
             processed: bool,
             timestamp: i64,
+        }
+
+        impl ninjson::ToJson for ProcessedObject {
+            fn to_json(&self, out: &mut ninjson::Out<'_>) {
+                out.object()
+                    .field("id", &self.id)
+                    .field("name", &self.name)
+                    .field("processed", &self.processed)
+                    .field("timestamp", &self.timestamp);
+            }
         }
 
         let transform_object = |obj: TestObject| -> ProcessedObject {
@@ -139,7 +149,7 @@ mod tests {
             }
         };
 
-        let serialize = |obj: ProcessedObject| -> String { serde_json::to_string(&obj).unwrap() };
+        let serialize = |obj: ProcessedObject| -> String { ninjson::to_string(&obj) };
         let deserialize =
             |json: String| -> ProcessedObject { umt_parse_json::<ProcessedObject>(&json).unwrap() };
 

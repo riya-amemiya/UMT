@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use serde_json::Value;
+use ninjson::Value;
 use umt_rust::predicate::umt_matches;
 
 #[test]
