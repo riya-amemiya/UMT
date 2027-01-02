@@ -132,15 +132,18 @@ Unicode-aware string utilities in `src/string/`. Most helpers match TypeScript `
 | `umt_from_base64` | `Result<String, String>`. Empty → `Ok("")`. **Requires padding.** Invalid Base64 → `Err("Invalid Base64 string")`. Invalid UTF-8 (`"gA=="`) → `Err("Invalid UTF-8 sequence")`. TypeScript `fromBase64` accepts missing padding and maps invalid UTF-8 to U+FFFD. Generated for wasm. |
 | `umt_encode_base64_url` | RFC 4648 section 5, no padding. `"Hello World"` → `"SGVsbG8gV29ybGQ"`. Generated for wasm. |
 | `umt_decode_base64_url` | Padding optional. Invalid Base64 → `Err("Invalid Base64 string")`. Invalid UTF-8 → `Err("Invalid UTF-8 sequence")`. Generated for wasm. |
+| `umt_mask` | Keeps `start` leading and `end` trailing **Unicode scalars** (defaults `1` / `1`) and fills the middle with `char` (default `"*"`). `MaskOptions` fields are `Option`; `None` is the default. `start: Some(0)` hides the first character. Combining marks count separately. Wasm skips this (`&MaskOptions`). |
+| `umt_split_by_length` | Chunks of `length` Unicode scalars. Remainder stays in the last chunk. Empty input → empty. Length `0` → empty (TypeScript treats a length below `1` as `1`). Generated for wasm (`usize`). |
 
 ```rust
 use umt_rust::string::{
     umt_camel_case, umt_count_occurrences, umt_damerau_levenshtein_distance,
     umt_decode_base64_url, umt_delete_spaces, umt_levenshtein_distance,
     umt_encode_base64_url, umt_escape_html, umt_from_base64, umt_kebab_case,
-    umt_normalize_whitespace, umt_sanitize_string, umt_slugify, umt_strip_ansi,
-    umt_strip_tags, umt_to_base64, umt_to_full_width, umt_to_half_width,
-    umt_unescape_html, umt_words,
+    umt_mask, umt_normalize_whitespace, umt_sanitize_string, umt_slugify,
+    umt_split_by_length, umt_strip_ansi, umt_strip_tags, umt_to_base64,
+    umt_to_full_width, umt_to_half_width, umt_unescape_html, umt_words,
+    MaskOptions,
 };
 
 assert_eq!(umt_strip_ansi("\u{001B}[31mred\u{001B}[0m"), "red");
@@ -171,6 +174,9 @@ assert!(umt_from_base64("SGVsbG8gV29ybGQ").is_err());
 assert_eq!(umt_encode_base64_url("Hello World"), "SGVsbG8gV29ybGQ");
 assert_eq!(umt_decode_base64_url("SGVsbG8gV29ybGQ").unwrap(), "Hello World");
 assert_eq!(umt_from_base64("gA==").unwrap_err(), "Invalid UTF-8 sequence");
+assert_eq!(umt_mask("secret", &MaskOptions::default()), "s****t");
+assert_eq!(umt_split_by_length("abcdefg", 3), vec!["abc", "def", "g"]);
+assert!(umt_split_by_length("abc", 0).is_empty());
 ```
 
 ## Color and URL helpers

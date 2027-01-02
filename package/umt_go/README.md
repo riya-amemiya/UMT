@@ -84,7 +84,7 @@ Calendar helpers in `src/date`. Week boundaries are Sunday-start (`time.Weekday`
 | `StartOf` / `EndOf` | `DateBoundaryUnit`: second, minute, hour, day, week, month, quarter, year. Unknown unit returns the date unchanged. `EndOf` uses millisecond `.999`. |
 | `AddDuration` / `SubDuration` / `Diff` | Fixed units (`ms`, `s`, `m`, `h`, `d`, `w`) use millisecond arithmetic. `M` / `y` are calendar-aware and clamp end-of-month (Jan 31 + 1 month → Feb 28/29). |
 | `IsWeekend` / `IsSameDay` / `IsBusinessDay` | Compared in each value's own location. `IsBusinessDay` is a weekday that is not a listed holiday (`IsSameDay`; time of day ignored). Saturday and Sunday are never business days. There is no `AddBusinessDays` or `BusinessDaysBetween` (TypeScript / Python / Rust have both). |
-| `FormatDate` | Token formatter (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`, `A` / `a`, `[text]` escapes, …). **No `Z` / `ZZ`** (TypeScript `format` and Rust `umt_format` have those). |
+| `FormatDate` | Token formatter (`YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, `SSS`, `A` / `a`, `[text]` escapes, …). **No `Z` / `ZZ`** (TypeScript `format` and Rust `umt_format` have those). Leftover runs split like TypeScript (`"YYY"` → `"25Y"`, `"dd"` → `"55"`). Negative `YYYY` counts the sign as one of the four characters (`"-005"`); TypeScript pads after the sign (`"-0005"`). |
 
 ## String helpers
 
@@ -108,6 +108,8 @@ Unicode-aware helpers in `src/str`, aligned with TypeScript `package/main/src/St
 | `Slugify` | Lowercase hyphenated slug. Go `\w` is ASCII, so CJK is dropped (`"Japanese: こんにちは"` → `"japanese"`), matching TypeScript / Python / Rust / wasm. Diacritics are decomposed through a **fixed Latin-1 table**, not full Unicode NFD. |
 | `ToBase64` | UTF-8 → standard Base64 (`encoding/base64.StdEncoding`). Empty → `""`. `"Hello World"` → `"SGVsbG8gV29ybGQ="`. Not URL-safe. |
 | `FromBase64` | `(string, error)`. Empty → `("", nil)`. **Requires padding.** Invalid Base64 → `"Invalid Base64 string"`. Invalid UTF-8 is returned as raw bytes (not an error): `"gA=="` → `"\x80"`. TypeScript `fromBase64` accepts missing padding and maps invalid UTF-8 to U+FFFD; Rust errors on invalid UTF-8. |
+| `Mask` | Keeps `Start` leading and `End` trailing **runes** and fills the middle with `Char`. Zero `MaskOptions` uses `Start=1`, `End=1`, `Char="*"`. **`Start: 0` or `End: 0` also means the default `1`**, so `Mask("secret", MaskOptions{Start: 0})` is `"s****t"`, not `"*****t"`. Combining marks count separately. Invalid UTF-8 is replaced with `U+FFFD` when the string is rewritten. |
+| `SplitByLength` | Chunks of `length` **runes**. Remainder stays in the last chunk. Empty → empty slice. Length `0` does **not** return (the fallback loop never advances). A negative length panics (`slice bounds out of range`). TypeScript `splitByLength` treats a length below `1` as `1`. Python raises on `0`. Rust / wasm return empty on `0`. |
 
 ```go
 import "github.com/riya-amemiya/umt-go/src/str"
@@ -133,6 +135,9 @@ _ = str.Slugify("café")          // "cafe"
 _ = str.ToBase64("Hello World")  // "SGVsbG8gV29ybGQ="
 decoded, _ := str.FromBase64("SGVsbG8gV29ybGQ=") // "Hello World"
 _, err := str.FromBase64("SGVsbG8gV29ybGQ")      // error: Invalid Base64 string
+_ = str.Mask("secret", str.MaskOptions{})                     // "s****t"
+_ = str.Mask("1234567890", str.MaskOptions{Start: 2, End: 4}) // "12****7890"
+_ = str.SplitByLength("abcdefg", 3)                           // []string{"abc", "def", "g"}
 ```
 
 ## Color and URL helpers
