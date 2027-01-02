@@ -83,6 +83,58 @@ fn test_handles_surrogate_pairs_as_single_graphemes() {
 }
 
 #[test]
+fn test_masks_japanese_by_unicode_scalar() {
+    assert_eq!(
+        umt_mask(
+            "あいうえお",
+            &MaskOptions {
+                start: Some(1),
+                end: Some(1),
+                char: None,
+            }
+        ),
+        "あ***お"
+    );
+}
+
+#[test]
+fn test_masks_with_zero_visible_start_or_end() {
+    assert_eq!(
+        umt_mask(
+            "secret",
+            &MaskOptions {
+                start: Some(0),
+                end: Some(1),
+                char: None,
+            }
+        ),
+        "*****t"
+    );
+    assert_eq!(
+        umt_mask(
+            "secret",
+            &MaskOptions {
+                start: Some(1),
+                end: Some(0),
+                char: None,
+            }
+        ),
+        "s*****"
+    );
+    assert_eq!(
+        umt_mask(
+            "あいう",
+            &MaskOptions {
+                start: Some(0),
+                end: Some(0),
+                char: None,
+            }
+        ),
+        "***"
+    );
+}
+
+#[test]
 fn test_returns_input_unchanged_for_empty_string() {
     assert_eq!(umt_mask("", &MaskOptions::default()), "");
 }
