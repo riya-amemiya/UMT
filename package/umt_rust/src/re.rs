@@ -2,7 +2,7 @@ use std::borrow::Cow;
 use std::iter;
 use std::ops::{Index, Range};
 
-use hc_re::{CaptureLocations, Regex};
+use matchador::{CaptureLocations, Regex};
 
 pub(crate) struct Match<'h> {
     hay: &'h str,

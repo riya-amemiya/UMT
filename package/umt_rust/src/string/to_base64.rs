@@ -1,5 +1,3 @@
-use base64::{Engine, engine::general_purpose::STANDARD};
-
 /// Convert string to Base64
 ///
 /// # Arguments
@@ -15,5 +13,5 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 /// ```
 #[inline]
 pub fn umt_to_base64(s: &str) -> String {
-    STANDARD.encode(s.as_bytes())
+    String::from_utf8(radixty::encode(s.as_bytes())).unwrap()
 }

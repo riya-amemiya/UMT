@@ -33,9 +33,16 @@ mod tests {
     #[test]
     fn should_handle_json_parsing_errors_in_data_processing_pipelines() {
         #[derive(Deserialize, Debug)]
+        #[serde(untagged)]
+        enum Age {
+            Number(i32),
+            Text(String),
+        }
+
+        #[derive(Deserialize, Debug)]
         struct UserData {
             name: Option<String>,
-            age: Option<serde_json::Value>,
+            age: Option<Age>,
         }
 
         let json_strings = [
@@ -72,18 +79,13 @@ mod tests {
                         .name
                         .clone()
                         .unwrap_or_else(|| "Unknown".to_string());
-                    let age = user_data
-                        .age
-                        .as_ref()
-                        .and_then(|a| a.as_i64())
-                        .map(|a| a as i32)
-                        .unwrap_or(0);
-                    let valid = user_data.name.is_some()
-                        && user_data
-                            .age
-                            .as_ref()
-                            .map(|a| a.is_number())
-                            .unwrap_or(false);
+                    let age = match &user_data.age {
+                        Some(Age::Number(number)) => *number,
+                        Some(Age::Text(text)) => text.parse().unwrap_or(0),
+                        None => 0,
+                    };
+                    let valid =
+                        user_data.name.is_some() && matches!(user_data.age, Some(Age::Number(_)));
 
                     ProcessedData {
                         error: None,

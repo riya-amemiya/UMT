@@ -1,5 +1,4 @@
-use num_bigint::BigUint;
-use num_traits::Zero;
+use digitan::BigUint;
 
 /// Encodes a byte slice or string to Base58 format.
 ///

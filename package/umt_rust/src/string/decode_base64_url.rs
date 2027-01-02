@@ -1,16 +1,3 @@
-use base64::{
-    Engine, alphabet,
-    engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig},
-};
-
-const URL_SAFE_FORGIVING: GeneralPurpose = GeneralPurpose::new(
-    &alphabet::URL_SAFE,
-    GeneralPurposeConfig::new()
-        .with_encode_padding(false)
-        .with_decode_padding_mode(DecodePaddingMode::RequireNone)
-        .with_decode_allow_trailing_bits(true),
-);
-
 /// Converts URL-safe Base64 (RFC 4648 section 5) to string
 ///
 /// Padding is optional. Missing `=` characters are added up to a multiple
@@ -37,10 +24,13 @@ pub fn umt_decode_base64_url(base64_url_string: &str) -> Result<String, String> 
         return Err("Invalid Base64 string".to_string());
     }
 
-    URL_SAFE_FORGIVING
-        .decode(data)
+    let mut filled = data.as_bytes().to_vec();
+    filled.resize(data.len().next_multiple_of(4), b'A');
+
+    radixty::decode_url_safe(&filled)
         .map_err(|_| "Invalid Base64 string".to_string())
-        .and_then(|bytes| {
+        .and_then(|mut bytes| {
+            bytes.truncate(data.len() * 3 / 4);
             String::from_utf8(bytes).map_err(|_| "Invalid UTF-8 sequence".to_string())
         })
 }

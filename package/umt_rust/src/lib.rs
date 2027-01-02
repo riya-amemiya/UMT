@@ -12,6 +12,7 @@ pub mod ip;
 pub mod iterator;
 pub mod map;
 pub mod math;
+mod nfd;
 pub mod number;
 pub mod object;
 pub mod predicate;

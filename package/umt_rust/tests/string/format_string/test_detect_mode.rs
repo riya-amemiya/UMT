@@ -1,4 +1,3 @@
-use serde_json::json;
 use umt_rust::string::format_string::detect_mode::detect_mode;
 
 // Named mode detection tests

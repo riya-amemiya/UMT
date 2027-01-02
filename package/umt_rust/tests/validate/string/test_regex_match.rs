@@ -1,6 +1,6 @@
 //! Tests for regex match validation
 
-use hc_re::Regex;
+use matchador::Regex;
 use umt_rust::validate::string::umt_regex_match;
 
 #[test]

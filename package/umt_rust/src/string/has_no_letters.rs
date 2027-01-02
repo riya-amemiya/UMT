@@ -1,4 +1,4 @@
-use hc_re::Regex;
+use matchador::Regex;
 use std::sync::LazyLock;
 
 static LETTER_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{L}").unwrap());

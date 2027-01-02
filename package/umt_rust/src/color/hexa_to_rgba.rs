@@ -1,5 +1,5 @@
 use super::cmyk_to_rgba::Rgba;
-use hc_re::Regex;
+use matchador::Regex;
 use std::sync::LazyLock;
 
 /// Error type for hex color parsing

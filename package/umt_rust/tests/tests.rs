@@ -1,3 +1,9 @@
+macro_rules! json {
+    ($($token:tt)+) => {
+        ninjson::parse(stringify!($($token)+)).unwrap()
+    };
+}
+
 mod advance {
     mod test_range_advance;
 }

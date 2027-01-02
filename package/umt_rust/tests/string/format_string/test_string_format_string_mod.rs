@@ -1,4 +1,3 @@
-use serde_json::json;
 use umt_rust::string::format_string::*;
 
 #[test]
@@ -237,6 +236,10 @@ fn test_values_use_javascript_string_conversion() {
     assert_eq!(
         umt_format_string("{0} {1} {2} {3}", &json!([0.0, -0.5, 12, 1234.5]), None),
         "0 -0.5 12 1234.5"
+    );
+    assert_eq!(
+        umt_format_string("{0} {1}", &json!([-0, 18446744073709551616]), None),
+        "0 18446744073709552000"
     );
     assert_eq!(
         umt_format_string(

@@ -1,6 +1,6 @@
 use super::umt_math_separator;
 use crate::re;
-use hc_re::Regex;
+use matchador::Regex;
 use std::sync::LazyLock;
 
 static MUL_OR_EXP_RE: LazyLock<Regex> =

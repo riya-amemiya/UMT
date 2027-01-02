@@ -1,5 +1,5 @@
 use super::FormatOptions;
-use serde_json::Value;
+use ninjson::Value;
 use std::collections::HashMap;
 
 /// Result of detect_mode function
@@ -29,15 +29,16 @@ pub struct DetectModeResult {
 ///
 /// ```
 /// use umt_rust::string::format_string::detect_mode::detect_mode;
-/// use serde_json::json;
+/// use ninjson::Value;
 ///
 /// // Named mode detection
-/// let result = detect_mode(Some(&json!({"name": "Alice"})), None, &[]);
-/// assert!(result.data.is_object());
+/// let data = Value::from([("name", Value::from("Alice"))]);
+/// let result = detect_mode(Some(&data), None, &[]);
+/// assert!(matches!(result.data, Value::Object(_)));
 ///
 /// // Indexed mode detection
-/// let result = detect_mode(Some(&json!("first")), Some(&json!("second")), &[]);
-/// assert!(result.data.is_array());
+/// let result = detect_mode(Some(&Value::from("first")), Some(&Value::from("second")), &[]);
+/// assert!(matches!(result.data, Value::Array(_)));
 /// ```
 pub fn detect_mode(
     data_or_first_value: Option<&Value>,
@@ -47,7 +48,7 @@ pub fn detect_mode(
     let is_first_argument_object = matches!(data_or_first_value, Some(Value::Object(_)));
 
     let is_second_argument_options = match options_or_second_value {
-        Some(Value::Object(map)) => map.contains_key("formatters"),
+        Some(Value::Object(map)) => map.get("formatters").is_some(),
         _ => false,
     };
 

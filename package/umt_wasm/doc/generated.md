@@ -422,7 +422,7 @@ Generated 170 wrappers. 320 functions are not auto-exposable and are listed belo
 | `umt_rust::time::normalize_time_unit::umt_normalize_time_unit` | unsupported parameter type `NormalizeFormat` |
 | `umt_rust::tool::create_pipeline::umt_create_pipeline` | generic type parameters |
 | `umt_rust::tool::parse_json::umt_parse_json` | generic type parameters |
-| `umt_rust::tool::parse_json::umt_parse_json_value` | unsupported return type `Result < serde_json :: Value , JsonParseError >` |
+| `umt_rust::tool::parse_json::umt_parse_json_value` | unsupported return type `Result < ninjson :: Value , JsonParseError >` |
 | `umt_rust::tool::pipe::umt_pipe` | generic type parameters |
 | `umt_rust::tool::unwrap::umt_unwrap` | generic type parameters |
 | `umt_rust::tool::unwrap::umt_unwrap_or` | generic type parameters |

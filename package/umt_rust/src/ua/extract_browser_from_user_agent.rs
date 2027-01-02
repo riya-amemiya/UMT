@@ -1,4 +1,4 @@
-use hc_re::Regex;
+use matchador::Regex;
 use std::sync::LazyLock;
 
 /// Represents the detected browser type from a User-Agent string.
