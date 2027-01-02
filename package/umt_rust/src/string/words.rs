@@ -1,5 +1,5 @@
 use crate::re;
-use hc_re::Regex;
+use matchador::Regex;
 use std::sync::LazyLock;
 
 static LOWER_UPPER_RE: LazyLock<Regex> =

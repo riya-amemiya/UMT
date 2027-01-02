@@ -1,5 +1,7 @@
 use serde::Deserialize;
+use serde::de::IgnoredAny;
 use std::collections::HashMap;
+use umt_rust::string::format_string::get_value;
 use umt_rust::tool::{umt_parse_json, umt_parse_json_value};
 
 #[test]
@@ -15,7 +17,7 @@ fn test_should_parse_valid_json_string() {
 #[test]
 fn test_should_return_error_for_invalid_json_string() {
     let invalid_json_string = r#"{"key": "value""#;
-    let result: Result<serde_json::Value, _> = umt_parse_json(invalid_json_string);
+    let result: Result<IgnoredAny, _> = umt_parse_json(invalid_json_string);
     assert!(result.is_err());
 }
 
@@ -79,7 +81,7 @@ fn test_should_parse_json_string_with_boolean_values() {
 fn test_should_parse_json_value_as_dynamic() {
     let json_string = r#"{"key": "value"}"#;
     let result = umt_parse_json_value(json_string).unwrap();
-    assert_eq!(result["key"], "value");
+    assert_eq!(result.get("key"), Some(&json!("value")));
 }
 
 #[test]
@@ -119,9 +121,9 @@ fn test_should_parse_complex_nested_structure() {
     }"#;
 
     let result = umt_parse_json_value(json_string).unwrap();
-    assert_eq!(result["total"], 2);
-    assert_eq!(result["users"][0]["name"], "Alice");
-    assert_eq!(result["users"][1]["age"], 25);
+    assert_eq!(get_value(&result, "total"), Some(&json!(2)));
+    assert_eq!(get_value(&result, "users[0].name"), Some(&json!("Alice")));
+    assert_eq!(get_value(&result, "users[1].age"), Some(&json!(25)));
 }
 
 #[test]
@@ -142,14 +144,21 @@ fn test_should_handle_empty_array() {
 fn test_should_handle_string_with_special_characters() {
     let json_string = r#"{"key": "hello\nworld\ttab"}"#;
     let result = umt_parse_json_value(json_string).unwrap();
-    assert_eq!(result["key"], "hello\nworld\ttab");
+    assert_eq!(result.get("key"), Some(&json!("hello\nworld\ttab")));
 }
 
 #[test]
 fn test_should_handle_unicode_strings() {
     let json_string = r#"{"key": "hello \u4e16\u754c"}"#;
     let result = umt_parse_json_value(json_string).unwrap();
-    assert!(result["key"].as_str().unwrap().contains("hello"));
+    assert!(
+        result
+            .get("key")
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .contains("hello")
+    );
 }
 
 #[test]
@@ -164,7 +173,7 @@ fn test_json_parse_error_display() {
 
 #[test]
 fn test_json_parse_error_from_serde_error() {
-    let result: Result<serde_json::Value, _> = umt_parse_json("invalid json");
+    let result: Result<IgnoredAny, _> = umt_parse_json("invalid json");
     let error = result.unwrap_err();
     assert!(!error.message.is_empty());
 }
@@ -172,7 +181,7 @@ fn test_json_parse_error_from_serde_error() {
 #[test]
 fn test_should_strip_proto_keys() {
     let value = umt_parse_json_value(r#"{"__proto__": {"polluted": true}, "safe": 1}"#).unwrap();
-    assert_eq!(value, serde_json::json!({"safe": 1}));
+    assert_eq!(value, json!({"safe": 1}));
 }
 
 #[test]
@@ -181,7 +190,7 @@ fn test_should_strip_constructor_and_prototype_keys() {
         r#"{"constructor": {"polluted": true}, "prototype": {"bad": true}, "ok": 2}"#,
     )
     .unwrap();
-    assert_eq!(value, serde_json::json!({"ok": 2}));
+    assert_eq!(value, json!({"ok": 2}));
 }
 
 #[test]
@@ -189,13 +198,13 @@ fn test_should_strip_dangerous_keys_in_nested_objects_and_arrays() {
     let value =
         umt_parse_json_value(r#"{"a": {"__proto__": {"x": 1}, "b": 2}, "c": [{"prototype": 1}]}"#)
             .unwrap();
-    assert_eq!(value, serde_json::json!({"a": {"b": 2}, "c": [{}]}));
+    assert_eq!(value, json!({"a": {"b": 2}, "c": [{}]}));
 }
 
 #[test]
 fn test_should_strip_escaped_dangerous_keys() {
     let value = umt_parse_json_value(r#"{"__proto__": 1, "safe": "a\\b"}"#).unwrap();
-    assert_eq!(value, serde_json::json!({"safe": "a\\b"}));
+    assert_eq!(value, json!({"safe": "a\\b"}));
 }
 
 #[test]
@@ -207,12 +216,12 @@ fn test_should_strip_dangerous_keys_for_typed_maps() {
 #[test]
 fn test_should_keep_dangerous_words_inside_string_values() {
     let value = umt_parse_json_value(r#"["prototype", 1]"#).unwrap();
-    assert_eq!(value, serde_json::json!(["prototype", 1]));
+    assert_eq!(value, json!(["prototype", 1]));
 }
 
 #[test]
 fn test_should_return_error_for_invalid_json_on_sanitizing_path() {
-    let result: Result<serde_json::Value, _> = umt_parse_json(r#"{"__proto__": "#);
+    let result: Result<IgnoredAny, _> = umt_parse_json(r#"{"__proto__": "#);
     assert!(result.is_err());
 }
 
@@ -220,4 +229,148 @@ fn test_should_return_error_for_invalid_json_on_sanitizing_path() {
 fn test_should_return_error_for_type_mismatch_on_sanitizing_path() {
     let result: Result<HashMap<String, i32>, _> = umt_parse_json(r#"{"prototype": 1, "a": "x"}"#);
     assert!(result.is_err());
+}
+
+#[derive(Deserialize, Debug, PartialEq, Eq, Hash)]
+enum Shape {
+    Empty,
+    Circle(u32),
+    Line(i32, i32),
+    Rect { width: u32, height: u32 },
+}
+
+#[derive(Deserialize, Debug, PartialEq, Eq, Hash)]
+struct Id(u32);
+
+#[test]
+fn test_should_parse_enum_variants() {
+    let result: Vec<Shape> = umt_parse_json(
+        r#"["Empty", {"Empty": null}, {"Circle": 2}, {"Line": [-1, 3]}, {"Rect": {"width": 4, "height": 5}}]"#,
+    )
+    .unwrap();
+    assert_eq!(
+        result,
+        vec![
+            Shape::Empty,
+            Shape::Empty,
+            Shape::Circle(2),
+            Shape::Line(-1, 3),
+            Shape::Rect {
+                width: 4,
+                height: 5
+            },
+        ]
+    );
+}
+
+#[test]
+fn test_should_reject_invalid_enum_values() {
+    assert!(umt_parse_json::<Shape>(r#"{"Circle": 1, "Empty": null}"#).is_err());
+    assert!(umt_parse_json::<Shape>("{}").is_err());
+    assert!(umt_parse_json::<Shape>("1").is_err());
+    assert!(umt_parse_json::<Shape>(r#""Square""#).is_err());
+}
+
+#[test]
+fn test_should_parse_present_optional_value() {
+    assert_eq!(umt_parse_json::<Option<i32>>("-5").unwrap(), Some(-5));
+}
+
+#[test]
+fn test_should_parse_newtype_struct() {
+    assert_eq!(umt_parse_json::<Id>("7").unwrap(), Id(7));
+}
+
+#[test]
+fn test_should_parse_128_bit_integers() {
+    for value in [
+        i128::MIN,
+        i128::from(i64::MIN) - 1,
+        -1,
+        0,
+        1 << 64,
+        i128::MAX,
+    ] {
+        assert_eq!(umt_parse_json::<i128>(&value.to_string()).unwrap(), value);
+    }
+    for value in [0, 1 << 64, u128::MAX] {
+        assert_eq!(umt_parse_json::<u128>(&value.to_string()).unwrap(), value);
+    }
+    assert_eq!(umt_parse_json::<i128>("-0").unwrap(), 0);
+    assert_eq!(
+        umt_parse_json::<HashMap<i128, u128>>(
+            r#"{"-9223372036854775809": 18446744073709551616, "constructor": 1}"#
+        )
+        .unwrap(),
+        HashMap::from([(-9223372036854775809, 18446744073709551616)])
+    );
+}
+
+#[test]
+fn test_should_reject_values_outside_128_bit_integer_types() {
+    for json in [
+        "170141183460469231731687303715884105728",
+        "-170141183460469231731687303715884105729",
+        "1.0",
+        "1e2",
+        r#""1""#,
+        "null",
+    ] {
+        assert!(umt_parse_json::<i128>(json).is_err(), "{}", json);
+    }
+    for json in ["340282366920938463463374607431768211456", "-1", "-0", "1.0"] {
+        assert!(umt_parse_json::<u128>(json).is_err(), "{}", json);
+    }
+}
+
+#[test]
+fn test_should_read_wide_integers_as_floats() {
+    assert_eq!(
+        umt_parse_json::<f64>("18446744073709551616").unwrap(),
+        18446744073709551616.0
+    );
+    assert!(umt_parse_json::<u64>("18446744073709551616").is_err());
+}
+
+#[test]
+fn test_should_parse_scalar_map_keys() {
+    assert_eq!(
+        umt_parse_json::<HashMap<i32, String>>(r#"{"-1": "a", "2": "b"}"#).unwrap(),
+        HashMap::from([(-1, "a".to_string()), (2, "b".to_string())])
+    );
+    assert_eq!(
+        umt_parse_json::<HashMap<bool, i32>>(r#"{"true": 1, "false": 0}"#).unwrap(),
+        HashMap::from([(true, 1), (false, 0)])
+    );
+    for json in [r#"{"x": 1}"#, r#"{" 1": 1}"#, r#"{"1 ": 1}"#] {
+        assert!(
+            umt_parse_json::<HashMap<i32, i32>>(json).is_err(),
+            "{}",
+            json
+        );
+    }
+}
+
+#[test]
+fn test_should_keep_numeric_text_in_string_map_keys() {
+    assert_eq!(
+        umt_parse_json::<HashMap<String, i32>>(r#"{"1": 1}"#).unwrap(),
+        HashMap::from([("1".to_string(), 1)])
+    );
+}
+
+#[test]
+fn test_should_parse_wrapped_map_keys() {
+    assert_eq!(
+        umt_parse_json::<HashMap<Id, i32>>(r#"{"7": 1}"#).unwrap(),
+        HashMap::from([(Id(7), 1)])
+    );
+    assert_eq!(
+        umt_parse_json::<HashMap<Option<u8>, i32>>(r#"{"7": 1}"#).unwrap(),
+        HashMap::from([(Some(7), 1)])
+    );
+    assert_eq!(
+        umt_parse_json::<HashMap<Shape, i32>>(r#"{"Empty": 1}"#).unwrap(),
+        HashMap::from([(Shape::Empty, 1)])
+    );
 }

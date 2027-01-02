@@ -1,4 +1,4 @@
-use hc_re::Regex;
+use matchador::Regex;
 use umt_rust::string::{umt_random_string, umt_random_string_default};
 
 #[test]

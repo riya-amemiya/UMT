@@ -5,7 +5,7 @@
 //! - Format transformations with validation
 //! - String cleaning and validation workflows
 
-use hc_re::Regex;
+use matchador::Regex;
 use umt_rust::string::{
     umt_camel_case, umt_from_base64, umt_kebab_case, umt_to_base64, umt_trim_characters,
 };
@@ -132,10 +132,10 @@ mod tests {
         assert!((base64_validator.validate)(&encoded));
 
         let decoded = umt_from_base64(&encoded).unwrap();
-        let parsed: serde_json::Value = serde_json::from_str(&decoded).unwrap();
+        let parsed = ninjson::parse(&decoded).unwrap();
 
-        assert_eq!(parsed["user"], "test");
-        assert_eq!(parsed["id"], 123);
+        assert_eq!(parsed.get("user"), Some(&json!("test")));
+        assert_eq!(parsed.get("id"), Some(&json!(123)));
     }
 
     #[test]

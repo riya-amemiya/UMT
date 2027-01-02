@@ -9,8 +9,8 @@ pub use detect_mode::{DetectModeResult, detect_mode};
 pub use get_value::get_value;
 
 use crate::re;
-use hc_re::Regex;
-use serde_json::Value;
+use matchador::Regex;
+use ninjson::{Number, Value};
 use std::collections::HashMap;
 
 /// Options for format string customization
@@ -61,12 +61,12 @@ fn js_number(text: &str) -> f64 {
     }
 }
 
-fn js_number_string(number: &serde_json::Number) -> String {
-    if number.is_i64() || number.is_u64() {
-        return number.to_string();
-    }
-
-    let value = number.as_f64().unwrap_or(f64::NAN);
+fn js_number_string(number: Number) -> String {
+    let value = match number {
+        Number::Unsigned(integer) => return integer.to_string(),
+        Number::Signed(integer) => return integer.to_string(),
+        Number::Wide(_) | Number::Float(_) => number.as_f64(),
+    };
     let magnitude = value.abs();
     if magnitude == 0.0 {
         return "0".to_string();
@@ -86,16 +86,13 @@ fn js_number_string(number: &serde_json::Number) -> String {
 fn js_string(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
-        Value::Number(number) => js_number_string(number),
+        Value::Number(number) => js_number_string(*number),
         Value::Bool(flag) => flag.to_string(),
         Value::Array(items) => items
             .iter()
-            .map(|item| {
-                if item.is_null() {
-                    String::new()
-                } else {
-                    js_string(item)
-                }
+            .map(|item| match item {
+                Value::Null => String::new(),
+                _ => js_string(item),
             })
             .collect::<Vec<_>>()
             .join(","),
@@ -114,7 +111,10 @@ fn indexed_value<'a>(items: &'a [Value], path: &str) -> Option<&'a Value> {
 
 fn array_length(data: &Value, path: &str) -> Option<usize> {
     match path.rsplit_once('.') {
-        Some((parent_path, "length")) => get_value(data, parent_path)?.as_array().map(Vec::len),
+        Some((parent_path, "length")) => match get_value(data, parent_path)? {
+            Value::Array(items) => Some(items.len()),
+            _ => None,
+        },
         _ => None,
     }
 }
@@ -166,12 +166,12 @@ fn array_length(data: &Value, path: &str) -> Option<usize> {
 ///
 /// ```
 /// use umt_rust::string::umt_format_string;
-/// use serde_json::json;
+/// use ninjson::parse;
 ///
 /// // Named mode
 /// let result = umt_format_string(
 ///     "Hello, {name}! You are {age} years old.",
-///     &json!({"name": "Alice", "age": 25}),
+///     &parse(r#"{"name": "Alice", "age": 25}"#).unwrap(),
 ///     None
 /// );
 /// assert_eq!(result, "Hello, Alice! You are 25 years old.");
@@ -179,7 +179,7 @@ fn array_length(data: &Value, path: &str) -> Option<usize> {
 /// // With formatters
 /// let result = umt_format_string(
 ///     "Name: {name:upper}",
-///     &json!({"name": "alice"}),
+///     &parse(r#"{"name": "alice"}"#).unwrap(),
 ///     None
 /// );
 /// assert_eq!(result, "Name: ALICE");
@@ -217,7 +217,7 @@ pub fn umt_format_string(template: &str, data: &Value, options: Option<FormatOpt
             _ => get_value(data, path),
         };
 
-        let length = if value.is_none() && !data.is_array() {
+        let length = if value.is_none() && !matches!(data, Value::Array(_)) {
             array_length(data, path)
         } else {
             None
@@ -225,7 +225,7 @@ pub fn umt_format_string(template: &str, data: &Value, options: Option<FormatOpt
 
         // Convert value to string
         let value_str = match (value, length, default_value) {
-            (Some(found), _, _) if !found.is_null() => js_string(found),
+            (Some(found), _, _) if *found != Value::Null => js_string(found),
             (_, Some(length), _) => length.to_string(),
             (_, _, Some(default)) => default.to_string(),
             (_, _, None) => return caps[0].to_string(),

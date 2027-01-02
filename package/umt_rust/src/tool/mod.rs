@@ -12,6 +12,8 @@ pub use create_pipeline::*;
 pub mod escape_regexp;
 pub use escape_regexp::*;
 
+mod json_deserializer;
+
 pub mod parse_json;
 pub use parse_json::*;
 

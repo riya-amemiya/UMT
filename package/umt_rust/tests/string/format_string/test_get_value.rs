@@ -1,4 +1,3 @@
-use serde_json::json;
 use umt_rust::string::format_string::get_value;
 
 // Simple property access tests

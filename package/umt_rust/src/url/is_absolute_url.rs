@@ -1,4 +1,4 @@
-use hc_re::Regex;
+use matchador::Regex;
 use std::sync::LazyLock;
 
 static ABSOLUTE_URL_RE: LazyLock<Regex> =

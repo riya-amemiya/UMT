@@ -1,6 +1,6 @@
 use crate::re;
-use hc_re::Regex;
-use serde_json::Value;
+use matchador::Regex;
+use ninjson::Value;
 use std::sync::LazyLock;
 
 static ARRAY_INDEX_RE: LazyLock<Regex> =
@@ -41,11 +41,11 @@ fn property<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
 /// # Examples
 ///
 /// ```ignore
-/// use serde_json::json;
+/// use ninjson::Value;
 /// use umt_rust::string::format_string::get_value;
 ///
-/// let obj = json!({"name": "Alice"});
-/// assert_eq!(get_value(&obj, "name"), Some(&json!("Alice")));
+/// let obj = Value::from([("name", Value::from("Alice"))]);
+/// assert_eq!(get_value(&obj, "name"), Some(&Value::from("Alice")));
 /// ```
 pub fn get_value<'a>(object: &'a Value, path: &str) -> Option<&'a Value> {
     let mut current = object;
@@ -62,7 +62,9 @@ pub fn get_value<'a>(object: &'a Value, path: &str) -> Option<&'a Value> {
         current = property(current, key)?;
 
         if let Some(index) = index {
-            let items = current.as_array()?;
+            let Value::Array(items) = current else {
+                return None;
+            };
             let resolved = if index < 0 {
                 items.len() as i64 + index
             } else {

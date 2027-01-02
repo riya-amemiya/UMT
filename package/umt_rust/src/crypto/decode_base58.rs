@@ -1,5 +1,4 @@
-use num_bigint::BigUint;
-use num_traits::Zero;
+use digitan::BigUint;
 
 /// Error type for Base58 decoding failures.
 #[derive(Debug, Clone, PartialEq, Eq)]

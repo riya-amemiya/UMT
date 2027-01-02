@@ -5,7 +5,7 @@
 //! (string / number / boolean / bigint). The runtime check is performed by an
 //! auto-generated regular expression assembled from the parts.
 
-use hc_re::Regex;
+use matchador::Regex;
 
 use super::core::ValidateCoreReturnType;
 

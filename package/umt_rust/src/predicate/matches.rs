@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use serde_json::Value;
+use ninjson::Value;
 
 /// Creates a predicate that checks whether a JSON object matches
 /// all properties of the given pattern using strict equality
@@ -16,7 +16,7 @@ use serde_json::Value;
 /// # Examples
 /// ```
 /// use std::collections::HashMap;
-/// use serde_json::Value;
+/// use ninjson::Value;
 /// use umt_rust::predicate::umt_matches;
 ///
 /// let mut pattern = HashMap::new();

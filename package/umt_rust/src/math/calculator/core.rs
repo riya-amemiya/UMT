@@ -4,7 +4,7 @@ use crate::math::{js_round, umt_addition, umt_division, umt_multiplication, umt_
 
 use super::convert_currency::umt_convert_currency;
 use crate::re;
-use hc_re::Regex;
+use matchador::Regex;
 use std::sync::LazyLock;
 
 static PARENTHESES_WITH_OPERATION_RE: LazyLock<Regex> =
@@ -121,7 +121,10 @@ fn apply_currency_exchange(expr: &str, rates: &HashMap<String, f64>) -> String {
 
     for currency_symbol in rates.keys() {
         if return_expr.contains(currency_symbol) {
-            let pattern = format!(r"{}([0-9]+(?:\.[0-9]+)?)", hc_re::escape(currency_symbol));
+            let pattern = format!(
+                r"{}([0-9]+(?:\.[0-9]+)?)",
+                matchador::escape(currency_symbol)
+            );
             if let Ok(regex) = Regex::new(&pattern)
                 && let Some(captures) = re::captures(&regex, &return_expr)
             {

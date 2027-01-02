@@ -1,7 +1,7 @@
+use crate::nfd::nfd;
 use crate::re;
-use hc_re::Regex;
+use matchador::Regex;
 use std::sync::LazyLock;
-use unicode_normalization::UnicodeNormalization;
 
 static DIACRITIC_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{Diacritic}").unwrap());
 
@@ -23,6 +23,5 @@ static DIACRITIC_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\p{Diacriti
 /// ```
 #[inline]
 pub fn umt_deburr(s: &str) -> String {
-    let decomposed: String = s.nfd().collect();
-    re::replace_all(&DIACRITIC_RE, &decomposed, "").into_owned()
+    re::replace_all(&DIACRITIC_RE, &nfd(s), "").into_owned()
 }

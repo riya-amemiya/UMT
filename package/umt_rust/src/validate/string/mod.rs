@@ -1,7 +1,7 @@
 //! String validation module
 //! Provides validation functionality for string values with various constraints
 
-use hc_re::Regex;
+use matchador::Regex;
 
 use super::core::{ValidateCoreReturnType, ValidateReturnType};
 use super::{ParseEmailLevel, ParseEmailOptions, umt_is_number_str, umt_parse_email};
